@@ -28,7 +28,7 @@ test("Next up is the bot after the highest one won against", () => {
 
 test("every bot has a tier group, and groups run easiest first without mixing", () => {
   const order = [...new Set(BOTS.map((b) => b.group))];
-  assert.deepEqual(order, ["Beginner", "Intermediate"]);
+  assert.deepEqual(order, ["Beginner", "Intermediate", "Advanced"]);
   for (const g of order) {
     const idx = BOTS.map((b, i) => (b.group === g ? i : -1)).filter((i) => i >= 0);
     assert.equal(idx.at(-1) - idx[0] + 1, idx.length, `${g} is one block`);
@@ -37,6 +37,6 @@ test("every bot has a tier group, and groups run easiest first without mixing", 
 });
 
 test("the one-time question starts each answer at a real bot", () => {
-  assert.deepEqual(BOT_START.map((a) => a.bot), ["pip", "beginner", "hoot"]);
+  assert.deepEqual(BOT_START.map((a) => a.bot), ["pip", "beginner", "hoot", "skye"]);
   for (const a of BOT_START) assert.ok(BOTS.some((b) => b.id === a.bot));
 });

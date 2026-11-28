@@ -18,8 +18,9 @@ import { warmUp } from "./chess/bot.js";
 import { miniBoard } from "./screens/boardscreen.js";
 import { newGame, newFriendGame, resumeGame, savedGame, savedFriendGame, setGameHooks, setNewGameOpener } from "./screens/game.js";
 import { startLesson, lessonProgress, nextLesson, setLessonHooks, startBoss, bossProgress } from "./screens/lesson.js";
-import { BOSSES, OPENING_BOSSES } from "./content/bosses.js";
+import { BOSSES, OPENING_BOSSES, ADVANCED_BOSSES } from "./content/bosses.js";
 import { BOTS, BOT_START, botById, botWins, nextUpBot } from "./content/bots.js";
+import { savedRating, ensureRating, ratingText, recentChange, goodMatch, PROVISIONAL_GAMES } from "./lib/rating.js";
 import { openOnlineGame, savedOnlineGame, setOnlineHooks, friends, saveFriends, toast, friendRecords, forgetFriendRecord } from "./screens/online.js";
 import { getBackend, onlineConfigured } from "./online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "./online/connection.js";
@@ -100,6 +101,12 @@ function renderHome() {
   const games = readJson("games", {});
   const won = BOTS.filter((b) => botWins(games, b.id)).length;
   const nextBot = nextUpBot(games);
+  const rating = savedRating();
+  byId("rating-btn").hidden = !rating;
+  if (rating) {
+    const change = recentChange(rating);
+    byId("rating-summary").textContent = `${ratingText(rating)}${change ? ` · ${change > 0 ? "▲" : "▼"}${Math.abs(change)} lately` : ""} · ${rating.games ? `${rating.games} rated game${rating.games === 1 ? "" : "s"}` : "play a bot to start"}`;
+  }
   byId("play-summary").textContent = !Object.keys(games).some(botById) ? `A full game of chess against ${BOTS.length} friendly bots. Who's your opponent?`
     : `Bot ladder: won against ${won} of ${BOTS.length}${nextBot ? ` · next up: ${nextBot.emoji} ${nextBot.name}` : " 🪜"}`;
 }
@@ -123,7 +130,7 @@ function renderLearn() {
       </button>`;
     }).join("");
     const doneHere = unit.lessons.filter((l) => progress[l.id]).length;
-    return `<section class="unit"><h3 class="unit-title"><span aria-hidden="true">${unit.emoji}</span> ${escapeHtml(unit.title)} <small>${doneHere}/${unit.lessons.length}</small></h3><div class="lesson-path">${lessons}</div></section>`;
+    return `<section class="unit"><h3 class="unit-title"><span aria-hidden="true">${unit.emoji}</span> ${escapeHtml(unit.title)}${unit.tier ? ` <span class="tier-tag">${unit.tier}</span>` : ""} <small>${doneHere}/${unit.lessons.length}</small></h3><div class="lesson-path">${lessons}</div></section>`;
   }).join("");
 }
 byId("unit-list").addEventListener("click", (e) => {
@@ -134,7 +141,7 @@ byId("unit-list").addEventListener("click", (e) => {
 // ---------- Challenges ----------
 
 function renderChallenges() {
-  const tiers = ["Beginner", "Intermediate"];
+  const tiers = ["Beginner", "Intermediate", "Advanced"];
   const drill = `<button type="button" class="set-card drill-card" id="drill-btn">
       <span class="set-emoji" aria-hidden="true">⚡</span>
       <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
@@ -166,7 +173,8 @@ function renderBosses() {
     </button>`;
   };
   return `<h3 class="tier-title">Opening bosses</h3>` + OPENING_BOSSES.map((b) => card(b, (p) => `${p.best} of 4 checks`)).join("")
-    + `<h3 class="tier-title">Endgame bosses</h3>` + BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("");
+    + `<h3 class="tier-title">Endgame bosses</h3>` + BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("")
+    + `<h3 class="tier-title">Advanced bosses</h3>` + ADVANCED_BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("");
 }
 byId("set-list").addEventListener("click", (e) => {
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
@@ -281,7 +289,7 @@ function renderNewGame() {
   const record = games[bot.id];
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : word.endsWith("s") ? "es" : "s"}`;
   byId("bot-about").innerHTML = `<strong>${bot.emoji} ${bot.name} the ${bot.kind}</strong> · ${bot.about}`
-    + `<small>${bot.group} · ${index + 1} of ${BOTS.length}${next?.id === bot.id ? " · Next up on the ladder" : ""}</small>`
+    + `<small>${bot.group} · ${index + 1} of ${BOTS.length} · rated ≈${bot.rating} (estimate)${next?.id === bot.id ? " · Next up" : ""}${goodMatch(savedRating())?.id === bot.id ? " · 🎯 Good match for you" : ""}</small>`
     + `<small>${bot.plays}</small>`
     + `<small>${record ? `You: ${plural(record.w, "win")} · ${plural(record.l, "loss")}${record.d ? ` · ${plural(record.d, "draw")}` : ""}` : "You haven't played yet."}</small>`;
   // Keep the chosen bot in view when the row scrolls.
@@ -312,6 +320,8 @@ byId("botstart-options").innerHTML = BOT_START.map((a) => {
 const needsBotStart = () => !readJson("botStart", null) && !readJson("gamePrefs", null) && !Object.keys(readJson("games", {})).some(botById);
 function answerBotStart(answer) {
   writeJson("botStart", answer?.id || "skipped");
+  ensureRating();
+  renderHome();
   if (answer) chooseBot(answer.bot);
   closeTopThen(() => openNewGame());
 }
@@ -340,6 +350,39 @@ function openNewGame(kind = "bot") {
   renderNewGame();
   openOverlay("newgame-overlay", { focus: "#start-game-btn" });
 }
+
+// ---------- Your rating ----------
+
+/** A small line chart of the rating history (SVG, no library). */
+function ratingChartSvg(history) {
+  const points = history.map((h) => h.r);
+  if (points.length < 2) return `<p class="overlay-note">Play a game against a bot to start your chart.</p>`;
+  const w = 300, h = 120, pad = 6;
+  const lo = Math.min(...points), hi = Math.max(...points);
+  const span = Math.max(50, hi - lo);
+  const x = (i) => pad + (i * (w - 2 * pad)) / (points.length - 1);
+  const y = (r) => h - pad - ((r - lo) * (h - 2 * pad)) / span;
+  const line = points.map((r, i) => `${x(i).toFixed(1)},${y(r).toFixed(1)}`).join(" ");
+  const label = `Your rating went from ${points[0]} to ${points.at(-1)} over ${points.length - 1} game${points.length === 2 ? "" : "s"}, with a best of ${hi}.`;
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" preserveAspectRatio="none">
+    <line x1="${pad}" x2="${w - pad}" y1="${y(hi).toFixed(1)}" y2="${y(hi).toFixed(1)}" class="rating-grid"/>
+    <line x1="${pad}" x2="${w - pad}" y1="${y(lo).toFixed(1)}" y2="${y(lo).toFixed(1)}" class="rating-grid"/>
+    <polyline points="${line}" class="rating-line" fill="none"/>
+    <circle cx="${x(points.length - 1).toFixed(1)}" cy="${y(points.at(-1)).toFixed(1)}" r="4" class="rating-dot"/>
+  </svg><p class="rating-axis">Lowest ≈${lo} · highest ≈${hi} · ${points.length - 1} game${points.length === 2 ? "" : "s"}</p>`;
+}
+function openRating() {
+  const rating = savedRating() || ensureRating();
+  byId("rating-value").textContent = ratingText(rating);
+  byId("rating-chart").innerHTML = ratingChartSvg(rating.history);
+  byId("rating-stats").hidden = false;
+  byId("rating-stats").innerHTML = [["Best", `≈${rating.best}`], ["Rated games", rating.games], ["Status", rating.games < PROVISIONAL_GAMES ? `Settling (${PROVISIONAL_GAMES - rating.games} more)` : "Settled"]]
+    .map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
+  const match = goodMatch(rating);
+  byId("rating-match").innerHTML = match ? `🎯 A good match for you: <strong>${match.emoji} ${match.name} the ${match.kind}</strong> (≈${match.rating}).` : "";
+  openOverlay("rating-overlay", { focus: "#rating-overlay .overlay-close" });
+}
+byId("rating-btn").addEventListener("click", openRating);
 
 // ---------- Two players ----------
 

@@ -3,7 +3,7 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { botMove, bestMove } from "../chess/bot.js";
 import { starTargets, starMove, starPar, judgeMove, taskStartFen, parseUci } from "../lib/tasks.js";
 import { ALL_LESSONS } from "../content/lessons.js";
-import { bossById, bossStars } from "../content/bosses.js";
+import { bossById, bossStars, ADVANCED_BOSSES } from "../content/bosses.js";
 import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
@@ -47,11 +47,12 @@ export function startBoss(id) {
   const boss = bossById(id);
   if (!boss) return;
   const opening = boss.goal === "opening";
-  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text }] };
+  const advanced = id.startsWith("boss-") && ADVANCED_BOSSES.some((b) => b.id === id);
+  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text }] };
   L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
-  setTitle(`${boss.emoji} ${boss.title}`, opening ? `Opening boss · ${"⭐".repeat(3)} for all 4 checks` : `Endgame boss · ${"⭐".repeat(3)} in ${boss.par} moves`);
+  setTitle(`${boss.emoji} ${boss.title}`, opening ? `Opening boss · ${"⭐".repeat(3)} for all 4 checks` : `${advanced ? "Advanced" : "Endgame"} boss · ${"⭐".repeat(3)} in ${boss.par} moves`);
   showTip(() => startTask(0));
 }
 

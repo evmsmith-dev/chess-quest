@@ -1,11 +1,14 @@
 // Checks the bot ladder (src/content/bots.js) two ways. Usage:
-//   node scripts/ladder-check.mjs [mistakes|games|all] [count]
+//   node scripts/ladder-check.mjs [mistakes|advanced|games|all] [count]
 //
 // mistakes (default): every bot picks moves in the same game positions (3 tries each); a deeper
 //   search scores how much worse each move was than the best one. Prints the average loss (in
 //   hundredths of a pawn) and how often the move gave away 2 pawns' worth or more. Even steps
 //   between neighbors mean an even ladder. Seeded, so runs are repeatable.
-// games: neighbors play each other (alternating colors). Longer than 120 moves is scored by
+// advanced: the same measure for the strong end of the ladder (Hoot upwards), in positions from
+//   Ember's games, scored by a deeper search (depth 9): the default depth-6 score can't tell
+//   bots apart once they search that deep themselves. Slow (several minutes).
+// games: neighbors play each other (alternating colors; PAIRS=7,8 limits it to some pairs). Longer than 120 moves is scored by
 //   material (a lead of 3 or more wins). Shows each step is stronger, but not by how much.
 import { Chess } from "chess.js";
 import { Position, Searcher, chooseMove, uciString } from "../src/chess/engine.js";
@@ -28,27 +31,27 @@ const pick = (bot, fen, rand, history = [], using = searcher) => {
 };
 const play = (game, uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
-function mistakes(positionCount = 80) {
+function mistakes(positionCount = 80, { source = "beginner", refDepth = 6, refMs = 5000, from = 0, reps = 3 } = {}) {
   const rand = seeded(7);
-  const sunny = BOTS.find((b) => b.id === "beginner");
+  const sunny = BOTS.find((b) => b.id === source);
   const positions = [];
   while (positions.length < positionCount) {
     const game = new Chess();
     for (let ply = 0; ply < 60 && !game.isGameOver(); ply++) {
-      const uci = pick(sunny, game.fen(), rand);
+      const uci = pick(sunny, game.fen(), rand, [], source === "beginner" ? searcher : new Searcher());
       if (!uci) break;
       play(game, uci);
       if (ply > 6 && ply % 5 === 0 && !game.isGameOver()) positions.push(game.fen());
     }
   }
   const ref = new Searcher();
-  const scored = positions.slice(0, positionCount).map((fen) => new Map(ref.rootScores(new Position(fen), { depth: 6, timeMs: 5000 }).map((r) => [uciString(r.move), r.score])));
+  const scored = positions.slice(0, positionCount).map((fen) => new Map(ref.rootScores(new Position(fen), { depth: refDepth, timeMs: refMs }).map((r) => [uciString(r.move), r.score])));
   let previous = null;
-  for (const bot of BOTS) {
+  for (const bot of BOTS.slice(from)) {
     // A fresh search per bot and per position, so what one bot searched can't help another.
     const r = seeded(11);
     let loss = 0, n = 0, big = 0;
-    for (let rep = 0; rep < 3; rep++) {
+    for (let rep = 0; rep < reps; rep++) {
       positions.slice(0, positionCount).forEach((fen, i) => {
         const top = Math.max(...scored[i].values());
         const l = Math.min(1000, Math.max(0, top - (scored[i].get(pick(bot, fen, r, [], new Searcher())) ?? top - 1000)));
@@ -78,7 +81,10 @@ function games(perPair = 12) {
     const lead = materialBalance(game);
     return lead >= 3 ? 1 : lead <= -3 ? 0 : 0.5;
   };
+  // PAIRS=6,7 checks only the pairs ending at those places (to split a slow run).
+  const only = process.env.PAIRS ? process.env.PAIRS.split(",").map(Number) : null;
   for (let i = 1; i < BOTS.length; i++) {
+    if (only && !only.includes(i)) continue;
     const [lower, upper] = [BOTS[i - 1], BOTS[i]];
     let score = 0;
     for (let n = 0; n < perPair; n++) score += n % 2 ? 1 - playGame(lower, upper) : playGame(upper, lower);
@@ -87,4 +93,5 @@ function games(perPair = 12) {
 }
 
 if (mode === "mistakes" || mode === "all") mistakes(count || 80);
+if (mode === "advanced" || mode === "all") mistakes(count || 30, { source: "intermediate", refDepth: 9, refMs: 30000, from: BOTS.findIndex((b) => b.id === "hoot"), reps: 2 });
 if (mode === "games" || mode === "all") games(count || 12);
