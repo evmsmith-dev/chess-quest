@@ -4,14 +4,14 @@ import { readFile } from "node:fs/promises";
 import { Chess } from "chess.js";
 import { UNITS } from "../src/content/lessons.js";
 import { RULES } from "../src/content/rules.js";
-import { BOSSES, OPENING_BOSSES } from "../src/content/bosses.js";
+import { BOSSES, OPENING_BOSSES, ADVANCED_BOSSES } from "../src/content/bosses.js";
 import { starPar, solutions, taskStartFen, judgePuzzleMove, parseUci } from "../src/lib/tasks.js";
 
 const problems = [];
 const fail = (where, message) => problems.push(`${where}: ${message}`);
 const ids = new Set();
 
-for (const boss of BOSSES) {
+for (const boss of [...BOSSES, ...ADVANCED_BOSSES]) {
   const where = `boss ${boss.id}`;
   if (ids.has(boss.id)) fail(where, "duplicate id");
   ids.add(boss.id);
@@ -116,4 +116,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Content OK: ${ids.size - BOSSES.length - OPENING_BOSSES.length} lessons, ${BOSSES.length} endgame bosses, ${OPENING_BOSSES.length} opening bosses, ${RULES.length} rules, ${count} puzzles.`);
+console.log(`Content OK: ${ids.size - BOSSES.length - OPENING_BOSSES.length - ADVANCED_BOSSES.length} lessons, ${BOSSES.length} endgame bosses, ${ADVANCED_BOSSES.length} advanced bosses, ${OPENING_BOSSES.length} opening bosses, ${RULES.length} rules, ${count} puzzles.`);

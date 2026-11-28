@@ -9,6 +9,11 @@ const OPENERS = {
     await page.locator("#privacy-btn").click();
   },
   "newgame-overlay": async (page) => page.locator("#new-game-btn").click(),
+  "rating-overlay": async (page) => {
+    await page.evaluate(() => localStorage.setItem("chessQuest_rating", JSON.stringify({ value: 640, games: 3, best: 660, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 632 }, { t: 3, r: 660 }, { t: 4, r: 640 }] })));
+    await page.reload();
+    await page.locator("#rating-btn").click();
+  },
   "botstart-overlay": async (page) => {
     await page.evaluate(() => localStorage.removeItem("chessQuest_botStart"));
     await page.locator("#new-game-btn").click();

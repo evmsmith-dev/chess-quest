@@ -6,15 +6,16 @@
 //   id        saved with games and records: never change it once shipped ("beginner" and
 //             "intermediate" are the two bots from before the ladder)
 //   name, kind, emoji
-//   group     the difficulty tier shown in the picker ("Beginner", "Intermediate"; a later
-//             "Advanced" group just goes after them)
+//   group     the difficulty tier shown in the picker ("Beginner", "Intermediate", "Advanced")
 //   about     one short line about its personality
 //   plays     its strength in plain words (no ratings: they'd only be guesses)
 //   hello     what the bot says when a game starts (friendly, never mocking)
+//   rating    an ESTIMATE of its strength on a people's rating scale (not measured against rated
+//             players): used for the player's estimated rating and shown as "≈"
 //   engine    { level, ...overrides } for chooseMove in src/chess/engine.js
 //   helpers   whether Coach, Take-backs and Hints start switched on
-//   tier      "core" bots make up the Ladder climber badge; bots added later in another tier
-//             (say "advanced") don't change what it asks for
+//   tier      "core" bots make up the Ladder climber badge, "advanced" bots the Summit badge
+//             (so adding a tier never changes what an earlier badge asks for)
 //   badge     { id, title }: the "first win" badge (ids of earlier badges are kept)
 export const BOTS = [
   {
@@ -26,6 +27,7 @@ export const BOTS = [
     about: "Just hatched! Makes lots of random moves.",
     plays: "Like someone playing their very first games.",
     hello: "Peep! I'm still learning too. Let's play!",
+    rating: 200,
     engine: { level: "beginner", depth: 1, noise: 600, blunder: 0.7, mateChance: 0.3 },
     helpers: true,
     tier: "core",
@@ -40,6 +42,7 @@ export const BOTS = [
     about: "Loves grabbing pieces. Watch out, and set traps!",
     plays: "Like a new player who has learned how the pieces move.",
     hello: "Ooh, shiny pieces! Can I take one?",
+    rating: 400,
     engine: { level: "beginner", depth: 1, noise: 240, blunder: 0.3, mateChance: 0.6 },
     helpers: true,
     tier: "core",
@@ -54,6 +57,7 @@ export const BOTS = [
     about: "Plays for fun and slips up now and then.",
     plays: "Like someone who knows the rules but misses tricks.",
     hello: "Hi! Ready for a fun game?",
+    rating: 600,
     engine: { level: "beginner" },
     helpers: true,
     tier: "core",
@@ -68,6 +72,7 @@ export const BOTS = [
     about: "Slow and steady. Guards its pieces.",
     plays: "Like a player who protects pieces but misses some tactics.",
     hello: "Let's take our time and play carefully.",
+    rating: 800,
     engine: { level: "beginner", depth: 2, noise: 90, blunder: 0.08, mateChance: 0.9 },
     helpers: true,
     tier: "core",
@@ -82,6 +87,7 @@ export const BOTS = [
     about: "Thinks further ahead. Rarely leaves a piece hanging.",
     plays: "Like a careful player who spots simple tricks.",
     hello: "Hoo! Think before you move. I will too.",
+    rating: 1100,
     engine: { level: "beginner", depth: 4, noise: 70, blunder: 0.05, mateChance: 1 },
     helpers: false,
     tier: "core",
@@ -93,13 +99,59 @@ export const BOTS = [
     kind: "dragon",
     emoji: "🐉",
     group: "Intermediate",
-    about: "A friendly dragon at the top of the ladder.",
+    about: "A friendly dragon at the top of the Intermediate tier.",
     plays: "Like a solid club beginner: you'll need a plan.",
-    hello: "Welcome to the top! Show me what you've learned.",
+    hello: "Show me what you've learned!",
+    rating: 1500,
     engine: { level: "intermediate" },
     helpers: false,
     tier: "core",
     badge: { id: "win-intermediate", title: "Dragon's match" },
+  },
+  {
+    id: "skye",
+    name: "Skye",
+    kind: "eagle",
+    emoji: "🦅",
+    group: "Advanced",
+    about: "Sharp eyes: spots tactics from far away.",
+    plays: "Like a strong club player: rarely misses a trick.",
+    hello: "Ready when you are. Let's see some good chess!",
+    rating: 1750,
+    engine: { level: "intermediate", depth: 6, timeMs: 2500, noise: 14 },
+    helpers: false,
+    tier: "advanced",
+    badge: { id: "win-skye", title: "Eagle eye" },
+  },
+  {
+    id: "atlas",
+    name: "Atlas",
+    kind: "elephant",
+    emoji: "🐘",
+    group: "Advanced",
+    about: "Patient and strong. Never forgets a weakness.",
+    plays: "Like a tournament player: punishes loose pieces and weak squares.",
+    hello: "Take your time. A good plan beats a quick move.",
+    rating: 2000,
+    engine: { level: "intermediate", depth: 7, timeMs: 3500, noise: 6 },
+    helpers: false,
+    tier: "advanced",
+    badge: { id: "win-atlas", title: "Elephant memory" },
+  },
+  {
+    id: "tide",
+    name: "Tide",
+    kind: "whale",
+    emoji: "🐋",
+    group: "Advanced",
+    about: "Thinks the deepest of all. The top of the ladder.",
+    plays: "Like an expert: you'll need your very best game.",
+    hello: "Welcome to the deep end. Good luck!",
+    rating: 2250,
+    engine: { level: "intermediate", depth: 8, timeMs: 5000, noise: 0 },
+    helpers: false,
+    tier: "advanced",
+    badge: { id: "win-tide", title: "Deep diver" },
   },
 ];
 
@@ -119,7 +171,8 @@ export const botAfter = (id) => BOTS[BOTS.findIndex((b) => b.id === id) + 1] || 
 
 /** Where the one-time "How much chess have you played?" question starts each answer. */
 export const BOT_START = [
-  { id: "new", label: "I'm new to chess", bot: "pip" },
-  { id: "rules", label: "I know the rules", bot: "beginner" },
-  { id: "often", label: "I play often", bot: "hoot" },
+  { id: "new", label: "I'm new to chess", bot: "pip", rating: 200 },
+  { id: "rules", label: "I know the rules", bot: "beginner", rating: 600 },
+  { id: "often", label: "I play often", bot: "hoot", rating: 1000 },
+  { id: "club", label: "I play in a club or tournaments", bot: "skye", rating: 1500 },
 ];

@@ -151,3 +151,59 @@ test("pawn breakthrough: b6, the second push, then play it out", async ({ page }
   await playOut(page, "w", 8, 10);
   await expect(page.locator("#message")).toContainText("Promoted!");
 });
+
+test("Lucena: check, build the bridge, block the checks", async ({ page }) => {
+  await openApp(page, { clock: false });
+  await page.locator("#learn-btn").click();
+  await page.locator('[data-lesson="lucena"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await tapMove(page, "c1", "c8");
+  await expect(page.locator("#message")).toContainText("right next to your pawn");
+  await page.waitForTimeout(1200); // the wrong move is taken back
+  await tapMove(page, "c1", "d1");
+  await expect(page.locator("#message")).toContainText("Rd1+!");
+  await page.locator("#ctl-next").click();
+  await tapMove(page, "d1", "d4");
+  await expect(page.locator("#message")).toContainText("Rd4!");
+  await page.locator("#ctl-next").click();
+  await page.getByRole("button", { name: /Block with the rook on b4/ }).click();
+  await page.locator("#ctl-next").click();
+  await tapMove(page, "d4", "b4");
+  await expect(page.locator("#message")).toContainText("That's the Lucena win");
+});
+
+test("Philidor: guard the 3rd row, then check from behind", async ({ page }) => {
+  await openApp(page, { clock: false });
+  await page.locator("#learn-btn").click();
+  await page.locator('[data-lesson="philidor"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await tapMove(page, "a2", "a6");
+  await expect(page.locator("#message")).toContainText("Ra6!");
+  await page.locator("#ctl-next").click();
+  await tapMove(page, "a6", "a3");
+  await expect(page.locator("#message")).toContainText("Further!");
+  await page.waitForTimeout(1200);
+  await tapMove(page, "a6", "a1");
+  await expect(page.locator("#message")).toContainText("It's a draw");
+});
+
+test("the outside passed pawn: the lesson and the Advanced boss can be won", async ({ page }) => {
+  test.setTimeout(240000);
+  await openApp(page, { clock: false });
+  await page.locator("#learn-btn").click();
+  await page.locator('[data-lesson="outside-passer"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await page.getByRole("button", { name: /The a-pawn/ }).click();
+  await page.locator("#ctl-next").click();
+  await expect(page.locator("#message")).toContainText("Moves used: 0 of 14");
+  await playOut(page, "w", 14, 16);
+  await expect(page.locator("#message")).toContainText("Promoted!");
+  await page.goto("index.html");
+  await page.locator("#challenges-btn").click();
+  await expect(page.locator(".tier-title", { hasText: "Advanced bosses" })).toBeVisible();
+  await page.locator('[data-boss="boss-outside-passer"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await expect(page.locator("#play-sub")).toContainText("Advanced boss");
+  await playOut(page, "w", 14, 16);
+  await expect(page.locator("#result-title")).toHaveText("Boss beaten!");
+});

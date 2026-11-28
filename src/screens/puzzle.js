@@ -48,6 +48,9 @@ export const SETS = [
   { id: "discovered", title: "Discovered attacks", tier: "Intermediate", emoji: "🔦", goal: "Move one piece to uncover an attack from another, and win material." },
   { id: "mate3", title: "Mate in 3", tier: "Intermediate", emoji: "3️⃣", goal: "Force checkmate in three moves." },
   { id: "defend", title: "Defend!", tier: "Intermediate", emoji: "🛡️", goal: "Your opponent is threatening something. Find the only move that saves you." },
+  { id: "sacrifice", title: "Sacrifices", tier: "Advanced", emoji: "🔥", goal: "Give up material on purpose, then win more back." },
+  { id: "quiet", title: "Quiet moves", tier: "Advanced", emoji: "🤫", goal: "The winning move isn't a capture or a check. Find it." },
+  { id: "combo", title: "Combinations", tier: "Advanced", emoji: "🔗", goal: "The win only shows a few moves ahead. Look deeper!" },
 ];
 export const DAILY_IDS = ["puzzle"];
 const DAILY_ROTATION = ["mate2", "fork", "hanging", "material", "mate1"];
@@ -89,7 +92,7 @@ export function cleanPuzzles() {
 export const drillBests = () => readJson("drillBest", {});
 
 /** The set to suggest after finishing one: the learning path. */
-export const NEXT_SET = { mate1: "hanging", hanging: "mate2", mate2: "fork", fork: "material", material: "pin", pin: "discovered", discovered: "mate3", mate3: "defend", defend: null };
+export const NEXT_SET = { mate1: "hanging", hanging: "mate2", mate2: "fork", fork: "material", material: "pin", pin: "discovered", discovered: "mate3", mate3: "defend", defend: "sacrifice", sacrifice: "quiet", quiet: "combo", combo: null };
 export const DRILL_MS = 3 * 60 * 1000;
 export const DRILL_LIVES = 3;
 
@@ -270,6 +273,9 @@ function wrongTip() {
     pin: "Look for a bishop, rook or queen move that lines up two enemy pieces.",
     discovered: "Which of your pieces is standing in front of your own bishop, rook or queen?",
     defend: "That doesn't stop your opponent's threat. What do they want to play next?",
+    sacrifice: "Look for a move that gives up a piece or a pawn on purpose. What does it open up?",
+    combo: "Look a few moves further: checks, captures and threats, and what each one forces.",
+    quiet: "Not a capture, not a check: which calm move creates a threat they can't meet?",
   }[P.kind] || "";
 }
 

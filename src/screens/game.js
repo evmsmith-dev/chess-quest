@@ -13,6 +13,7 @@ import { startReview } from "./review.js";
 import { setting } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
+import { recordRatedGame } from "../lib/rating.js";
 
 const byId = (id) => document.getElementById(id);
 // The bot for a game: from the ladder (src/content/bots.js); games saved before an unknown id
@@ -335,6 +336,7 @@ function finishIfOver(forced) {
   entry[won ? "w" : draw ? "d" : "l"]++;
   stats[g.level] = entry;
   writeJson("games", stats);
+  const rated = recordRatedGame(g.level, won ? "win" : draw ? "draw" : "loss");
   hooks.onFinish(won ? "win" : draw ? "draw" : "loss");
   setTimeout(() => {
     if (!g || g.over !== outcome) return;
@@ -350,7 +352,8 @@ function finishIfOver(forced) {
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
       text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : OUTCOME_TEXT[outcome.reason])
         + (next ? ` Next up: ${next.emoji} ${next.name} the ${next.kind}.` : ""),
-      stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`]],
+      stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
+        ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
       // After a win, the next bot up is one tap away (the game can still be reviewed from the
       // buttons under the board).
       secondary: next ? ["🔁 Rematch", rematchNow] : ["🔍 Review game", review],

@@ -5,7 +5,7 @@
 import { BOTS, botById } from "../content/bots.js";
 import { readJson, writeJson } from "../storage.js";
 import { UNITS, ALL_LESSONS } from "../content/lessons.js";
-import { BOSSES } from "../content/bosses.js";
+import { BOSSES, ADVANCED_BOSSES } from "../content/bosses.js";
 
 /** Small counters for events that aren't otherwise saved: { onlineGames: 2, … }. */
 export const milestones = () => readJson("milestones", {});
@@ -64,6 +64,8 @@ export const BADGES = [
   { id: "tactician", group: "Learn", emoji: "⚔️", title: "Tactician", hint: "Finish the More tactics unit.", earned: (s) => s.unitDone("tactics") },
   { id: "mate-patterns", group: "Learn", emoji: "🎯", title: "Pattern spotter", hint: "Finish the Checkmate patterns unit.", earned: (s) => s.unitDone("patterns") },
   { id: "endgame-basics", group: "Learn", emoji: "🏁", title: "Endgame explorer", hint: "Finish the Endgame basics unit.", earned: (s) => s.unitDone("endgames") },
+  { id: "advanced-tactics", group: "Learn", emoji: "🧠", title: "Strategist", hint: "Finish the Advanced tactics unit.", earned: (s) => s.unitDone("advanced-tactics") },
+  { id: "advanced-endgames", group: "Learn", emoji: "🏰", title: "Endgame expert", hint: "Finish the Advanced endgames unit.", earned: (s) => s.unitDone("advanced-endgames") },
   { id: "graduate", group: "Learn", emoji: "🧑‍🎓", title: "Graduate", hint: "Finish every lesson.", earned: (s) => s.lessonsDone >= ALL_LESSONS.length },
   { id: "perfectionist", group: "Learn", emoji: "🌟", title: "Perfectionist", hint: "Earn 3 stars on every lesson.", earned: (s) => s.allThreeStars },
   // Puzzles
@@ -75,6 +77,7 @@ export const BADGES = [
   { id: "mate-maestro", group: "Puzzles", emoji: "♛", title: "Mate maestro", hint: "Complete Mate in 1, Mate in 2 and Mate in 3.", earned: (s) => ["mate1", "mate2", "mate3"].every(s.setDone) },
   { id: "tactics-collector", group: "Puzzles", emoji: "🍴", title: "Tactics collector", hint: "Complete Forks, Pins & skewers and Discovered attacks.", earned: (s) => ["fork", "pin", "discovered"].every(s.setDone) },
   { id: "rock-solid", group: "Puzzles", emoji: "🛡️", title: "Rock solid", hint: "Complete the Defend! set.", earned: (s) => s.setDone("defend") },
+  { id: "deep-thinker", group: "Puzzles", emoji: "🌊", title: "Deep thinker", hint: "Complete Sacrifices, Quiet moves and Combinations.", earned: (s) => ["sacrifice", "quiet", "combo"].every(s.setDone) },
   { id: "quick-10", group: "Puzzles", emoji: "⚡", title: "Quick thinker", hint: "Solve 10 puzzles in one Speed drill.", earned: (s) => s.drillBest >= 10 },
   { id: "quick-20", group: "Puzzles", emoji: "🌩️", title: "Lightning", hint: "Solve 20 puzzles in one Speed drill.", earned: (s) => s.drillBest >= 20 },
   { id: "daily-first", group: "Puzzles", emoji: "📅", title: "Daily puzzler", hint: "Solve a daily puzzle.", earned: (s) => s.dailyDays >= 1 },
@@ -82,6 +85,7 @@ export const BADGES = [
   // Endgames
   { id: "boss-first", group: "Endgames", emoji: "♚", title: "Boss beater", hint: "Beat any endgame boss.", earned: (s) => Object.keys(s.bosses).length >= 1 },
   { id: "boss-all", group: "Endgames", emoji: "🏆", title: "Endgame champion", hint: "Beat every endgame boss.", earned: (s) => BOSSES.every((b) => s.bosses[b.id]) },
+  { id: "boss-advanced", group: "Endgames", emoji: "🏃", title: "Advanced boss", hint: "Beat an Advanced boss.", earned: (s) => ADVANCED_BOSSES.some((b) => s.bosses[b.id]) },
   { id: "boss-flawless", group: "Endgames", emoji: "💎", title: "Flawless", hint: "Earn 3 stars on every endgame boss.", earned: (s) => BOSSES.every((b) => s.bosses[b.id]?.stars === 3) },
   // Play
   { id: "first-game", group: "Play", emoji: "♟️", title: "Game on", hint: "Finish a game against the computer.", earned: (s) => s.botGames >= 1 },
@@ -92,7 +96,8 @@ export const BADGES = [
   // Bots: a "first win" badge for each bot on the ladder (from src/content/bots.js), and one for
   // winning against every "core" bot (bots added later in another tier don't change it).
   ...BOTS.map((b) => ({ id: b.badge.id, group: "Bots", emoji: b.emoji, title: b.badge.title, hint: `Win a game against ${b.name} the ${b.kind}.`, earned: (s) => s.wins(b.id) >= 1 })),
-  { id: "ladder-climber", group: "Bots", emoji: "🪜", title: "Ladder climber", hint: "Win against every bot on the ladder.", earned: (s) => BOTS.filter((b) => b.tier === "core").every((b) => s.wins(b.id) >= 1) },
+  { id: "ladder-climber", group: "Bots", emoji: "🪜", title: "Ladder climber", hint: "Win against every Beginner and Intermediate bot.", earned: (s) => BOTS.filter((b) => b.tier === "core").every((b) => s.wins(b.id) >= 1) },
+  { id: "summit", group: "Bots", emoji: "🏔️", title: "Summit", hint: "Win against every Advanced bot.", earned: (s) => BOTS.filter((b) => b.tier === "advanced").every((b) => s.wins(b.id) >= 1) },
   { id: "reviewer", group: "Play", emoji: "🔍", title: "Learning from games", hint: "Look back at a game with Game review.", earned: (s) => (s.m.reviews || 0) >= 1 },
 ];
 export const BADGE_GROUPS = ["Learn", "Puzzles", "Endgames", "Play", "Bots"];

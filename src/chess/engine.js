@@ -579,7 +579,12 @@ export class Searcher {
    * Scores every legal root move (from the mover's view) by searching each one.
    * Returns [{ move, score }] best first, using iterative deepening up to `depth` within `timeMs`.
    */
-  rootScores(pos, { depth = 4, timeMs = 1500 } = {}) {
+  /**
+   * Every root move with a score, best first. With `near`, only moves within `near` of the best
+   * get exact scores; the rest only need to be shown worse (much faster at depth, which keeps the
+   * strong bots quick on phones). Without it every move gets a real score (game review, hints).
+   */
+  rootScores(pos, { depth = 4, timeMs = 1500, near = null } = {}) {
     this.deadline = Date.now() + timeMs;
     this.nodes = 0;
     this.killers = [];
@@ -593,8 +598,10 @@ export class Searcher {
         for (const r of results) {
           pos.make(r.move);
           // Full window for every root move, so each one gets a real score (needed to pick a
-          // "human" second-best move); the alpha only orders ties.
-          const score = -this.search(pos, d - 1, -INF, INF, 1);
+          // "human" second-best move); the alpha only orders ties. With `near`, a move only has to
+          // be searched well enough to show it's more than `near` worse than the best so far.
+          const floor = near !== null && alpha > -INF ? alpha - near - 1 : -INF;
+          const score = -this.search(pos, d - 1, -INF, -floor, 1);
           pos.unmake();
           next.push({ move: r.move, score });
           if (score > alpha) alpha = score;
@@ -665,7 +672,7 @@ function gaussian(rand) {
 export function chooseMove(pos, level = "beginner", searcher = new Searcher(), rand = Math.random, overrides = {}) {
   const cfg = { ...(LEVELS[level] || LEVELS.beginner), ...overrides };
   if (level === "intermediate") {
-    const scores = searcher.rootScores(pos, { depth: cfg.depth - 1, timeMs: cfg.timeMs });
+    const scores = searcher.rootScores(pos, { depth: cfg.depth - 1, timeMs: cfg.timeMs, near: 80 });
     if (!scores.length) return 0;
     // Never toss away a forced mate; otherwise a little noise varies its play.
     if (scores[0].score > MATE - 1000) return scores[0].move;

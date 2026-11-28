@@ -688,6 +688,107 @@ export const UNITS = [
       },
     ],
   },
+  {
+    id: "advanced-tactics",
+    title: "Advanced tactics",
+    emoji: "🧠",
+    tier: "Advanced",
+    lessons: [
+      {
+        id: "sacrifices",
+        title: "Sacrifices",
+        tip: [
+          "A sacrifice gives up material on purpose: a pawn, a piece, sometimes even the queen. It only works if you get more back, like a bigger piece, a checkmate, or an attack that can't be stopped.",
+          "Before you sacrifice, look at what it opens up: lines to the king, a fork, or a piece left without a defender. Then check the opponent's best answer.",
+        ],
+        tasks: [
+          { type: "quiz", text: "When is giving up a piece a good idea?", options: ["When you win more back, or force checkmate", "Whenever the opponent's king is in the middle", "Never: material is everything"], answer: 0, explain: "Material matters, so a sacrifice must pay you back: more material, a mate, or a winning attack." },
+          { type: "move", goal: "exact", fen: "6n1/5pp1/4pk1r/4Nq2/1b1p1P1P/3P1B2/2Q5/5K1R w - - 7 29", accept: ["e5g4"], text: "Find the sacrifice: give up a piece with check, and win something much bigger.", success: "Ng4+! If the queen takes the knight, Bxg4 wins the queen: a knight for a queen.", wrongDefault: "Look for a check that offers a piece. What happens if Black takes it?" },
+          { type: "move", goal: "exact", fen: "r1q1k3/1p1n1p1r/3B4/PQ1R3p/2p1P3/6p1/P1P2PK1/5R2 w - - 4 27", accept: ["d5c5"], text: "Offer your rook to win more. Find the move.", success: "Rc5! The rook attacks the queen. If Qxc5, Bxc5 wins the queen for a rook.", wrongDefault: "Which rook move attacks Black's queen, even though the rook can be taken?" },
+        ],
+      },
+      {
+        id: "quiet-moves",
+        title: "Quiet moves",
+        tip: [
+          "Not every winning move is a capture or a check. A quiet move sets up two threats at once, traps a piece, or takes away the last escape square.",
+          "When nothing forcing works, ask: what does my opponent need to keep doing? Can one calm move make that impossible?",
+        ],
+        tasks: [
+          { type: "quiz", text: "What makes a quiet move strong?", options: ["It makes a threat the opponent can't meet", "It doesn't move any pieces", "It's always a pawn move"], answer: 0, explain: "A quiet move doesn't take anything yet, but it creates a threat (often two) that wins material next move." },
+          { type: "move", goal: "exact", fen: "2R5/4bpkr/5n2/p2nB1p1/P7/1P4N1/5KP1/5B2 w - - 5 42", accept: ["f1c4"], text: "Find the quiet move that wins material. It isn't a capture or a check.", success: "Bc4! The calm bishop move hits the d5 knight, and Black can't hold everything together: a piece falls.", wrongDefault: "Look for a calm bishop move that attacks the piece holding Black's position together." },
+          { type: "move", goal: "exact", fen: "1k3b2/5npr/5p1p/3p1P1P/1nPP4/3B4/5K2/1R6 w - - 0 53", accept: ["c4c5"], text: "A quiet pawn move wins material here. Find it.", success: "c5! It cuts off the f8 bishop, so the b4 knight loses its defender and falls with check.", wrongDefault: "Which pawn move takes away the protection of the b4 knight?" },
+        ],
+      },
+      {
+        id: "combinations",
+        title: "Combinations",
+        tip: [
+          "A combination is a short series of forcing moves (checks, captures and threats) that ends with you winning. The win often only shows two or three moves ahead.",
+          "To find one, list every check, capture and threat, and for each, ask what the opponent is forced to do next.",
+        ],
+        tasks: [
+          { type: "quiz", text: "Which moves should you look at first when hunting for a combination?", options: ["Checks, captures and threats", "Pawn moves on the edge", "Moves that put pieces back where they started"], answer: 0, explain: "Forcing moves limit the opponent's answers, so you can see the whole sequence." },
+          { type: "move", goal: "exact", fen: "7k/2R3R1/8/1rP5/3n1PK1/8/8/8 w - - 1 68", accept: ["g7d7"], text: "Find the first move of a combination that wins Black's knight.", success: "Rgd7! The rook attacks the d4 knight while your other rook keeps Black busy. The knight can't be saved.", wrongDefault: "Which rook can attack the knight without letting Black's pieces back into the game?" },
+          { type: "move", goal: "exact", fen: "1r4k1/1p6/2r2p2/p4P2/3Q2P1/PP6/K3P3/5b2 w - - 12 44", accept: ["d4f4"], text: "One queen move creates two threats at once. Find it.", success: "Qf4! It hits the b8 rook and the f1 bishop. Black can't save both.", wrongDefault: "Find the queen square that attacks two undefended black pieces at once." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "advanced-endgames",
+    title: "Advanced endgames",
+    emoji: "🏰",
+    tier: "Advanced",
+    lessons: [
+      {
+        id: "lucena",
+        title: "Lucena: build a bridge",
+        tip: [
+          "The Lucena position: your pawn is one step from promoting, your king stands in front of it, and your rook cuts the enemy king off. It's a win, if you know the trick.",
+          "First push the enemy king further away with a check. Then 'build a bridge': put your rook on the 4th row. When your king walks out, the rook steps in to block the checks.",
+        ],
+        tipFen: "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1",
+        tipHighlight: ["b8", "b7", "c1"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1", accept: ["c1d1"], text: "Your king is stuck in front of the pawn. First, give a check that pushes the black king further away.", success: "Rd1+! The king has to step away from the d-file.", wrong: { c1c4: "A good idea for later. First push the black king further away with a check, or it stays next to your pawn.", c1c8: "The king just steps to d7, right next to your pawn. Check along the d-file instead." }, wrongDefault: "Which rook move gives check and drives the king away from your pawn?" },
+          { type: "move", goal: "exact", fen: "1K6/1P2k3/8/8/8/8/r7/3R4 w - - 2 2", accept: ["d1d4"], text: "The king went to e7. Now build the bridge: put your rook on the 4th row.", success: "Rd4! Now your king can walk out, and the rook will be ready to block the checks.", wrong: { b8c7: "If the king walks out now, the black rook checks it again and again. Build the bridge first.", b8c8: "If the king walks out now, the black rook checks it again and again. Build the bridge first.", d1d7: "The black king simply takes it. Put the rook on the 4th row instead." }, wrongDefault: "Move the rook up the d-file to the 4th row." },
+          { type: "quiz", fen: "8/1P2k3/8/1K6/3R4/8/8/1r6 w - - 12 7", highlight: ["b1", "b5", "d4"], text: "The black rook keeps checking your king. How do you stop it?", options: ["Block with the rook on b4: the bridge", "Run back to b8", "Push the pawn and hope"], answer: 0, explain: "The rook on the 4th row steps in front of your king. No more checks, and the pawn promotes." },
+          { type: "move", goal: "exact", fen: "8/1P2k3/8/1K6/3R4/8/8/1r6 w - - 12 7", accept: ["d4b4"], text: "Finish the bridge: block the check with your rook.", success: "Rb4! The checks are over. That's the Lucena win.", wrong: { b5c6: "Another check comes: Rc1+. Block with the rook instead.", b5a6: "Another check comes. Block with the rook instead.", b5c4: "Another check comes. Block with the rook instead." }, wrongDefault: "Put your rook between the black rook and your king." },
+        ],
+      },
+      {
+        id: "philidor",
+        title: "Philidor: the rook defense",
+        tip: [
+          "Defending a rook endgame with a pawn against you? If the enemy king and pawn haven't reached your 3rd row yet, keep your rook on that row. The king can't come forward without being checked.",
+          "When the pawn steps onto your 3rd row, the king loses its shelter: swing your rook to the far end and check from behind. That's the Philidor defense, and it draws.",
+        ],
+        tipFen: "4k3/8/r7/4PK2/8/8/8/7R w - - 1 2",
+        tipHighlight: ["a6"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "4k3/8/8/4PK2/8/8/r7/7R b - - 0 1", accept: ["a2a6"], text: "You're Black and only need a draw. Put your rook where the white king can't come forward.", success: "Ra6! The rook guards your 3rd row: if the king steps onto it, it gets checked.", wrong: { a2f2: "A check, but the king walks to e6 or f6 next and you're in trouble. Guard your 3rd row instead.", e8f8: "Now the white king comes to f6 or e6. Put your rook on your 3rd row first.", e8e7: "Now the white king comes forward. Put your rook on your 3rd row first." }, wrongDefault: "Move the rook to your 3rd row (the 6th rank)." },
+          { type: "move", goal: "exact", fen: "4k3/8/r3P3/5K2/8/8/8/7R b - - 0 2", accept: ["a6a1"], text: "White pushed the pawn to e6. Now the king has no shelter: send your rook to the far end.", success: "Ra1! From the back, the rook checks the king again and again. It's a draw.", wrong: { a6e6: "The king takes your rook. Go to the far end and check from behind instead.", a6a2: "Further! All the way to the first row, as far from the white king as possible.", a6a3: "Further! All the way to the first row, as far from the white king as possible.", a6b6: "Staying on the same row doesn't help any more. Go to the far end." }, wrongDefault: "The pawn has stepped onto your 3rd row. Where can the rook check from behind?" },
+          { type: "quiz", text: "Why does the rook go all the way to the first row?", options: ["Far away, it can keep checking without being chased", "To protect its own king", "To trap the white rook"], answer: 0, explain: "A rook checking from close up can be attacked by the king. From the far end it keeps checking safely." },
+          { type: "quiz", text: "In rook endgames, where do rooks usually belong when there's a passed pawn?", options: ["Behind the passed pawn", "In front of the passed pawn", "In the corner"], answer: 0, explain: "From behind, the rook supports its own pawn (or chases an enemy one) and gets stronger as the pawn moves up." },
+        ],
+      },
+      {
+        id: "outside-passer",
+        title: "The outside passed pawn",
+        tip: [
+          "A passed pawn far from the other pawns is a secret weapon: the enemy king has to run after it.",
+          "Push it to pull the king away, then your king walks to the other side and eats the pawns there.",
+        ],
+        tipFen: "8/8/5kpp/8/P5PP/5K2/8/8 w - - 0 1",
+        tipHighlight: ["a4"],
+        tasks: [
+          { type: "quiz", fen: "8/8/5kpp/8/P5PP/5K2/8/8 w - - 0 1", highlight: ["a4"], text: "Which pawn is White's secret weapon?", options: ["The a-pawn: no black pawn can stop it", "The g-pawn", "The h-pawn"], answer: 0, explain: "The a-pawn is far from everything. The black king must go after it, leaving its own pawns." },
+          { type: "play", goal: "promote", moves: 14, fen: "8/8/5kpp/8/P5PP/5K2/8/8 w - - 0 1", text: "Play it out: use the a-pawn to pull the king away, then promote a pawn.", success: "Promoted! The outside passed pawn did its job.", failText: "Try again: push the a-pawn, then walk your king to the black pawns while the black king chases it." },
+        ],
+      },
+    ],
+  },
 ];
 
 export const ALL_LESSONS = UNITS.flatMap((unit) => unit.lessons.map((lesson) => ({ ...lesson, unit })));

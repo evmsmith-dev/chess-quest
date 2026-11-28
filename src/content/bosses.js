@@ -96,7 +96,23 @@ export const OPENING_BOSSES = [
   },
 ];
 
-export const bossById = (id) => BOSSES.find((b) => b.id === id) || OPENING_BOSSES.find((b) => b.id === id);
+// Advanced bosses (in Challenges): harder endgames to win against the bot. Kept apart from
+// BOSSES so the endgame badges ask for the same as before.
+export const ADVANCED_BOSSES = [
+  {
+    id: "boss-outside-passer",
+    title: "The outside passed pawn",
+    emoji: "🏃",
+    goal: "promote",
+    moves: 14,
+    par: 8,
+    fen: "8/8/5kpp/8/P5PP/5K2/8/8 w - - 0 1",
+    text: "Use your a-pawn to pull the black king away, then win on the other side. Promote a pawn!",
+    tip: ["Push the a-pawn: the black king has to run after it.", "While it's busy, your king walks over and wins the pawns on the other side. Then one of yours runs through."],
+  },
+];
+
+export const bossById = (id) => BOSSES.find((b) => b.id === id) || OPENING_BOSSES.find((b) => b.id === id) || ADVANCED_BOSSES.find((b) => b.id === id);
 
 /** Stars for winning in `used` moves. */
 export const bossStars = (boss, used) => (used <= boss.par ? 3 : used <= Math.ceil(boss.par * 1.5) ? 2 : 1);
