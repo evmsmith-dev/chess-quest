@@ -103,8 +103,25 @@ for (const [kind, list] of Object.entries(puzzles)) {
         if (step % 2 === 0) {
           const verdict = judgePuzzleMove(puzzle, step, fen, uci);
           if (verdict === "wrong" || (verdict === "done") !== (step === puzzle.line.length - 1)) throw new Error(`step ${step + 1} judged ${verdict}`);
+          // Extra answers (scripts/engine-answers.mjs): legal, on the player's steps, and judged as listed.
+          for (const key of ["accept", "forced", "also"]) {
+            for (const extra of puzzle[key]?.[step] || []) {
+              const g = new Chess(fen);
+              let legal = false;
+              try { legal = !!g.move(parseUci(extra)); } catch { /* illegal */ }
+              if (!legal) throw new Error(`step ${step + 1}: ${key} move ${extra} is illegal`);
+              const got = judgePuzzleMove(puzzle, step, fen, extra);
+              const want = g.isCheckmate() ? "done" : key === "accept" ? (step === puzzle.line.length - 1 ? "done" : "ok") : key;
+              if (got !== want) throw new Error(`step ${step + 1}: ${key} move ${extra} judged ${got}`);
+            }
+          }
+        } else if (["accept", "forced", "also"].some((key) => puzzle[key]?.[step]?.length)) {
+          throw new Error(`step ${step + 1} is the opponent's, but lists extra answers`);
         }
       });
+      for (const key of ["accept", "forced", "also"]) {
+        if (puzzle[key] && puzzle[key].length > puzzle.line.length) throw new Error(`${key} is longer than the line`);
+      }
       if (/^mate\d$/.test(kind) && !game.isCheckmate()) throw new Error("doesn't end in mate");
     } catch (error) {
       fail(where, error.message);

@@ -49,3 +49,22 @@ test("puzzle moves: the line, any mate, or wrong", () => {
   assert.equal(judgePuzzleMove(p, 0, p.fen, "a1a8"), "done");
   assert.equal(judgePuzzleMove(p, 0, p.fen, "a1a7"), "wrong");
 });
+
+test("puzzle moves: engine-found extra answers (accept, forced mate, wins too)", () => {
+  // Forks 15: Qg7+ Ne7 Nxd6. On the last step Qxh8 wins as much, so it's accepted.
+  const p = {
+    fen: "r1b4r/1p1k4/q1pbpnQ1/p2n3p/P1NN4/1PP2K1P/R2PB1PR/8 w - - 0 26",
+    line: ["g6g7", "d5e7", "c4d6"],
+    accept: [["g6g7"], [], ["c4d6", "g7h8"]],
+    forced: [["g6e8"], [], []], // pretend, to test the verdict
+    also: [["c4d6"], [], []],
+  };
+  const after = "r1b4r/1p1kn1Q1/q1pbpn2/p6p/P1NN4/1PP2K1P/R2PB1PR/8 w - - 2 27";
+  assert.equal(judgePuzzleMove(p, 0, p.fen, "g6g7"), "ok");
+  assert.equal(judgePuzzleMove(p, 0, p.fen, "c4d6"), "also");
+  assert.equal(judgePuzzleMove(p, 0, p.fen, "g6e8"), "forced");
+  assert.equal(judgePuzzleMove(p, 0, p.fen, "g6f6"), "wrong");
+  assert.equal(judgePuzzleMove(p, 2, after, "c4d6"), "done");
+  assert.equal(judgePuzzleMove(p, 2, after, "g7h8"), "done");
+  assert.equal(judgePuzzleMove(p, 2, after, "g7f6"), "wrong");
+});

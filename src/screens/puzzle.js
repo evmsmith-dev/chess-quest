@@ -314,8 +314,9 @@ const mode = {
       }, 900);
       return;
     }
-    if (verdict === "done" && P.drill) { drillHit(move); return; }
-    if (verdict === "done") { solved(move); return; }
+    if (verdict === "also") { alsoWins(move); return; }
+    if ((verdict === "done" || verdict === "forced") && P.drill) { drillHit(move); return; }
+    if (verdict === "done" || verdict === "forced") { solved(move, { forced: verdict === "forced" }); return; }
     // Correct: the other side replies, then it's the player's turn again.
     P.step += 2;
     P.locked = true;
@@ -347,6 +348,43 @@ const mode = {
   leave() {},
 };
 
+/** What to look for after a move that wins too but isn't the idea of the set. */
+export function alsoTip(kind, step, movesLeft) {
+  if (MATE_KINDS.includes(kind)) return `But there's a checkmate in ${movesLeft}. Can you find it?`;
+  if (step > 0) return "There's another strong move here. Can you find it?";
+  return {
+    hanging: "Can you find the free piece?",
+    fork: "Can you find the fork?",
+    material: "Can you find the move that wins material?",
+    pin: "Can you find the pin or skewer?",
+    discovered: "Can you find the discovered attack?",
+    defend: "Can you find the move that stops the threat?",
+    sacrifice: "Can you find the sacrifice?",
+    quiet: "Can you find the quiet move?",
+    combo: "Can you find the combination?",
+  }[kind] || "There's another strong move here. Can you find it?";
+}
+const MATE_KINDS = ["mate1", "mate2", "mate3"];
+
+/** A move that wins too, but isn't what the set is teaching: say so kindly, take it back, no mistake. */
+function alsoWins(move) {
+  P.locked = true;
+  board.setMovable(null);
+  board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(P.game) });
+  play("correct");
+  const left = Math.ceil((P.puzzle.line.length - P.step) / 2);
+  setMessage(`👍 ${move.san} wins too! ${alsoTip(P.kind, P.step, left)}`, "good");
+  const token = P.token;
+  setTimeout(() => {
+    if (!P || P.token !== token) return;
+    P.game.undo();
+    board.setPieces(piecesFromFen(P.game.fen()), { moves: animationFor(move).map(([a, b]) => [b, a]) });
+    board.setHighlights({ check: checkSquare(P.game) });
+    P.locked = false;
+    board.setMovable(P.color);
+  }, 1400);
+}
+
 /** For a Defend! puzzle: what the opponent was threatening, shown once it's solved. */
 function threatNote() {
   const { puzzle } = P;
@@ -362,7 +400,7 @@ function threatNote() {
   }
 }
 
-function solved(move) {
+function solved(move, { forced = false } = {}) {
   P.locked = true;
   board.setMovable(null);
   board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(P.game) });
@@ -381,7 +419,7 @@ function solved(move) {
     writeJson("puzzlesClean", cleanAll);
   }
   if (P.round) { P.round.done++; if (clean) P.round.clean++; }
-  setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : ""}! ${clean ? "Solved on the first try." : "Solved!"}${threatNote()}`, "good");
+  setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "Solved on the first try." : "Solved!"}${threatNote()}`, "good");
   controls(true);
   if (P.daily) {
     const record = recordDaily(dailyRecord(), P.daily, "puzzle", { mistakes: P.mistakes, hints: P.hints });
