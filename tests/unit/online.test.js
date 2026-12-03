@@ -117,3 +117,12 @@ test("seat keys are random and saved per game and color", async () => {
   for (let i = 0; i < 60; i++) rememberSeatKey(`C${String(i).padStart(5, "0")}`, "b", a);
   assert.equal(seatKey("ABCDEF", "w"), null, "only the newest 50 games are kept");
 });
+
+test("reactions: the first six never move, the picker shows each once, and the rules allow exactly these", async () => {
+  const { REACTIONS, REACTION_ORDER } = await import("../../src/online/common.js");
+  // Games store a reaction's index, so shipped ones must keep theirs (append only).
+  assert.deepEqual(REACTIONS.slice(0, 6).map((r) => r.emoji), ["👍", "😮", "😄", "🤔", "👏", "🤝"]);
+  assert.deepEqual([...REACTION_ORDER].sort((a, b) => a - b), REACTIONS.map((_, i) => i));
+  const rules = readFileSync(new URL("../../database.rules.json", import.meta.url), "utf8");
+  assert.match(rules, new RegExp(`newData.val\\(\\) >= 0 && newData.val\\(\\) <= ${REACTIONS.length - 1}"`));
+});

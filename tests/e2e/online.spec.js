@@ -491,7 +491,8 @@ test("emoji reactions: send one, the other player sees it, and spamming waits", 
   const { host, guest } = await twoPlayers(context);
   await host.locator("#ctl-react").click();
   await expect(host.locator("#react-overlay")).toBeVisible();
-  await expect(host.locator("[data-react]")).toHaveCount(6);
+  await expect(host.locator("[data-react]")).toHaveCount(12);
+  await expect(host.locator("[data-react]").first()).toContainText("Hi!"); // shown in game order, not stored order
   await host.locator('[data-react="0"]').click();
   await expect(host.locator(".reaction-pop")).toContainText("Nice move!");
   await expect(guest.locator(".reaction-pop")).toContainText("👍");

@@ -14,7 +14,7 @@ import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
 import { getBackend } from "../online/backend.js";
 import { isOffline, onConnectionChange } from "../online/connection.js";
-import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, REACTIONS, REACTION_GAP_MS } from "../online/common.js";
+import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
 import { openOverlay, closeTopThen } from "../ui/overlays.js";
 import { confirm } from "./game.js";
 
@@ -488,7 +488,7 @@ const reactButton = () => (setting("reactions") ? [{ label: "😊", id: "ctl-rea
 
 function openReactions() {
   if (!O?.rec) return;
-  byId("react-options").innerHTML = REACTIONS.map((r, i) => `<button type="button" class="react-btn" data-react="${i}"><span class="react-emoji" aria-hidden="true">${r.emoji}</span><span>${r.label}</span></button>`).join("");
+  byId("react-options").innerHTML = REACTION_ORDER.map((i) => [REACTIONS[i], i]).map(([r, i]) => `<button type="button" class="react-btn" data-react="${i}"><span class="react-emoji" aria-hidden="true">${r.emoji}</span><span>${r.label}</span></button>`).join("");
   openOverlay("react-overlay", { focus: "[data-react]" });
 }
 byId("react-options").addEventListener("click", (e) => {
