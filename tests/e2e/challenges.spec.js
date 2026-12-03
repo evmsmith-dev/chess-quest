@@ -14,10 +14,11 @@ async function solve(page, kind, index) {
   await tapMove(page, uci.slice(0, 2), uci.slice(2, 4));
 }
 
-/** A legal move that isn't the puzzle's answer. */
+/** A legal move that isn't the puzzle's answer, nor one of its other good moves. */
 function wrongMove(kind, index) {
-  const { fen, line } = PUZZLES[kind][index];
-  return new Chess(fen).moves({ verbose: true }).map((m) => m.from + m.to).find((u) => u !== line[0].slice(0, 4));
+  const puzzle = PUZZLES[kind][index];
+  const good = new Set([puzzle.line[0], ...["accept", "forced", "also"].flatMap((key) => puzzle[key]?.[0] || [])].map((u) => u.slice(0, 4)));
+  return new Chess(puzzle.fen).moves({ verbose: true }).map((m) => m.from + m.to).find((u) => !good.has(u));
 }
 
 /** The order shuffled() gives when Math.random always returns 0. */
@@ -224,8 +225,41 @@ test("a wrong move says what to look for in that set", async ({ page }) => {
   await page.goBack();
   await page.locator('[data-set="defend"]').click();
   miss = wrongMove("defend", 0);
-  const accepted = PUZZLES.defend[0].accept?.[0] || [];
-  if (accepted.includes(miss)) miss = new Chess(PUZZLES.defend[0].fen).moves({ verbose: true }).map((m) => m.from + m.to).find((u) => !accepted.includes(u) && u !== PUZZLES.defend[0].line[0]);
   await tapMove(page, miss.slice(0, 2), miss.slice(2, 4));
   await expect(page.locator("#message")).toContainText("doesn't stop your opponent's threat");
+});
+
+test("other good moves: a move that wins as much finishes a puzzle, and one that misses the idea isn't a mistake", async ({ page }) => {
+  await openApp(page, { storage: { puzzles: {} } });
+  await openChallenges(page);
+  // Forks 15: Qg7+ Ne7, and then Qxh8 wins as much as the line's Nxd6.
+  const fork = PUZZLES.fork[14];
+  expect(fork.accept[2]).toContain("g7h8");
+  await page.locator('[data-set="fork"]').click();
+  // The set opens on its first puzzle; Skip goes on to the next.
+  for (let k = 0; k < 14; k++) await page.getByRole("button", { name: "Skip ➜" }).click();
+  await expect(page.locator("#play-sub")).toContainText("Puzzle 15 of");
+  await tapMove(page, "g6", "g7");
+  await page.clock.runFor(1200);
+  await expect.poll(() => pieceOn(page, "e7")).not.toBe(null);
+  await tapMove(page, "g7", "h8");
+  await expect(page.locator("#message")).toContainText("Qxh8! Solved on the first try.");
+
+  // A puzzle whose first step lists a move that "wins too": kindly taken back, still first try.
+  const kind = "fork";
+  const index = PUZZLES[kind].findIndex((p) => p.also?.[0]?.length && p.line.length === 3);
+  expect(index).toBeGreaterThanOrEqual(0);
+  const puzzle = PUZZLES[kind][index];
+  await page.getByRole("button", { name: "Next ➜" }).click();
+  for (let k = 0; k < 30 && !(await page.locator("#play-sub").textContent()).includes(`Puzzle ${index + 1} of`); k++) {
+    await page.getByRole("button", { name: "Skip ➜" }).click();
+  }
+  await expect(page.locator("#play-sub")).toContainText(`Puzzle ${index + 1} of`);
+  const also = puzzle.also[0][0];
+  await tapMove(page, also.slice(0, 2), also.slice(2, 4));
+  if (also[4]) await page.locator(`[data-promo="${also[4]}"]`).click();
+  await expect(page.locator("#message")).toContainText("wins too! Can you find the fork?");
+  await page.clock.runFor(1600);
+  await solveLine(page, kind, index);
+  await expect(page.locator("#message")).toContainText("Solved on the first try.");
 });

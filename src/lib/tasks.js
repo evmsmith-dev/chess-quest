@@ -143,18 +143,27 @@ export function solutions(task) {
 
 // ---------- Puzzles ----------
 // A puzzle is { fen, line: ["e2e4", …] } where the player plays the even steps. For a mate, any
-// mating move finishes it; `accept` can list other moves that are just as good at each step.
+// mating move finishes it. Lists per step (from scripts/engine-answers.mjs):
+//   accept  other moves that are just as good; the line goes on (or, on the last step, it's solved)
+//   forced  moves that force checkmate: the puzzle is solved
+//   also    moves that win just as much but miss the idea of the set: not a mistake, try again
 
-/** Judges the player's move at step `index` of a puzzle. Returns "ok", "done" (solved) or "wrong". */
+/**
+ * Judges the player's move at step `index` of a puzzle. Returns "ok", "done" (solved), "forced"
+ * (solved: the move forces mate), "also" (wins too, but isn't the idea: try again) or "wrong".
+ */
 export function judgePuzzleMove(puzzle, index, fen, uci) {
   const expected = puzzle.line[index];
   const game = new Chess(fen);
   game.move(parse(uci));
   const last = index >= puzzle.line.length - 1;
   if (game.isCheckmate()) return "done";
-  const ok = uci === expected || (puzzle.accept?.[index] || []).includes(uci) || uci.slice(0, 4) === expected && expected.length === 4;
-  if (!ok) return "wrong";
-  return last ? "done" : "ok";
+  const listed = (key) => (puzzle[key]?.[index] || []).includes(uci);
+  const ok = uci === expected || listed("accept") || uci.slice(0, 4) === expected && expected.length === 4;
+  if (ok) return last ? "done" : "ok";
+  if (listed("forced")) return "forced";
+  if (listed("also")) return "also";
+  return "wrong";
 }
 
 export { parse as parseUci, moveFrom };
