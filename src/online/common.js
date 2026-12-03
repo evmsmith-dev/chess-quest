@@ -44,7 +44,16 @@ export const REACTIONS = [
   { emoji: "🤔", label: "Hmm…" },
   { emoji: "👏", label: "Well played!" },
   { emoji: "🤝", label: "Good game!" },
+  // Added Dec 2026. Append only: games store the index, so never reorder or remove.
+  { emoji: "👋", label: "Hi!" },
+  { emoji: "🍀", label: "Good luck!" },
+  { emoji: "🧠", label: "Clever!" },
+  { emoji: "🐴", label: "Nice knight!" },
+  { emoji: "😅", label: "Phew!" },
+  { emoji: "🎉", label: "Yay!" },
 ];
+/** The order the picker shows them in, following a game: hello, during, the end. */
+export const REACTION_ORDER = [6, 7, 0, 1, 3, 8, 9, 10, 2, 4, 11, 5];
 export const REACTION_GAP_MS = 2000;
 
 /** The stored number for an avatar (0 if it isn't one of AVATARS). */

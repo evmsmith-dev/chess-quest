@@ -66,18 +66,18 @@ test("moves: only the player to move, one move at a time, no rewriting", async (
   await assertSucceeds(as("bob").ref("games/ABCDEF").update({ moves: "e2e4 e7e5", ply: 2 }));
 });
 
-test("reactions: one of six, only your own, at most one every 2 seconds", async () => {
+test("reactions: one of 12, only your own, at most one every 2 seconds", async () => {
   await seed("games/ABCDEF", playing());
   const mine = (uid, color) => as(uid).ref(`games/ABCDEF/reactions/${color}`);
   await assertFails(mine("bob", "w").set({ i: 0, t: TS })); // someone else's
   await assertFails(mine("carol", "w").set({ i: 0, t: TS })); // not a player
-  await assertFails(mine("alice", "w").set({ i: 6, t: TS })); // not one of the six
+  await assertFails(mine("alice", "w").set({ i: 12, t: TS })); // not one of the 12
   await assertFails(mine("alice", "w").set({ i: "hi", t: TS })); // no text
   await assertFails(mine("alice", "w").set({ i: 0, t: 12345 })); // the server sets the time
   await assertFails(mine("alice", "w").set({ i: 0, t: TS, text: "hi" })); // nothing extra
   await assertSucceeds(mine("alice", "w").set({ i: 0, t: TS }));
   await assertFails(mine("alice", "w").set({ i: 1, t: TS })); // too soon
-  await assertSucceeds(mine("bob", "b").set({ i: 5, t: TS }));
+  await assertSucceeds(mine("bob", "b").set({ i: 11, t: TS })); // the newest one
   await seed("games/ABCDEF/reactions/w", { i: 1, t: now() - 3000 });
   await assertSucceeds(mine("alice", "w").set({ i: 2, t: TS })); // 2 seconds later is fine
   // Rewriting the game (as a move does) keeps the other player's reaction as it is.
