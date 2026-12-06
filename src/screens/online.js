@@ -2,7 +2,7 @@
 // (or a link); the other joins with it. Moves go through the backend (Firebase, or the local
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick an emoji avatar.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -402,7 +402,7 @@ function resultControls() {
   else if (addBack) setMessage(`<strong>${escapeHtml(opponentName() === "Opponent" ? "Your opponent" : opponentName())} saved you as a friend.</strong> Tap 🤝 Add friend to save them too, so you can challenge each other from Play online.`, "info");
   else {
     const winner = rec.result?.winner;
-    setMessage(winner === "draw" ? "Game over: it's a draw." : winner === O.color ? "Game over: you won! 🎉" : winner ? "Game over: your opponent won. Good game!" : "Game over.", "info");
+    setMessage(winner === "draw" ? `Game over: ${drawMessage(rec.result?.reason).replace("The game is", "it's")}` : winner === O.color ? "Game over: you won! 🎉" : winner ? "Game over: your opponent won. Good game!" : "Game over.", "info");
   }
 }
 
@@ -422,11 +422,12 @@ function finished() {
     const text = reason === "resigned" ? (won ? "Your opponent resigned." : "You resigned.")
       : reason === "timeout" ? (won ? "Your opponent ran out of time." : "You ran out of time.")
       : reason === "checkmate" ? (won ? "You won by checkmate!" : "Your opponent won by checkmate. Good game!")
-      : reason === "agreed" ? "You agreed to a draw." : OUTCOME_TEXT[reason] || "";
+      : draw ? drawText(reason) : OUTCOME_TEXT[reason] || "";
     showResult({
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : "Your opponent wins",
       text,
+      rule: draw ? DRAW_RULE[reason]?.card : undefined,
       stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
       secondary: ["🔍 Review game", reviewGame],
       primary: ["Rematch", () => (O?.rec?.rematch ? joinRematch(O.rec.rematch) : startRematch())],

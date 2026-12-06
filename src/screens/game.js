@@ -1,7 +1,7 @@
 // A full game: against the bot, or between two players taking turns on one device
 // ("pass and play", level "friend"). The two kinds are saved separately, so starting one never
 // throws away an unfinished game of the other.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove } from "../chess/bot.js";
 import { Position, hangingPieces, sqName } from "../chess/engine.js";
 import { board, useMode, setTitle, setMessage, setControls, setControlDisabled, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
@@ -218,7 +218,7 @@ function review() {
       useMode(mode);
       setTitle(friend ? "Two players" : `${BOT[game.level].emoji} ${BOT[game.level].name}`, friend ? `${nameOf("w")} vs ${nameOf("b")}` : game.color === "w" ? "You play White" : "You play Black");
       render(false);
-      setMessage(game.over.result === "draw" ? "The game is a draw." : friend ? `${label(game.over.result)} won.` : game.over.result === game.color ? "You won! 🎉" : "The bot won this time.");
+      setMessage(game.over.result === "draw" ? drawMessage(game.over.reason) : friend ? `${label(game.over.result)} won.` : game.over.result === game.color ? "You won! 🎉" : "The bot won this time.");
     },
   });
 }
@@ -350,16 +350,17 @@ function finishIfOver(forced) {
     showResult({
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
-      text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : OUTCOME_TEXT[outcome.reason])
+      text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
         + (next ? ` Next up: ${next.emoji} ${next.name} the ${next.kind}.` : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
       // After a win, the next bot up is one tap away (the game can still be reviewed from the
       // buttons under the board).
       secondary: next ? ["🔁 Rematch", rematchNow] : ["🔍 Review game", review],
+      rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
     });
-    setMessage(won ? "You won! 🎉" : draw ? "The game is a draw." : `${bot.name} won this time.`);
+    setMessage(won ? "You won! 🎉" : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
   }, 700);
   return true;
 }
@@ -382,12 +383,13 @@ function friendResult(outcome) {
     showResult({
       emoji: draw ? "🤝" : "🏆",
       title: draw ? "Draw" : `${nameOf(winner)} wins!`,
-      text: outcome.reason === "agreed" ? "You agreed to a draw." : text,
+      text: draw ? drawText(outcome.reason) : text,
+      rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       stats: [["Moves", Math.ceil(g.game.history().length / 2)]],
       secondary: ["🔍 Review game", review],
       primary: ["Rematch", rematch],
     });
-    setMessage(draw ? "The game is a draw." : `${label(winner)} wins! 🎉`);
+    setMessage(draw ? drawMessage(outcome.reason) : `${label(winner)} wins! 🎉`);
   }, 700);
 }
 

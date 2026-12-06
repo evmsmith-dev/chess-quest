@@ -152,3 +152,21 @@ export const OUTCOME_TEXT = {
   agreed: "You agreed to a draw.",
   resigned: "You resigned.",
 };
+
+/** For a draw: the rule it comes under, and the Rulebook card that explains it. */
+export const DRAW_RULE = {
+  stalemate: { name: "Stalemate", by: "by stalemate", card: "stalemate" },
+  insufficient: { name: "Not enough material", by: "by not enough material", card: "draws" },
+  repetition: { name: "Threefold repetition", by: "by threefold repetition", card: "draws" },
+  fifty: { name: "Fifty-move rule", by: "by the fifty-move rule", card: "draws" },
+  agreed: { name: "Agreement", by: "by agreement", card: "draws" },
+};
+
+/** The result pop-up's text for a draw: the rule's name, then what happened. */
+export function drawText(reason, happened = OUTCOME_TEXT[reason]) {
+  const rule = DRAW_RULE[reason];
+  return rule ? `Rule: ${rule.name}. ${happened || ""}`.trim() : happened || "";
+}
+
+/** The status line for a draw, e.g. "The game is a draw by threefold repetition." */
+export const drawMessage = (reason) => `The game is a draw${DRAW_RULE[reason] ? ` ${DRAW_RULE[reason].by}` : ""}.`;

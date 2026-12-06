@@ -255,8 +255,18 @@ byId("rules-index").addEventListener("click", (e) => {
 function openRules() {
   byId("rules-search").value = "";
   byId("rules-search").dispatchEvent(new Event("input"));
+  for (const c of document.querySelectorAll(".rule-card.is-target")) c.classList.remove("is-target");
   openScreen("rules");
 }
+
+// "📖 Read the rule" after a draw: the Rulebook, scrolled to that rule's card (Back returns to the game).
+window.addEventListener("cq:open-rule", (e) => {
+  const card = byId(`rule-${e.detail}`);
+  if (!card) return;
+  openRules();
+  card.classList.add("is-target");
+  requestAnimationFrame(() => card.scrollIntoView({ block: "start" }));
+});
 
 // ---------- New game ----------
 

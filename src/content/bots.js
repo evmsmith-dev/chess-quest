@@ -11,7 +11,11 @@
 //   plays     its strength in plain words (no ratings: they'd only be guesses)
 //   hello     what the bot says when a game starts (friendly, never mocking)
 //   rating    an ESTIMATE of its strength on a people's rating scale (not measured against rated
-//             players): used for the player's estimated rating and shown as "≈"
+//             players): used for the player's estimated rating and shown as "≈". Hoot to Tide
+//             were checked against Stockfish at set strengths (scripts/stockfish-rating.mjs,
+//             Dec 2026: Hoot ≈1015, Ember ≈1525, Skye ≈1700, Atlas ≈1945, Tide ≈2385, each ±100;
+//             Stockfish's scale is a computer one, roughly like people's around 1500). Pip to
+//             Shelly are below Stockfish's weakest setting, so theirs are still guesses.
 //   engine    { level, ...overrides } for chooseMove in src/chess/engine.js
 //   helpers   whether Coach, Take-backs and Hints start switched on
 //   tier      "core" bots make up the Ladder climber badge, "advanced" bots the Summit badge
@@ -87,7 +91,7 @@ export const BOTS = [
     about: "Thinks further ahead. Rarely leaves a piece hanging.",
     plays: "Like a careful player who spots simple tricks.",
     hello: "Hoo! Think before you move. I will too.",
-    rating: 1100,
+    rating: 1000,
     engine: { level: "beginner", depth: 4, noise: 70, blunder: 0.05, mateChance: 1 },
     helpers: false,
     tier: "core",
@@ -118,7 +122,7 @@ export const BOTS = [
     plays: "Like a strong club player: rarely misses a trick.",
     hello: "Ready when you are. Let's see some good chess!",
     rating: 1750,
-    engine: { level: "intermediate", depth: 6, timeMs: 2500, noise: 14 },
+    engine: { level: "intermediate", depth: 6, timeMs: 2500, noise: 6 },
     helpers: false,
     tier: "advanced",
     badge: { id: "win-skye", title: "Eagle eye" },
@@ -147,7 +151,7 @@ export const BOTS = [
     about: "Thinks the deepest of all. The top of the ladder.",
     plays: "Like an expert: you'll need your very best game.",
     hello: "Welcome to the deep end. Good luck!",
-    rating: 2250,
+    rating: 2400,
     engine: { level: "intermediate", depth: 8, timeMs: 5000, noise: 0 },
     helpers: false,
     tier: "advanced",
