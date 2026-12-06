@@ -8,8 +8,9 @@ export const RULES = [
     text: [
       "Two players, White and Black, take turns moving one piece at a time. White moves first.",
       "You win by checkmating the other king: attacking it so it can't escape. Kings are never actually captured.",
+      "A player can also resign (give up) at any time, and the other player wins. In this app, Resign is in the game menu.",
     ],
-    keywords: "win object aim turn",
+    keywords: "win object aim turn resign give up",
   },
   {
     id: "board",
@@ -26,7 +27,10 @@ export const RULES = [
     id: "king",
     group: "The pieces",
     title: "King",
-    text: ["The king moves one square in any direction. It may never move onto a square where it would be attacked."],
+    text: [
+      "The king moves one square in any direction, and it can capture that way too. It may never move onto a square where it would be attacked.",
+      "So the two kings can never stand next to each other: each would be attacking the other.",
+    ],
     examples: [{ fen: "8/8/8/8/3K4/8/8/8 w - - 0 1", highlight: ["c3", "c4", "c5", "d3", "d5", "e3", "e4", "e5"] }],
   },
   {
@@ -64,7 +68,7 @@ export const RULES = [
     group: "The pieces",
     title: "Pawn",
     text: [
-      "A pawn moves straight forward one square. On its first move it may move two squares instead. It never moves backward.",
+      "A pawn moves straight forward one square. On its first move it may move two squares instead, if both squares are empty. It never moves backward.",
       "A pawn captures one square diagonally forward. It can't capture straight ahead, so a piece directly in front blocks it. Worth 1 point.",
     ],
     examples: [{ fen: "8/8/8/3p1p2/4P3/8/8/8 w - - 0 1", highlight: ["e5", "d5", "f5"], caption: "The e4 pawn can move to e5 or capture on d5 or f5." }],
@@ -100,11 +104,14 @@ export const RULES = [
     title: "Castling",
     text: [
       "Once per game, a king may castle: it moves two squares toward one of its rooks, and that rook moves to the square the king passed over.",
-      "You can castle only if: neither the king nor that rook has moved yet; all squares between them are empty; the king is not in check; and the king doesn't pass through or land on a square that is attacked.",
+      "You can castle only if: neither the king nor that rook has moved yet; all squares between them are empty; the king is not in check; and the king doesn't pass through or land on a square that is attacked. The rook may cross an attacked square: only the king's path has to be safe.",
+      "Kingside, the king goes to g1 (g8 for Black) and the rook to f1 (f8). Queenside, the king goes to c1 (c8) and the rook to d1 (d8).",
+      "To castle in this app, move your king two squares toward the rook. The rook follows by itself.",
     ],
     examples: [
       { fen: "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", highlight: ["e1", "g1", "c1"], caption: "Before castling." },
       { fen: "4k3/8/8/8/8/8/8/R4RK1 b - - 1 1", highlight: ["g1", "f1"], caption: "After castling kingside: king on g1, rook on f1." },
+      { fen: "4k3/8/8/8/8/8/8/2KR3R b - - 1 1", highlight: ["c1", "d1"], caption: "After castling queenside: king on c1, rook on d1." },
     ],
     keywords: "castle king rook o-o",
   },
@@ -112,7 +119,10 @@ export const RULES = [
     id: "promotion",
     group: "Special moves",
     title: "Promotion",
-    text: ["A pawn that reaches the last row is promoted: it becomes a queen, rook, bishop or knight of the same color, your choice. You can have more than one queen."],
+    text: [
+      "A pawn that reaches the far end of the board (row 8 for White, row 1 for Black) is promoted: it must become a queen, rook, bishop or knight of the same color, your choice. It can't stay a pawn or become a king.",
+      "You can have more than one queen.",
+    ],
     examples: [{ fen: "8/4P3/8/8/8/8/8/8 w - - 0 1", highlight: ["e8"], caption: "This pawn promotes when it reaches e8." }],
     keywords: "queen promote pawn last row",
   },
@@ -140,12 +150,14 @@ export const RULES = [
     group: "Draws",
     title: "Other draws",
     text: [
-      "Threefold repetition: the same position occurs three times with the same player to move.",
+      "Threefold repetition: the same position occurs three times with the same player to move. The three times don't have to come one after another.",
       "Fifty-move rule: fifty moves each go by without any capture or pawn move.",
       "Not enough material: neither side can possibly checkmate, for example king against king, or king and bishop (or knight) against king.",
       "Agreement: both players agree to a draw. Against the computer, you can offer one from the game menu.",
+      "In this app, repetition, the fifty-move rule and not enough material end the game as a draw by themselves. In tournaments, a player usually has to claim the draw.",
     ],
-    keywords: "draw repetition fifty 50 insufficient material agree",
+    examples: [{ fen: "8/8/4k3/8/8/2B5/8/4K3 w - - 0 1", highlight: ["e1", "c3", "e6"], caption: "Not enough material: a king and bishop can't checkmate a lone king." }],
+    keywords: "draw repetition fifty 50 insufficient material agree claim",
   },
   {
     id: "values",
@@ -161,14 +173,19 @@ export const RULES = [
     text: [
       "Moves are written with a letter for the piece (K king, Q queen, R rook, B bishop, N knight; no letter for a pawn) and the square it moves to: Nf3 means a knight moves to f3.",
       "x means a capture (Bxe5), + means check, # means checkmate, O-O is castling kingside and O-O-O is castling queenside. e8=Q is a pawn promoting to a queen.",
+      "A pawn capture starts with the column the pawn came from: exd5 means the e-pawn captures on d5. If two of the same piece could reach the square, the move says which one moved: Nbd2 means the knight from the b column.",
+      "Moves are numbered in pairs, White's then Black's: 1. e4 e5 2. Nf3 Nc6.",
     ],
-    keywords: "notation algebraic san moves list",
+    keywords: "notation algebraic san moves list numbers capture",
   },
   {
     id: "touch",
     group: "Tips",
     title: "Good manners",
-    text: ["In over-the-board games, if you touch one of your pieces you must move it (touch-move), and you shake hands before and after the game. In this app you can put a piece back down by tapping it again."],
-    keywords: "touch move etiquette",
+    text: [
+      "In over-the-board games, if you touch one of your pieces you must move it (touch-move), and you shake hands before and after the game. In this app you can put a piece back down by tapping it again.",
+      "To straighten a piece on its square without having to move it, say \"I adjust\" first. You don't have to say \"check\".",
+    ],
+    keywords: "touch move etiquette adjust handshake",
   },
 ];

@@ -85,7 +85,19 @@ for (const unit of UNITS) {
 
 for (const rule of RULES) {
   for (const ex of rule.examples || []) {
-    try { new Chess(ex.fen, { skipValidation: true }); } catch (error) { fail(`rule ${rule.id}`, error.message); }
+    try {
+      new Chess(ex.fen, { skipValidation: true });
+      for (const sq of ex.highlight || []) if (!/^[a-h][1-8]$/.test(sq)) throw new Error(`highlight ${sq} isn't a square`);
+      // Single-piece diagrams are fine; examples with both kings must be real positions: legal, and the side not to move isn't in check.
+      const kings = ex.fen.split(" ")[0].replace(/[^kK]/g, "");
+      if (kings.length === 2) {
+        new Chess(ex.fen);
+        const flipped = ex.fen.split(" ");
+        flipped[1] = flipped[1] === "w" ? "b" : "w";
+        flipped[3] = "-";
+        if (new Chess(flipped.join(" ")).inCheck()) throw new Error("the side not to move is in check");
+      }
+    } catch (error) { fail(`rule ${rule.id}`, error.message); }
   }
 }
 
