@@ -148,7 +148,7 @@ export function isPromotionMove(pieces, from, to) {
  * The result pop-up: { emoji, title, text, stats: [[label, value]], checks: [{ label, ok }],
  * primary: [label, fn], secondary: [label, fn], onClose }. `checks` is a ✅/❌ list.
  */
-export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, onClose }) {
+export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, onClose }) {
   byId("result-emoji").textContent = emoji;
   byId("result-title").textContent = title;
   byId("result-text").textContent = text || "";
@@ -166,6 +166,8 @@ export function showResult({ emoji, title, text, stats = [], checks = [], primar
   };
   wire("result-primary", primary);
   wire("result-secondary", secondary);
+  // A draw links to the Rulebook card for the rule it came under (main.js opens it).
+  wire("result-rule", rule ? ["📖 Read the rule", () => window.dispatchEvent(new CustomEvent("cq:open-rule", { detail: rule }))] : null);
   if (isOpen("result-overlay")) return;
   openOverlay("result-overlay", {
     focus: "#result-primary",

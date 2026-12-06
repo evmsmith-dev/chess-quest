@@ -754,3 +754,19 @@ test("Advanced tactics lesson: the sacrifice Ng4+ wins the queen", async ({ page
   await tapMove(page, "e5", "g4");
   await expect(page.locator("#message")).toContainText("a knight for a queen");
 });
+
+test("a draw names the rule it comes under, and links to it in the Rulebook", async ({ page }) => {
+  // Sam Loyd's ten-move stalemate: after 10.Qe6 Black has no legal move and isn't in check.
+  const moves = ["e2e3", "a7a5", "d1h5", "a8a6", "h5a5", "h7h5", "h2h4", "a6h6", "a5c7", "f7f6", "c7d7", "e8f7", "d7b7", "d8d3", "b7b8", "d3h7", "b8c8", "f7g6"];
+  await openApp(page, { storage: { current: { level: "pip", color: "w", coach: false, undo: false, hints: false, moves } } });
+  await page.locator("#continue-btn").click();
+  await tapMove(page, "c8", "e6");
+  await expect(page.locator("#result-title")).toHaveText("Draw");
+  await expect(page.locator("#result-text")).toContainText("Rule: Stalemate.");
+  await expect(page.locator("#result-rule")).toBeVisible();
+  await page.locator("#result-rule").click();
+  await expect(page.locator("#rule-stalemate")).toBeInViewport();
+  await expect(page.locator("#rule-stalemate")).toHaveClass(/is-target/);
+  await page.goBack();
+  await expect(page.locator("#message")).toContainText("The game is a draw by stalemate.");
+});
