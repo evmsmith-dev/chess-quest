@@ -251,6 +251,11 @@ test("the rulebook can be searched", async ({ page }) => {
   await page.locator("#rules-search").fill("passant");
   await expect(page.locator(".rule-card:visible")).toHaveCount(1);
   await expect(page.locator(".rule-card:visible h4")).toHaveText("En passant");
+  await page.locator("#rules-search").fill("resign");
+  await expect(page.locator(".rule-card:visible h4")).toHaveText("The goal of the game");
+  await page.locator("#rules-search").fill("queenside");
+  await expect(page.locator(".rule-card:visible h4")).toContainText(["Castling"]);
+  await expect(page.locator("#rule-castling")).toContainText("king goes to c1");
   await page.locator("#rules-search").fill("zzzz");
   await expect(page.locator("#rules-empty")).toBeVisible();
 });
