@@ -13,7 +13,7 @@
 //   rating    an ESTIMATE of its strength on a people's rating scale (not measured against rated
 //             players): used for the player's estimated rating and shown as "≈". Hoot to Tide
 //             were checked against Stockfish at set strengths (scripts/stockfish-rating.mjs,
-//             Dec 2026: Hoot ≈1015, Ember ≈1525, Skye ≈1700, Atlas ≈1945, Tide ≈2385, each ±100;
+//             Dec 2026: Hoot ≈1215, Ember ≈1400, Skye ≈1700, Atlas ≈1945, Tide ≈2385, each ±100;
 //             Stockfish's scale is a computer one, roughly like people's around 1500). Pip to
 //             Shelly are below Stockfish's weakest setting, so theirs are still guesses.
 //   engine    { level, ...overrides } for chooseMove in src/chess/engine.js
@@ -91,8 +91,8 @@ export const BOTS = [
     about: "Thinks further ahead. Rarely leaves a piece hanging.",
     plays: "Like a careful player who spots simple tricks.",
     hello: "Hoo! Think before you move. I will too.",
-    rating: 1000,
-    engine: { level: "beginner", depth: 4, noise: 70, blunder: 0.05, mateChance: 1 },
+    rating: 1200,
+    engine: { level: "beginner", depth: 4, noise: 55, blunder: 0.035, mateChance: 1 },
     helpers: false,
     tier: "core",
     badge: { id: "win-hoot", title: "Wise move" },
@@ -106,8 +106,8 @@ export const BOTS = [
     about: "A friendly dragon at the top of the Intermediate tier.",
     plays: "Like a solid club beginner: you'll need a plan.",
     hello: "Show me what you've learned!",
-    rating: 1500,
-    engine: { level: "intermediate" },
+    rating: 1400,
+    engine: { level: "intermediate", noise: 80 },
     helpers: false,
     tier: "core",
     badge: { id: "win-intermediate", title: "Dragon's match" },
