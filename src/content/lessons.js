@@ -564,7 +564,7 @@ export const UNITS = [
   },
   {
     id: "tactics",
-    title: "More tactics",
+    title: "Tactics",
     emoji: "⚔️",
     lessons: [
       {
@@ -628,7 +628,7 @@ export const UNITS = [
   },
   {
     id: "endgames",
-    title: "Endgame basics",
+    title: "Endgames",
     emoji: "🏁",
     lessons: [
       {
@@ -690,7 +690,7 @@ export const UNITS = [
   },
   {
     id: "advanced-tactics",
-    title: "Advanced tactics",
+    title: "Tactics II",
     emoji: "🧠",
     tier: "Advanced",
     lessons: [
@@ -737,7 +737,7 @@ export const UNITS = [
   },
   {
     id: "advanced-endgames",
-    title: "Advanced endgames",
+    title: "Endgames II",
     emoji: "🏰",
     tier: "Advanced",
     lessons: [
