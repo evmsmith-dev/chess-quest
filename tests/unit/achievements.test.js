@@ -68,3 +68,15 @@ test("a badge stays earned even if the progress behind it is later reset", () =>
   checkBadges(SIZES);
   assert.ok(earnedBadges()["first-lesson"]);
 });
+
+test("unit titles don't repeat their tier tag, and unit badge hints name real units", async () => {
+  const { UNITS } = await import("../../src/content/lessons.js");
+  for (const unit of UNITS) {
+    if (unit.tier) assert.ok(!unit.title.toLowerCase().includes(unit.tier.toLowerCase()), `${unit.title} repeats its ${unit.tier} tag`);
+  }
+  const titles = new Set(UNITS.map((u) => u.title));
+  for (const badge of BADGES) {
+    const m = badge.hint.match(/^Finish the (.+) unit\.$/);
+    if (m) assert.ok(titles.has(m[1]), `${badge.id} hint names unknown unit "${m[1]}"`);
+  }
+});
