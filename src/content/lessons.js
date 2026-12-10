@@ -511,6 +511,91 @@ export const UNITS = [
     ],
   },
   {
+    id: "more-openings",
+    title: "More openings",
+    emoji: "🧭",
+    lessons: [
+      {
+        id: "black-d4",
+        title: "Playing Black against d4",
+        tip: [
+          "When White opens 1.d4, a good answer is 1...d5 (match the center) or 1...Nf6 (a knight that watches e4).",
+          "If White plays 2.c4 (the Queen's Gambit), back up your d5 pawn with ...e6 or ...c6 so your center stays strong. Then develop your knights and bishops and castle.",
+        ],
+        tipFen: "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3",
+        tipHighlight: ["d5", "e6"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1", accept: ["d7d5", "g8f6"], text: "White opened with 1.d4. Fight for the center: answer with a pawn, or develop a knight that watches e4.", success: "Good! You have your share of the center.", successFor: { g8f6: "Nf6! The knight develops and stops White from playing e4 easily." }, wrong: { e7e5: "Brave, but White just takes it: dxe5. Try d5 or Nf6.", a7a6: "An edge pawn doesn't fight for the center. Try d5 or Nf6.", h7h6: "An edge pawn doesn't fight for the center. Try d5 or Nf6.", f7f5: "That's a real opening (the Dutch), but it loosens your king. Try d5 or Nf6." }, wrongDefault: "Put a pawn in the center, or bring out a knight that watches e4." },
+          { type: "move", goal: "exact", fen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2", accept: ["e7e6", "c7c6"], text: "White offers a pawn: that's the Queen's Gambit. Keep your d5 pawn strong by backing it up with another pawn.", success: "Your d5 pawn is protected, so your center stays strong.", wrong: { d5c4: "Taking is allowed (the Queen's Gambit Accepted), but you give up the center. Back up d5 with a pawn instead.", g8f6: "A good move, but d5 is attacked twice now. Back it up with a pawn.", b8c6: "That's tricky to play. Back up d5 with a pawn: e6 or c6." }, wrongDefault: "Which pawn can protect your d5 pawn?" },
+          { type: "move", goal: "exact", fen: "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3", accept: ["g8f6", "f8e7", "f8b4"], text: "White brought out a knight. Bring out one of your pieces too.", success: "Developed! Next, castle and keep bringing pieces out.", wrong: { d5c4: "That gives up your strong center. Develop a piece instead.", h7h6: "Not yet: develop a knight or bishop first.", d8f6: "The queen can wait, and she takes the knight's best square." }, wrongDefault: "Bring out a knight or the f8 bishop." },
+          { type: "quiz", fen: "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3", highlight: ["c8", "e6"], text: "After ...e6, which of Black's pieces is a little stuck?", options: ["The c8 bishop: the e6 pawn blocks it", "The g8 knight", "The king"], answer: 0, explain: "The e6 pawn blocks the c8 bishop. That's why some players choose ...c6 instead, which leaves the bishop's path open." },
+        ],
+      },
+      {
+        id: "london",
+        title: "The London System",
+        tip: [
+          "The London System is a simple setup for White: d4, Bf4, e3, Nf3, Bd3, Nbd2 and castle. You can play it against almost anything.",
+          "Bring the f4 bishop out before you push e3, or the pawn shuts it in. Watch out for ...Qb6: it attacks your b2 pawn.",
+        ],
+        tipFen: "rnbq1rk1/ppp1bppp/4pn2/3p4/3P1B2/2PBPN2/PP1N1PPP/R2QK2R b KQ - 0 7",
+        tipHighlight: ["d4", "f4", "e3", "c3"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2", accept: ["c1f4"], text: "Start the London System: bring out the bishop that e3 would shut in.", success: "Bf4! Now e3 won't lock this bishop in.", wrong: { e2e3: "e3 is part of the plan, but it shuts in your c1 bishop. Bring the bishop out first.", g1f3: "Nf3 is part of the plan too, but this task is about the bishop: get it out before e3.", c1g5: "Bg5 is a different opening. In the London the bishop goes to f4." }, wrongDefault: "Move the c1 bishop to f4, where it watches the center." },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3", accept: ["e2e3", "g1f3"], text: "Your bishop is out. Keep building the setup: support d4 or bring out a knight.", success: "That's the London setup taking shape.", wrong: { b1c3: "In the London, c3 is kept for a pawn that supports d4. Try e3 or Nf3.", d1d3: "The queen can wait. Build the setup first: e3 or Nf3." }, wrongDefault: "Play e3 to support d4 and free your other bishop, or bring out the g1 knight." },
+          { type: "move", goal: "exact", fen: "r1b1kbnr/pp2pppp/1qn5/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5", accept: ["d1b3", "d1c2", "d1c1"], text: "Black's queen attacks your b2 pawn. Protect it with your queen.", success: "b2 is safe. That's the usual answer to ...Qb6.", wrong: { b2b3: "Now ...cxd4 and the c3 pawn is left weak. Protect b2 with the queen.", b1d2: "The knight doesn't protect b2. Use your queen.", g1f3: "A good move, but ...Qxb2 grabs a pawn and attacks your rook. Protect b2 first." }, wrongDefault: "Find a queen move that protects b2." },
+          { type: "quiz", text: "Which of these is the London System setup for White?", options: ["d4, Bf4, e3, Nf3, Bd3 and castle", "e4, Qh5 and Bc4 to attack f7", "Push the a-pawn and h-pawn first"], answer: 0, explain: "The London is a calm, solid setup. Once you know it, you can play it against almost any reply." },
+        ],
+      },
+      {
+        id: "scandinavian",
+        title: "When Black plays 1...d5",
+        tip: [
+          "After 1.e4 d5 (the Scandinavian), take the pawn: 2.exd5. If Black takes back with the queen, 3.Nc3 develops a knight and attacks her.",
+          "Each time the queen has to move, you get a free move to bring out another piece.",
+        ],
+        tipFen: "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3",
+        tipHighlight: ["c3", "d5"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", accept: ["e4d5"], text: "Black's d5 pawn attacks your e4 pawn. What's the best answer?", success: "exd5! Now if Black takes back with the queen, she's out early and you can chase her.", wrong: { e4e5: "Pushing past is allowed, but taking is better: Black's queen has to come out to win the pawn back.", b1c3: "That defends e4, but taking is simpler and makes Black's queen come out.", d2d3: "That defends e4, but it's passive. Take the pawn!" }, wrongDefault: "Your e4 pawn can take something." },
+          { type: "move", goal: "exact", fen: "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3", accept: ["b1c3"], text: "Black took back with the queen. Develop a piece that attacks her!", success: "Nc3! The knight comes out and the queen has to move again.", wrong: { g1f3: "Nf3 develops, but it doesn't attack the queen. Which knight does?", d1f3: "Your own queen comes out early too. Develop a knight that attacks Black's queen.", c2c4: "That attacks the queen, but it leaves a hole on d4. Develop a piece instead." }, wrongDefault: "Which knight can jump to a square that attacks d5?" },
+          { type: "quiz", fen: "rnb1kbnr/ppp1pppp/8/q7/8/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 4", highlight: ["a5", "c3"], text: "Why was 3.Nc3 a good move?", options: ["It developed a knight and made the queen move again", "It won Black's queen", "It got ready to castle queenside right away"], answer: 0, explain: "The knight came out with a threat. Black spent a move saving the queen, so White is ahead in development." },
+          { type: "move", goal: "exact", fen: "rnb1kbnr/ppp1pppp/8/q7/8/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 4", accept: ["d2d4", "g1f3", "f1c4"], text: "The queen ran to a5. Keep going: take the center or bring out another piece.", success: "Good! You're ahead in development.", wrong: { d1g4: "Careful: Black's c8 bishop can take your queen on g4! Develop a knight or bishop, or take the center.", a2a3: "An edge pawn move wastes time. Develop or take the center.", c3b5: "That knight moves twice and gets chased by ...c6. Bring out a new piece." }, wrongDefault: "Push a center pawn or bring out a piece that hasn't moved." },
+        ],
+      },
+      {
+        id: "sicilian",
+        title: "The Sicilian",
+        tip: [
+          "1.e4 c5 is the Sicilian, the most popular answer to e4. Black's c5 pawn watches d4 from the side.",
+          "White's usual plan: Nf3, then d4. After ...cxd4 Nxd4 the knight sits in the center. Black traded a side pawn for a center pawn, so both sides have chances.",
+        ],
+        tipFen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        tipHighlight: ["c5", "d4"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", accept: ["c7c5"], text: "You're Black. Play the Sicilian: push a pawn that watches d4 from the side.", success: "1...c5: the Sicilian! Your pawn fights for d4.", wrong: { e7e5: "A great move (you learned it in Playing Black against e4), but this lesson is the Sicilian: use the c-pawn.", d7d5: "That's the Scandinavian. This lesson is the Sicilian: use the c-pawn.", c7c6: "That's the Caro-Kann, also good! For the Sicilian, push the c-pawn two squares." }, wrongDefault: "Which pawn can go two squares and watch d4?" },
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pp2pppp/3p4/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3", accept: ["d2d4"], text: "You're White now. Your knight is out. Open the center with the pawn that Black's c5 pawn watches.", success: "d4! If Black takes, your knight takes back and sits in the center.", wrong: { d2d3: "Safe, but slow. d4 opens the center for your pieces.", c2c3: "That gets ready for d4, but you can play d4 right away.", f1c4: "A fine square, but first open the center with d4." }, wrongDefault: "Push the d-pawn two squares." },
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4", accept: ["f3d4"], text: "Black took on d4. Take back with a piece.", success: "Nxd4! Your knight sits in the center.", wrong: { d1d4: "The queen can take, but ...Nc6 chases her and Black gains time. Take with the knight.", c2c3: "That gives a pawn away for a fast attack. Just take back with the knight.", f1b5: "Check, but you're a pawn down. Take back first." }, wrongDefault: "Which piece can take the pawn on d4 safely?" },
+          { type: "quiz", fen: "rnbqkbnr/pp2pppp/3p4/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4", highlight: ["d6", "e7", "e4"], text: "Black traded the c-pawn for White's d-pawn. What did Black get for it?", options: ["Two center pawns (d and e) against White's one", "An extra piece", "A safe king on the queenside"], answer: 0, explain: "Black still has pawns on d6 and e7, while White has only e4 in the center. White gets more space and faster development, so both sides have chances." },
+        ],
+      },
+      {
+        id: "odd-openings",
+        title: "Unusual first moves",
+        tip: [
+          "Sometimes your opponent starts with an unusual move, like 1.Nc3, 1.g4 or 1...Nf6. Don't worry: the opening rules still work.",
+          "Take the center with a pawn, develop your knights and bishops, castle, and don't bring your queen out early.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pppppppp/8/8/8/2N5/PPPPPPPP/R1BQKBNR b KQkq - 1 1", accept: ["d7d5", "e7e5"], text: "White started with 1.Nc3. The rules don't change: take the center with a pawn.", success: "Your pawn takes the center. Now develop your pieces.", wrong: { a7a6: "An edge pawn doesn't take the center. Try e5 or d5.", b8c6: "A good developing move, but this task is about the center pawns. Try e5 or d5.", g8f6: "A good developing move, but this task is about the center pawns. Try e5 or d5." }, wrongDefault: "Push the e-pawn or d-pawn two squares." },
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pppppppp/8/8/6P1/8/PPPPPP1P/RNBQKBNR b KQkq - 0 1", accept: ["d7d5", "e7e5"], text: "White pushed a pawn on the side (1.g4). Take the center for yourself.", success: "Now you have the center. Your c8 bishop also eyes the g4 pawn!", wrong: { h7h5: "Fighting on the side is what White wants. Take the center.", g7g5: "Copying White doesn't help. Take the center." }, wrongDefault: "Push a center pawn two squares." },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2", accept: ["e4e5", "b1c3"], text: "Black answered 1.e4 with 1...Nf6 (the Alekhine), attacking e4. Chase the knight with a pawn, or protect e4 with a knight.", success: "Good answer!", successFor: { e4e5: "e5! The knight has to move again, and you gain space." }, wrong: { d2d3: "That protects e4, but it's passive. Chase the knight with e5 or develop with Nc3.", f2f3: "That protects e4 but weakens your king. Try e5 or Nc3.", d1e2: "The queen blocks your bishop. Try e5 or Nc3." }, wrongDefault: "Push e4 forward, or bring out a knight that protects it." },
+          { type: "quiz", text: "Your opponent plays an opening you've never seen. What should you do?", options: ["Follow the opening rules: center, develop, castle", "Copy every move they make", "Bring your queen out right away"], answer: 0, explain: "You don't need to know every opening. Good moves that follow the rules work against almost anything." },
+        ],
+      },
+    ],
+  },
+  {
     id: "patterns",
     title: "Checkmate patterns",
     emoji: "🎯",

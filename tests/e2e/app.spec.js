@@ -12,7 +12,7 @@ async function startGame(page, { level = "pip", color = "w" } = {}) {
 test("home shows every mode and the daily puzzle", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("#daily-status")).toContainText("Today:");
-  await expect(page.locator("#learn-summary")).toHaveText("0 of 49 lessons");
+  await expect(page.locator("#learn-summary")).toHaveText("0 of 54 lessons");
   await expect(page.locator("#challenge-summary")).toContainText("solved");
 });
 
@@ -758,6 +758,22 @@ test("Advanced tactics lesson: the sacrifice Ng4+ wins the queen", async ({ page
   await page.locator("#ctl-next").click();
   await tapMove(page, "e5", "g4");
   await expect(page.locator("#message")).toContainText("a knight for a queen");
+});
+
+test("More openings lesson: chase the queen in the Scandinavian, with a hint for Nf3", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#learn-btn").click();
+  await page.locator('[data-lesson="scandinavian"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await tapMove(page, "e4", "d5");
+  await expect(page.locator("#message")).toContainText("exd5!");
+  await page.locator("#ctl-next").click();
+  await tapMove(page, "g1", "f3");
+  await expect(page.locator("#message")).toContainText("Which knight does?");
+  await page.clock.runFor(1200);
+  await expect.poll(() => pieceOn(page, "g1")).toBe("wn");
+  await tapMove(page, "b1", "c3");
+  await expect(page.locator("#message")).toContainText("has to move again");
 });
 
 test("a draw names the rule it comes under, and links to it in the Rulebook", async ({ page }) => {
