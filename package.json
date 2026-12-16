@@ -23,6 +23,6 @@
   },
   "dependencies": {
     "chess.js": "^1.4.0",
-    "firebase": "^13.4.0"
+    "firebase": "^13.5.0"
   }
 }
