@@ -271,6 +271,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .play-header { grid-area: header; display: flex; align-items: center; gap: 10px; }
 .play-title { flex: 1; text-align: center; min-width: 0; }
 .play-title h2 { margin: 0; font-size: 1.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.play-title h2 .bot-img { margin-right: 0.3em; }
 .play-sub { color: var(--muted); font-weight: 500; font-size: 0.9rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .board-col {
@@ -334,6 +335,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .coach { background: #fff6d6; color: #4a3800; border: 2px solid var(--accent); border-radius: 14px; padding: 10px 14px; }
 :root[data-theme="dark"] .coach { background: #3a3000; color: #ffe8a3; }
 .coach p { margin: 0 0 8px; line-height: 1.4; }
+.coach .coached { margin-bottom: 8px; }
+.clue-count { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-size: 0.88rem; font-weight: 600; color: var(--primary-dark); }
+.clue-dots { display: inline-flex; gap: 4px; }
+.clue-dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 35%, transparent); }
+.clue-dots i.is-on { background: var(--primary); }
 .coach-actions { display: flex; gap: 8px; }
 .coach-actions button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; font-weight: 700; }
 
@@ -369,6 +375,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .control.is-option { border: 2px solid var(--border); box-shadow: none; }
 .control.is-wrong { background: var(--danger-soft); color: var(--danger); text-decoration: line-through; opacity: 0.8; }
 .control.is-primary { order: 9; }
+.control.is-help { background: var(--accent); color: var(--accent-text); flex-grow: 2; max-width: 280px; }
 
 /* ---------- The board ---------- */
 .board {
@@ -578,6 +585,7 @@ html.no-coords .coord { display: none; }
 .newgame-more[open] .when-closed, .newgame-more:not([open]) .when-open { display: none; }
 .newgame-more summary::after { content: ""; width: 8px; height: 8px; margin: -4px 0 0 10px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .newgame-more[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
+.help-about { margin: 6px 2px 0; min-height: 2.7em; line-height: 1.35; color: var(--muted); font-size: 0.95rem; }
 .bot-plays { margin: 2px 0 10px; line-height: 1.35; }
 .estimate-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px; background: var(--primary-soft); vertical-align: middle; }
 .rating-big { font-size: 2rem; margin: 2px 0 6px; }

@@ -147,7 +147,7 @@ test("opening More options brings the options into view, above the Play button",
     return box("#newgame-more .toggle").bottom <= box("#newgame-overlay .result-actions").top && box("#newgame-more summary").top >= card.top;
   })).toBe(true);
   await page.locator("#newgame-more summary").click();
-  await expect(page.locator("#opt-coach")).toBeHidden();
+  await expect(page.locator("#opt-undo")).toBeHidden();
 });
 
 test("What's stored? in Play online scrolls into view when opened", async ({ page }) => {

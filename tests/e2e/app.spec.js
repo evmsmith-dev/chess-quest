@@ -795,7 +795,7 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
   // Any bot can be picked, even the top one.
   await page.locator('#bot-picker [data-bot="intermediate"]').click();
   await expect(page.locator('#bot-picker [data-bot="intermediate"]')).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("#opt-hints")).not.toBeChecked(); // help starts off for the harder bots
+  await expect(page.locator('[data-help="off"]')).toHaveAttribute("aria-pressed", "true"); // help starts off for the harder bots
   // The question isn't asked again.
   await page.locator("#newgame-overlay .overlay-close").click();
   await page.locator("#new-game-btn").click();
@@ -843,11 +843,12 @@ test("the bot picker shows all nine drawn bots, each with its whole name, and th
     expect(card, `sideways scroll at ${size}`).toBeLessThanOrEqual(0);
     await expect(page.locator("#start-game-btn")).toBeInViewport({ ratio: 1 });
   }
-  // Tapping the chosen bot again keeps the help switches as the player set them.
-  await page.locator("#newgame-more summary").click();
-  await page.locator("#opt-hints").uncheck();
+  // Tapping the chosen bot again keeps the help the player chose.
+  await expect(page.locator('[data-help="guided"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('[data-help="ask"]').click();
   await page.locator('#bot-picker [aria-checked="true"]').click();
-  await expect(page.locator("#opt-hints")).not.toBeChecked();
+  await expect(page.locator('[data-help="ask"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#help-about")).toContainText("until you tap Help me think");
 });
 
 test("with the coach off, bots don't chat", async ({ page }) => {
@@ -945,4 +946,108 @@ test("a draw names the rule it comes under, and links to it in the Rulebook", as
   await expect(page.locator("#rule-stalemate")).toHaveClass(/is-target/);
   await page.goBack();
   await expect(page.locator("#message")).toContainText("The game is a draw by stalemate.");
+});
+
+const FREE_QUEEN = { level: "bramble", color: "w", coach: true, undo: true, hints: true, moves: ["e2e4", "e7e5", "g1f3", "d8g5"] };
+
+test("guided game: Help me think gives one clue at a time, and finding the move is praised", async ({ page }) => {
+  await openApp(page, { storage: { current: FREE_QUEEN } });
+  await page.locator("#continue-btn").click();
+  const help = page.locator("#ctl-help");
+  const message = page.locator("#message");
+  await expect(help).toContainText("Help me think");
+  await help.click();
+  await expect(message).toContainText("Clue 1 of 4", { timeout: 15000 });
+  await expect(message).toContainText("Look at the piece Bramble just moved. Is it safe there?");
+  await expect(page.locator(".sq.is-hint, .sq.is-bad")).toHaveCount(0); // nothing given away yet
+  await expect(help).toContainText("Another clue");
+  await help.click();
+  await expect(message).toContainText("If you take the queen on g5, nothing can take back.");
+  await expect(square(page, "g5")).toHaveClass(/is-bad/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await tapMove(page, "f3", "g5");
+  await expect(message).toContainText("You found it with 2 clues!");
+  await page.clock.runFor(3000);
+  await expect(message).toContainText(/You found it with 2 clues!.*Your move/, { timeout: 15000 });
+});
+
+test("guided game: the last clues show the piece, then the move; the clues start fresh next move", async ({ page }) => {
+  await openApp(page, { storage: { current: FREE_QUEEN } });
+  await page.locator("#continue-btn").click();
+  const help = page.locator("#ctl-help");
+  await help.click();
+  await expect(page.locator("#message")).toContainText("Clue 1 of 4", { timeout: 15000 });
+  await help.click();
+  await help.click();
+  await expect(page.locator("#message")).toContainText("Look at your knight on f3.");
+  await expect(square(page, "f3")).toHaveClass(/is-hint/);
+  await help.click();
+  await expect(page.locator("#message")).toContainText("Nxg5 takes the queen");
+  await expect(square(page, "g5")).toHaveClass(/is-hint/);
+  await tapMove(page, "f3", "g5");
+  await page.clock.runFor(3000);
+  await expect(page.locator("#message")).toContainText("Your move", { timeout: 15000 });
+  await expect(page.locator("#message")).not.toContainText("You found it"); // he showed the move
+  await expect(help).toContainText("Help me think");
+});
+
+test("guided game: at 130% text, a whole clue shows above the buttons", async ({ page }) => {
+  await openApp(page, { storage: { current: FREE_QUEEN } });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
+  await page.locator("#continue-btn").click();
+  for (let i = 1; i <= 4; i++) {
+    await page.locator("#ctl-help").click();
+    await expect(page.locator("#message")).toContainText(`Clue ${i} of 4`, { timeout: 15000 });
+  }
+  const gap = await page.evaluate(() => document.querySelector("#controls").getBoundingClientRect().top - document.querySelector("#message").getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("guided game: Coach Knightly warns before a big mistake, and the move can be taken back or kept", async ({ page }) => {
+  await openApp(page, { storage: { current: FREE_QUEEN } });
+  await page.locator("#continue-btn").click();
+  await tapMove(page, "f3", "e5");
+  await expect(page.locator("#coach")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#coach-text")).toContainText("Wait a moment! The queen on g5 can take your knight on e5.");
+  await page.locator("#coach-undo").click();
+  await expect(page.locator("#coach")).toBeHidden();
+  expect(await pieceOn(page, "f3")).toBe("wn");
+  await tapMove(page, "f3", "e5");
+  await expect(page.locator("#coach")).toBeVisible({ timeout: 15000 });
+  await page.locator("#coach-keep").click();
+  await page.clock.runFor(3000);
+  await expect(page.locator("#message")).toContainText("Your move", { timeout: 15000 });
+});
+
+test("If I ask: clues but no warnings. Off: neither, and Flip is back beside the board", async ({ page }) => {
+  await openApp(page, { storage: { current: { ...FREE_QUEEN, coach: false } } });
+  await page.locator("#continue-btn").click();
+  await expect(page.locator("#ctl-help")).toBeVisible();
+  await page.getByRole("button", { name: "Game menu" }).click();
+  await page.locator("#menu-flip").click();
+  await expect(page.locator("#menu-overlay")).toBeHidden();
+  await tapMove(page, "f3", "e5");
+  await page.clock.runFor(3000);
+  await expect(page.locator("#message")).toContainText("Your move", { timeout: 15000 });
+  await expect(page.locator("#coach")).toBeHidden();
+  await page.goBack();
+  await page.evaluate((c) => localStorage.setItem("chessQuest_current", JSON.stringify(c)), { ...FREE_QUEEN, coach: false, hints: false });
+  await page.reload();
+  await page.locator("#continue-btn").click();
+  await expect(page.locator("#ctl-help")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Flip the board" })).toBeVisible();
+});
+
+test("the help choice carries into the game and is remembered", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#new-game-btn").click();
+  await page.locator('[data-help="off"]').click();
+  await expect(page.locator("#help-about")).toContainText("on your own");
+  await page.locator("#start-game-btn").click();
+  await expect(page.locator("#ctl-help")).toHaveCount(0);
+  await page.goBack();
+  await page.reload();
+  await page.locator("#new-game-btn").click();
+  await expect(page.locator('[data-help="off"]')).toHaveAttribute("aria-pressed", "true");
 });

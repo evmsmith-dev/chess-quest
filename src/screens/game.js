@@ -2,9 +2,9 @@
 // ("pass and play", level "friend"). The two kinds are saved separately, so starting one never
 // throws away an unfinished game of the other.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { botMove, bestMove } from "../chess/bot.js";
-import { Position, hangingPieces, sqName } from "../chess/engine.js";
-import { board, useMode, setTitle, setMessage, setControls, setControlDisabled, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { botMove, bestMove, scorePositions } from "../chess/bot.js";
+import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
@@ -13,7 +13,7 @@ import { startReview } from "./review.js";
 import { setting } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
-import { botFace } from "../ui/faces.js";
+import { botFace, coachFace } from "../ui/faces.js";
 import { recordRatedGame } from "../lib/rating.js";
 
 const byId = (id) => document.getElementById(id);
@@ -33,7 +33,8 @@ const slot = () => (isFriend() ? "friendGame" : "current");
 export const savedGame = () => readJson("current", null);
 export const savedFriendGame = () => readJson("friendGame", null);
 
-/** Starts a new game against the bot: { level, color: "w" | "b" | "random", coach, undo, hints }. */
+/** Starts a new game against the bot: { level, color: "w" | "b" | "random", coach, undo, hints }.
+ * `coach`: he warns before a big mistake. `hints`: "Help me think" is there. (Guided = both.) */
 export function newGame(options) {
   // The picker opens on the bot played last (a "Play … next" from the result counts too).
   writeJson("gamePrefs", { ...readJson("gamePrefs", {}), level: options.level });
@@ -69,7 +70,7 @@ function turnMessage(lastMove) {
 function begin(saved) {
   const game = new Chess();
   for (const uci of saved.moves) game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null };
+  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "" };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   if (isFriend()) {
@@ -186,14 +187,16 @@ function controls() {
   }
   const yourMoves = g.game.history().length >= (g.color === "w" ? 1 : 2);
   setControls([
+    ...(g.hints ? [{ label: HELP_LABEL[g.clue?.step || 0], id: "ctl-help", kind: "help", onClick: helpMe, disabled: g.thinking || g.coachPending || Boolean(g.clue?.loading) || g.game.turn() !== g.color }] : []),
     ...(g.undo ? [{ label: "↶ Undo", id: "ctl-undo", onClick: undo, disabled: g.thinking || !yourMoves }] : []),
-    ...(g.hints ? [{ label: "💡 Hint", id: "ctl-hint", onClick: hint, disabled: g.thinking || g.game.turn() !== g.color }] : []),
-    { label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => board.setOrientation(board.orientation === "w" ? "b" : "w") },
+    // With the help button there, flipping the board moves to the game menu (⋯ More).
+    ...(g.hints ? [] : [{ label: "⇅ Flip", ariaLabel: "Flip the board", onClick: flip }]),
     { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openOverlay("menu-overlay") },
   ]);
 }
 
 function applyMove(moveSpec) {
+  g.clue = null;
   const move = g.game.move(moveSpec);
   feelMove(move, g.game.inCheck());
   render(true, move);
@@ -252,28 +255,35 @@ function playerMove(spec) {
     if (!finishIfOver()) friendMoved(move);
     return;
   }
-  const before = new Position(g.game.fen());
-  const side = g.color === "w" ? 0 : 1;
-  const hangingBefore = new Set(hangingPieces(before, side).map(sqName));
+  const fen = g.game.fen();
+  const clue = g.clue;
   const move = applyMove(spec);
+  const uci = move.from + move.to + (move.promotion || "");
+  // Found with the coach's clues (not when he had to show the move).
+  g.praise = clue?.step && clue.step < CLUE_COUNT && foundIt(clue.scores, uci) ? `You found it with ${clue.step} ${clue.step === 1 ? "clue" : "clues"}!` : "";
   if (finishIfOver()) return;
-  // The coach speaks up when this move leaves a piece (newly) unprotected.
-  if (g.coach) {
-    const after = new Position(g.game.fen());
-    const newly = hangingPieces(after, side).map(sqName).filter((s) => !hangingBefore.has(s) || s === move.to);
-    if (newly.length) {
-      const square = newly.includes(move.to) ? move.to : newly[0];
-      const piece = g.game.get(square);
-      g.coachPending = true;
-      board.setMovable(null);
-      byId("coach-text").innerHTML = `🧑‍🏫 <strong>Careful!</strong> Your ${PIECE_WORD[piece.type]} on ${square} can be captured${piece.type !== "p" ? " for free" : ""}. Take the move back?`;
-      byId("coach").hidden = false;
-      board.setHighlights({ lastMove: [move.from, move.to], bad: square, check: checkSquare(g.game) });
-      setMessage("");
-      return;
-    }
+  // In a guided game, the coach speaks up before a big mistake.
+  const worry = g.coach ? danger(fen, uci, { name: BOT[g.level].name }) : null;
+  if (worry) warn(worry, fen, uci, move);
+  else botTurn();
+}
+
+/** The coach's warning: shown once the engine agrees it's a mistake (a fair sacrifice is left alone). */
+async function warn(worry, fen, uci, move) {
+  const token = g.token;
+  g.coachPending = true;
+  board.setMovable(null);
+  controls();
+  if (!worry.sure) {
+    const [scores] = await scorePositions([fen]);
+    if (!g || token !== g.token || !g.coachPending) return; // left, or took the move back
+    if (!reallyLoses(scores, uci)) { g.coachPending = null; botTurn(); return; }
   }
-  botTurn();
+  g.praise = "";
+  byId("coach-text").innerHTML = coached(`<strong>Wait a moment!</strong> ${worry.say} Want to take your move back?`);
+  byId("coach").hidden = false;
+  board.setHighlights({ lastMove: [move.from, move.to], bad: worry.square, check: checkSquare(g.game) });
+  setMessage("");
 }
 
 function coachDone(takeBack) {
@@ -281,11 +291,12 @@ function coachDone(takeBack) {
   g.coachPending = null;
   byId("coach").hidden = true;
   if (takeBack) {
+    g.clue = null;
     const move = g.game.undo();
     board.setPieces(piecesFromFen(g.game.fen()), { moves: [[move.to, move.from]] });
     render(false);
     save();
-    setMessage("Move taken back. Find a safer square.");
+    setMessage("Move taken back. Have another look.");
     return;
   }
   botTurn();
@@ -297,7 +308,9 @@ async function botTurn() {
   const token = ++g.token;
   g.thinking = true;
   render(false);
-  setMessage("");
+  const praise = g.praise;
+  g.praise = "";
+  setMessage(praise ? coached(praise, "cheer") : "", praise ? "good" : "");
   const started = Date.now();
   const game = g.game;
   const fens = positionsSinceReset(game);
@@ -310,7 +323,8 @@ async function botTurn() {
   if (!uci) { render(false); return; }
   const move = applyMove({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   if (finishIfOver()) return;
-  setMessage(g.game.inCheck() ? "You're in check! Protect your king." : `${move.san}. Your move.`);
+  const now = g.game.inCheck() ? "You're in check! Protect your king." : `${move.san}. Your move.`;
+  setMessage(praise ? coached(`<strong>${praise}</strong> ${now}`, "cheer") : now);
 }
 
 /** FENs of earlier positions since the last capture or pawn move, for the bot's repetition check. */
@@ -421,30 +435,73 @@ function undo() {
   g.undosUsed++;
   byId("coach").hidden = true;
   g.coachPending = null;
+  g.clue = null;
+  g.praise = "";
   board.setPieces(piecesFromFen(g.game.fen()), { moves: undone.map((m) => [m.to, m.from]) });
   render(false);
   save();
   setMessage("Moves taken back. Your move.");
 }
 
-async function hint() {
-  if (!g || g.thinking || g.game.turn() !== g.color) return;
-  setControlDisabled("ctl-hint", true);
-  setMessage("Thinking of a good move…");
-  const token = g.token;
-  const { move } = await bestMove(g.game.fen(), positionsSinceReset(g.game));
-  if (!g || token !== g.token || !move) return;
-  g.hintsUsed++;
-  save();
-  const from = move.slice(0, 2), to = move.slice(2, 4);
-  const piece = g.game.get(from);
-  board.setHighlights({ lastMove: [], hint: [from, to], check: checkSquare(g.game) });
-  setMessage(`💡 Try moving your ${PIECE_WORD[piece.type]} from ${from} to ${to}.`, "info");
-  setControlDisabled("ctl-hint", false);
+// ---------- Help me think ----------
+
+// What the button offers next, by how many clues are showing.
+const HELP_LABEL = ["💡 Help me think", "💡 Another clue", "💡 Where to look", "💡 Show the move", "💡 Show me again"];
+
+/** Coach Knightly beside a message, unless he's switched off in Settings. */
+const coached = (html, mood = "happy") => (setting("coach")
+  ? `<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>` : html);
+
+/** One more clue each tap: something to think about, a fact, where to look, then the move and why. */
+async function helpMe() {
+  if (!g || g.over || g.thinking || g.coachPending || g.clue?.loading || g.game.turn() !== g.color) return;
+  if (!g.clue) {
+    const token = g.token;
+    const fen = g.game.fen();
+    const mine = (g.clue = { step: 0, loading: true });
+    refreshHelp();
+    setMessage(coached("Let me have a look…"));
+    const [scores] = await scorePositions([fen], { ...GUIDE_SEARCH, history: positionsSinceReset(g.game) });
+    if (!g || token !== g.token || g.clue !== mine) return; // moved, or left
+    const last = g.game.history({ verbose: true }).at(-1);
+    const found = clues(fen, scores, { name: BOT[g.level].name, last: last ? { uci: last.from + last.to, captured: last.captured } : null });
+    g.clue = found ? { ...found, scores, step: 0 } : null;
+    if (!found) { refreshHelp(); return; }
+    g.hintsUsed++;
+    save();
+  }
+  const clue = g.clue;
+  clue.step = Math.min(clue.step + 1, CLUE_COUNT);
+  const { say, bad, hint } = clue.steps[clue.step - 1];
+  board.deselect();
+  board.setHighlights({ bad, hint, check: checkSquare(g.game) });
+  const dots = Array.from({ length: CLUE_COUNT }, (_, i) => `<i${i < clue.step ? ' class="is-on"' : ""}></i>`).join("");
+  setMessage(coached(`<span class="clue-count">Clue ${clue.step} of ${CLUE_COUNT}<span class="clue-dots" aria-hidden="true">${dots}</span></span>${say}`));
+  refreshHelp();
+  showWholeMessage();
 }
+
+/** With very large text the panel scrolls: bring all of the clue above the pinned buttons. */
+function showWholeMessage() {
+  const message = byId("message").getBoundingClientRect();
+  const panel = byId("message").closest(".side-col");
+  const hidden = message.bottom + 4 - byId("controls").getBoundingClientRect().top;
+  const by = Math.min(hidden, message.top - panel.getBoundingClientRect().top);
+  if (by > 0) panel.scrollTop += by;
+}
+
+/** Redraws the buttons, keeping keyboard focus on the help button. */
+function refreshHelp() {
+  const focused = document.activeElement?.id === "ctl-help";
+  controls();
+  if (focused) byId("ctl-help")?.focus({ preventScroll: true });
+}
+
+const flip = () => board.setOrientation(board.orientation === "w" ? "b" : "w");
 
 // ---------- Game menu ----------
 
+byId("menu-flip").addEventListener("click", () => closeTopThen(() => { if (!g) return; flip(); if (isFriend()) render(false); }));
 byId("menu-resign").addEventListener("click", () => {
   closeTopThen(() => {
     if (!g || g.over) return;
