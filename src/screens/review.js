@@ -8,7 +8,8 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
-import { coachSvg, coachLine } from "../ui/coach.js";
+import { coachLine } from "../ui/coach.js";
+import { coachFace } from "../ui/faces.js";
 import { setting } from "../lib/settings.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { openScreen } from "../ui/overlays.js";
@@ -68,7 +69,7 @@ function progress(fraction) {
 function say(html, tone, { line = "", mood = "happy" } = {}) {
   if (!setting("coach")) { setMessage(html, tone); return; }
   const remark = line ? `<span class="coach-says">${line}</span>` : "";
-  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachSvg(48, mood)}</span><div class="coached-text">${remark}${html}</div></div>`, tone);
+  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${remark}${html}</div></div>`, tone);
 }
 
 const NOTHING_STOOD_OUT = "No single move stood out this time. Steady play counts too!";

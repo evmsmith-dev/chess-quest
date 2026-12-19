@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Atlas the elephant. Original drawing. -->
+<defs><radialGradient id="r71859c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a7b3c2"/><stop offset=".5" stop-color="#71859c"/><stop offset="1" stop-color="#516070"/></radialGradient><radialGradient id="r8196ae" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#b1becd"/><stop offset=".5" stop-color="#8196ae"/><stop offset="1" stop-color="#5d6c7d"/></radialGradient><radialGradient id="r93a8bf" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#bcc9d7"/><stop offset=".5" stop-color="#93a8bf"/><stop offset="1" stop-color="#6a798a"/></radialGradient><radialGradient id="ra5b9ce" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#c7d4e1"/><stop offset=".5" stop-color="#a5b9ce"/><stop offset="1" stop-color="#778594"/></radialGradient><radialGradient id="rfbf3e2" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fdf8ed"/><stop offset=".5" stop-color="#fbf3e2"/><stop offset="1" stop-color="#b5afa3"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M182 92 C194 104 192 122 188 130" fill="none" stroke="#71859c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84 130 L84 180 H110 L112 140 Z" fill="url(#r71859c)" />
+<path d="M138 130 L140 180 H166 L168 130 Z" fill="url(#r71859c)" />
+<path d="M76 60 C120 34 178 48 186 96 C190 124 184 150 180 182 H152 C154 160 148 148 134 146 C122 146 116 152 116 182 H88 C84 160 74 140 70 120 Z" fill="url(#r93a8bf)" />
+<path d="M90 44 C64 26 34 40 28 70 C24 96 28 120 20 138 C14 150 8 146 8 138 C0 142 0 160 14 164 C34 166 42 146 46 124 C50 116 60 118 70 118 C92 114 104 70 90 44 Z" fill="url(#ra5b9ce)" />
+<path d="M27 96 Q38 100 46 96 M26 112 Q36 116 44 112" fill="none" stroke="#7f94ab" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M44 112 C44 128 36 138 26 140 C36 146 56 138 58 116 Z" fill="url(#rfbf3e2)" />
+<path d="M84 42 C116 30 136 54 130 90 C124 116 98 120 88 100 C78 84 70 56 84 42 Z" fill="url(#r8196ae)" />
+<path d="M92 54 C112 48 122 64 118 86 C114 100 100 102 94 90 C86 78 82 60 92 54 Z" fill="#eeb4ae" opacity="0.9"/>
+<circle cx="56" cy="72" r="7" fill="#2b2420"/>
+<circle cx="53.9" cy="69.5" r="2.5" fill="#fff"/>
+</svg>

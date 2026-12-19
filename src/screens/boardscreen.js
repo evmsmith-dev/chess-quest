@@ -43,8 +43,10 @@ export function leaveMode(handlers) {
   if (mode === handlers) { mode.leave?.(); mode = null; }
 }
 
-export function setTitle(title, sub = "") {
+/** The title at the top; `face` is an optional picture (HTML from faces.js) before it. */
+export function setTitle(title, sub = "", face = "") {
   byId("play-title").textContent = title;
+  if (face) byId("play-title").insertAdjacentHTML("afterbegin", face);
   byId("play-sub").textContent = sub;
 }
 
@@ -77,7 +79,8 @@ export function setControlDisabled(id, disabled) {
   if (el) el.disabled = disabled;
 }
 
-/** The bars above and below the board: { name, emoji, captured: ["q", …], color, plus, status }. */
+/** The bars above and below the board: { name, emoji, captured: ["q", …], color, plus, status }.
+ * `emoji` can also be a picture (HTML from faces.js). */
 export function setBars(top, bottom) {
   for (const [id, info] of [["bar-top", top], ["bar-bottom", bottom]]) {
     const el = byId(id);

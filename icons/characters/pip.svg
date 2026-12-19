@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Pip the chick. Original drawing. -->
+<defs><linearGradient id="lf28a1c" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f7b672"/><stop offset=".5" stop-color="#f28a1c"/><stop offset="1" stop-color="#ae6314"/></linearGradient><radialGradient id="rf4ead6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f8f2e6"/><stop offset=".5" stop-color="#f4ead6"/><stop offset="1" stop-color="#b0a89a"/></radialGradient><radialGradient id="rf7c02d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fad87d"/><stop offset=".5" stop-color="#f7c02d"/><stop offset="1" stop-color="#b28a20"/></radialGradient><radialGradient id="rffcf3a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe185"/><stop offset=".5" stop-color="#ffcf3a"/><stop offset="1" stop-color="#b8952a"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<ellipse cx="46" cy="92" rx="20" ry="12" fill="url(#rf7c02d)" transform="rotate(-35 46 92)"/>
+<ellipse cx="154" cy="92" rx="20" ry="12" fill="url(#rf7c02d)" transform="rotate(35 154 92)"/>
+<ellipse cx="100" cy="92" rx="55" ry="54" fill="url(#rffcf3a)" />
+<path d="M58 60 C62 28 84 14 102 14 C122 14 140 30 143 60 L130 50 L118 62 L104 48 L90 62 L76 50 Z" fill="url(#rf4ead6)" />
+<circle cx="80" cy="86" r="8" fill="#2b2420"/>
+<circle cx="77.6" cy="83.2" r="2.9" fill="#fff"/>
+<circle cx="120" cy="86" r="8" fill="#2b2420"/>
+<circle cx="117.6" cy="83.2" r="2.9" fill="#fff"/>
+<path d="M84 98 Q100 90 116 98 Q100 118 84 98 Z" fill="url(#lf28a1c)" />
+<path d="M88 101 Q100 105 112 101 Q100 99 88 101 Z" fill="#a8500a" opacity="0.7"/>
+<path d="M38 112 L54 126 L70 110 L86 128 L101 112 L116 128 L131 110 L147 126 L162 112 C164 154 138 182 100 182 C62 182 36 154 38 112 Z" fill="url(#rf4ead6)" />
+</svg>

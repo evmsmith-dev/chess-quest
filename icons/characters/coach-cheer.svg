@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Coach Knightly, cheering. Original drawing. -->
+<defs><linearGradient id="l4a3d34" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#8f8781"/><stop offset=".5" stop-color="#4a3d34"/><stop offset="1" stop-color="#352c25"/></linearGradient><linearGradient id="lefe1c6" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f5ecdc"/><stop offset=".5" stop-color="#efe1c6"/><stop offset="1" stop-color="#aca28f"/></linearGradient><radialGradient id="r2e8b62" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#7db79e"/><stop offset=".5" stop-color="#2e8b62"/><stop offset="1" stop-color="#216447"/></radialGradient><radialGradient id="r6b4a33" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a38f81"/><stop offset=".5" stop-color="#6b4a33"/><stop offset="1" stop-color="#4d3525"/></radialGradient><radialGradient id="rdcb27c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#e9cfae"/><stop offset=".5" stop-color="#dcb27c"/><stop offset="1" stop-color="#9e8059"/></radialGradient><radialGradient id="rf4e4c8" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f8eedd"/><stop offset=".5" stop-color="#f4e4c8"/><stop offset="1" stop-color="#b0a490"/></radialGradient></defs>
+<ellipse cx="100" cy="193" rx="70" ry="6" fill="#000" opacity=".14"/>
+<rect x="38" y="172" width="124" height="19" rx="9" fill="url(#l4a3d34)"/>
+<rect x="48" y="158" width="104" height="17" rx="8" fill="url(#lefe1c6)"/>
+<path d="M70 162 C66 146 72 134 80 126 L120 126 C128 134 134 146 130 162 Z" fill="url(#rdcb27c)" />
+<path d="M58 48 C54 30 58 16 66 8 C78 14 86 26 88 40 Z" fill="url(#rdcb27c)" />
+<path d="M142 48 C146 30 142 16 134 8 C122 14 114 26 112 40 Z" fill="url(#rdcb27c)" />
+<path d="M65 40 C62 30 64 22 68 17 C75 22 79 30 80 38 Z" fill="#f0a79c" opacity="0.9"/>
+<path d="M135 40 C138 30 136 22 132 17 C125 22 121 30 120 38 Z" fill="#f0a79c" opacity="0.9"/>
+<path d="M100 26 C132 26 148 48 144 76 C142 96 136 106 134 118 C130 138 118 146 100 146 C82 146 70 138 66 118 C64 106 58 96 56 76 C52 48 68 26 100 26 Z" fill="url(#rdcb27c)" />
+<path d="M94 50 Q100 44 106 50 L104 92 Q100 98 96 92 Z" fill="#fff3dc" opacity="0.75"/>
+<ellipse cx="100" cy="118" rx="31" ry="24" fill="url(#rf4e4c8)" />
+<ellipse cx="88" cy="111" rx="3.4" ry="4.2" fill="#6b4a33"/>
+<ellipse cx="112" cy="111" rx="3.4" ry="4.2" fill="#6b4a33"/>
+<path d="M86 121 Q100 125 114 121 Q111 139 100 139 Q89 139 86 121 Z" fill="#7a2e2e" opacity="1"/>
+<path d="M93 133 Q100 128 107 133 Q104 139 100 139 Q96 139 93 133 Z" fill="#f08f7d" opacity="1"/>
+<path d="M70 81 Q79 69 88 81" fill="none" stroke="#2b2420" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M112 81 Q121 69 130 81" fill="none" stroke="#2b2420" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="71" cy="99" rx="7.5" ry="5" fill="#f08f7d" opacity=".55"/>
+<ellipse cx="129" cy="99" rx="7.5" ry="5" fill="#f08f7d" opacity=".55"/>
+<path d="M78 34 C80 16 98 6 116 12 C110 16 124 20 126 34 C122 32 118 32 116 36 C114 46 106 56 96 58 C100 50 98 44 92 42 C88 48 82 50 76 48 C80 44 78 40 78 34 Z" fill="url(#r6b4a33)" />
+<path d="M64 138 C86 150 114 150 136 138 C140 144 140 152 136 157 C114 168 86 168 64 157 C60 152 60 144 64 138 Z" fill="url(#r2e8b62)" />
+</svg>

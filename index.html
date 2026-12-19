@@ -243,23 +243,29 @@
     <div class="overlay-backdrop" data-close></div>
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
-      <h2 id="newgame-heading">Play the computer</h2>
-      <p class="setting-label" id="bot-picker-label">Opponent <small>easiest to hardest: any bot, any time</small></p>
-      <div id="bot-picker" class="bot-picker" role="radiogroup" aria-labelledby="bot-picker-label"></div>
-      <p id="bot-about" class="bot-about" aria-live="polite"></p>
-      <p class="setting-label">You play</p>
-      <div id="color-options" class="segmented" role="group" aria-label="Your color">
-        <button type="button" data-color="w">White<small>Moves first</small></button>
-        <button type="button" data-color="random">Random</button>
-        <button type="button" data-color="b">Black</button>
+      <h2 id="newgame-heading">Who will you play?</h2>
+      <div class="newgame-body">
+        <div id="bot-picker" class="bot-picker" role="radiogroup" aria-labelledby="newgame-heading"></div>
+        <div>
+          <p id="bot-about" class="bot-about" aria-live="polite"></p>
+          <p class="setting-label">You play</p>
+          <div id="color-options" class="segmented" role="group" aria-label="Your color">
+            <button type="button" data-color="w">White</button>
+            <button type="button" data-color="random">Random</button>
+            <button type="button" data-color="b">Black</button>
+          </div>
+          <details id="newgame-more" class="newgame-more">
+            <summary>More options</summary>
+            <p id="bot-plays" class="bot-plays"></p>
+            <div class="toggles">
+              <label class="toggle"><span>Coach<small>Warns you before you leave a piece unprotected</small></span><input type="checkbox" id="opt-coach"></label>
+              <label class="toggle"><span>Take-backs<small>Undo a move you regret</small></span><input type="checkbox" id="opt-undo"></label>
+              <label class="toggle"><span>Hints<small>Ask the computer for a good move</small></span><input type="checkbox" id="opt-hints"></label>
+            </div>
+          </details>
+        </div>
       </div>
-      <p class="setting-label">Help</p>
-      <div class="toggles">
-        <label class="toggle"><span>Coach<small>Warns you before you leave a piece unprotected</small></span><input type="checkbox" id="opt-coach"></label>
-        <label class="toggle"><span>Take-backs<small>Undo a move you regret</small></span><input type="checkbox" id="opt-undo"></label>
-        <label class="toggle"><span>Hints<small>Ask the computer for a good move</small></span><input type="checkbox" id="opt-hints"></label>
-      </div>
-      <div class="result-actions"><button type="button" id="start-game-btn" class="primary">Start game</button></div>
+      <div class="result-actions"><button type="button" id="start-game-btn" class="primary">Play</button></div>
     </div>
   </div>
 

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Sunny the otter. Original drawing. -->
+<defs><radialGradient id="r7d4f30" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ae927f"/><stop offset=".5" stop-color="#7d4f30"/><stop offset="1" stop-color="#5a3923"/></radialGradient><radialGradient id="r96633f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#be9e88"/><stop offset=".5" stop-color="#96633f"/><stop offset="1" stop-color="#6c472d"/></radialGradient><radialGradient id="recd2ae" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f3e3cd"/><stop offset=".5" stop-color="#ecd2ae"/><stop offset="1" stop-color="#aa977d"/></radialGradient><radialGradient id="rf2dec0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f7ebd8"/><stop offset=".5" stop-color="#f2dec0"/><stop offset="1" stop-color="#aea08a"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M124 160 C150 176 176 166 188 140 C192 166 172 190 126 184 Z" fill="url(#r7d4f30)" />
+<path d="M78 70 C60 100 56 140 66 178 C84 188 126 188 138 176 C146 140 138 96 122 70 Z" fill="url(#r96633f)" />
+<path d="M84 88 C72 116 72 146 80 174 C96 180 112 178 118 172 C124 142 118 110 106 90 Z" fill="url(#recd2ae)" />
+<ellipse cx="82" cy="180" rx="18" ry="8" fill="url(#r7d4f30)" />
+<ellipse cx="122" cy="180" rx="18" ry="8" fill="url(#r7d4f30)" />
+<ellipse cx="58" cy="38" rx="10" ry="10" fill="url(#r7d4f30)" />
+<ellipse cx="132" cy="38" rx="10" ry="10" fill="url(#r7d4f30)" />
+<ellipse cx="95" cy="56" rx="46" ry="40" fill="url(#r96633f)" />
+<ellipse cx="84" cy="70" rx="30" ry="21" fill="url(#rf2dec0)" />
+<circle cx="70" cy="48" r="7" fill="#2b2420"/>
+<circle cx="67.9" cy="45.5" r="2.5" fill="#fff"/>
+<circle cx="110" cy="48" r="7" fill="#2b2420"/>
+<circle cx="107.9" cy="45.5" r="2.5" fill="#fff"/>
+<ellipse cx="82" cy="60" rx="10" ry="7" fill="#2b2420"/>
+<path d="M82 67 V72 M68 72 Q75 80 82 73 Q90 80 98 72" fill="none" stroke="#5a3a22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M56 66 L36 62 M56 73 L38 76 M112 68 L134 64 M112 75 L132 78" fill="none" stroke="#5a3a22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M66 108 C50 118 52 138 74 136 C82 134 84 124 78 116 Z" fill="url(#r7d4f30)" />
+<path d="M128 108 C144 118 142 138 120 136 C112 134 110 124 116 116 Z" fill="url(#r7d4f30)" />
+</svg>

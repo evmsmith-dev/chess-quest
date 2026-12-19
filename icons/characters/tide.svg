@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Tide the whale. Original drawing. -->
+<defs><radialGradient id="r2f78b5" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#7eabd1"/><stop offset=".5" stop-color="#2f78b5"/><stop offset="1" stop-color="#225682"/></radialGradient><radialGradient id="r3b8ccb" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#85b8df"/><stop offset=".5" stop-color="#3b8ccb"/><stop offset="1" stop-color="#2a6592"/></radialGradient><radialGradient id="reaf4f9" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2f8fb"/><stop offset=".5" stop-color="#eaf4f9"/><stop offset="1" stop-color="#a8b0b3"/></radialGradient></defs>
+<ellipse cx="96" cy="184" rx="70" ry="7" fill="#000" opacity=".1"/>
+<path d="M74 52 C74 34 60 24 48 30 M74 52 C74 32 90 20 102 28" fill="none" stroke="#7fcdee" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M140 116 C160 108 168 88 164 66 C148 64 138 52 136 38 C152 34 166 42 172 54 C178 40 190 34 198 38 C200 56 192 66 184 70 C192 112 170 150 140 160 Z" fill="url(#r2f78b5)" />
+<path d="M10 118 C10 80 40 58 78 58 C118 58 140 84 160 102 C172 130 146 178 84 178 C36 178 10 152 10 118 Z" fill="url(#r3b8ccb)" />
+<path d="M10 124 C40 136 80 134 108 128 C124 150 112 174 84 178 C36 178 10 154 10 124 Z" fill="url(#reaf4f9)" />
+<path d="M32 138 C34 152 42 164 52 172 M56 140 C58 154 64 166 74 176 M80 138 C82 152 88 164 96 172" fill="none" stroke="#b5cfdd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M104 132 C122 138 132 154 126 170 C108 168 96 154 94 140 Z" fill="url(#r2f78b5)" />
+<circle cx="50" cy="106" r="7" fill="#2b2420"/>
+<circle cx="47.9" cy="103.5" r="2.5" fill="#fff"/>
+<path d="M14 122 Q34 134 58 128" fill="none" stroke="#1f5a8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

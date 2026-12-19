@@ -96,7 +96,7 @@ export const BADGES = [
   { id: "online-friend", group: "Play", emoji: "💛", title: "Chess buddies", hint: "Play an online game against a saved friend.", earned: (s) => s.friendGamesOnline >= 1 },
   // Bots: a "first win" badge for each bot on the ladder (from src/content/bots.js), and one for
   // winning against every "core" bot (bots added later in another tier don't change it).
-  ...BOTS.map((b) => ({ id: b.badge.id, group: "Bots", emoji: b.emoji, title: b.badge.title, hint: `Win a game against ${b.name} the ${b.kind}.`, earned: (s) => s.wins(b.id) >= 1 })),
+  ...BOTS.map((b) => ({ id: b.badge.id, group: "Bots", emoji: b.emoji, bot: b.id, title: b.badge.title, hint: `Win a game against ${b.name} the ${b.kind}.`, earned: (s) => s.wins(b.id) >= 1 })),
   { id: "ladder-climber", group: "Bots", emoji: "🪜", title: "Ladder climber", hint: "Win against every Beginner and Intermediate bot.", earned: (s) => BOTS.filter((b) => b.tier === "core").every((b) => s.wins(b.id) >= 1) },
   { id: "summit", group: "Bots", emoji: "🏔️", title: "Summit", hint: "Win against every Advanced bot.", earned: (s) => BOTS.filter((b) => b.tier === "advanced").every((b) => s.wins(b.id) >= 1) },
   { id: "reviewer", group: "Play", emoji: "🔍", title: "Learning from games", hint: "Look back at a game with Game review.", earned: (s) => (s.m.reviews || 0) >= 1 },
