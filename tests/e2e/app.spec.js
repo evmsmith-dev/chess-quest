@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, dragMove, pieceOn } from "./helpers.js";
+import { openApp, square, tapMove, dragMove, pieceOn, pickLesson } from "./helpers.js";
 
 async function startGame(page, { level = "pip", color = "w" } = {}) {
   await page.locator("#new-game-btn").click();
@@ -124,7 +124,7 @@ test("promotion: the picker can be dismissed, then used", async ({ page }) => {
 test("a star lesson can be completed", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="rook"]').click();
+  await pickLesson(page, "rook");
   await expect(page.locator("#tip-overlay")).toBeVisible();
   await page.locator("#tip-overlay .primary").click();
   // Task 1: rook a1 → a8 → h8 → h1.
@@ -152,7 +152,7 @@ test("new units: the Scholar's mate trap and a smothered mate as Black", async (
   await page.locator("#learn-btn").click();
   await expect(page.locator("#unit-list")).toContainText("Opening basics");
   await expect(page.locator("#unit-list")).toContainText("Checkmate patterns");
-  await page.locator('[data-lesson="traps"]').click();
+  await pickLesson(page, "traps");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "g8", "f6");
   await expect(page.locator("#message")).toContainText("Qxf7 is checkmate");
@@ -165,12 +165,12 @@ test("new units: the Scholar's mate trap and a smothered mate as Black", async (
   await expect(page.locator("#message")).toContainText("Nf6 was even better");
   await page.goBack();
   // Any checkmate counts in the queen kiss task, with a pointer to the kiss.
-  await page.locator('[data-lesson="teamwork-mates"]').click();
+  await pickLesson(page, "teamwork-mates");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "d7", "e8");
   await expect(page.locator("#message")).toContainText("There's also a queen kiss here: Qg7");
   await page.goBack();
-  await page.locator('[data-lesson="smothered"]').click();
+  await pickLesson(page, "smothered");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "g5", "f7");
   await expect(page.locator("#message")).toContainText("Nf7 is checkmate");
@@ -182,7 +182,7 @@ test("new units: the Scholar's mate trap and a smothered mate as Black", async (
 test("Develop your pieces: Bd3 is explained, Be2 counts, and the early queen is chased by Nf3", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="develop"]').click();
+  await pickLesson(page, "develop");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "f1", "d3");
   await expect(page.locator("#message")).toContainText("blocks your d-pawn");
@@ -199,7 +199,7 @@ test("Develop your pieces: Bd3 is explained, Be2 counts, and the early queen is 
 test("A good start: Nc3 counts as a first move, and Bd3 is explained", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="opening"]').click();
+  await pickLesson(page, "opening");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "b1", "c3");
   await expect(page.locator("#message")).toContainText("controls e4 and d5");
@@ -211,7 +211,7 @@ test("A good start: Nc3 counts as a first move, and Bd3 is explained", async ({ 
 test("a move task: a wrong move is explained, the right one passes", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="free-pieces"]').click();
+  await pickLesson(page, "free-pieces");
   await page.locator("#tip-overlay .overlay-close").click();
   await tapMove(page, "c3", "d5");
   await expect(page.locator("#message")).toContainText("protected by the pawn on e6");
@@ -224,7 +224,7 @@ test("a move task: a wrong move is explained, the right one passes", async ({ pa
 test("a quiz task", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="values"]').click();
+  await pickLesson(page, "values");
   await page.locator("#tip-overlay .primary").click();
   await page.getByRole("button", { name: "The knight and pawn (4)" }).click();
   await expect(page.locator("#message")).toContainText("Not quite");
@@ -263,7 +263,7 @@ test("the rulebook can be searched", async ({ page }) => {
 test("the Back gesture leaves screens in order", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="board"]').click();
+  await pickLesson(page, "board");
   await expect(page.locator("#tip-overlay")).toBeVisible();
   await page.goBack();
   await expect(page.locator("#tip-overlay")).toBeHidden();
@@ -277,7 +277,7 @@ test("the Back gesture leaves screens in order", async ({ page }) => {
 test("en passant lesson shows the other side's move first", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="en-passant"]').click();
+  await pickLesson(page, "en-passant");
   await page.locator("#tip-overlay .primary").click();
   await page.clock.runFor(1000);
   await expect.poll(() => pieceOn(page, "d5")).toBe("bp");
@@ -289,7 +289,7 @@ test("en passant lesson shows the other side's move first", async ({ page }) => 
 test("a play-out lesson: the bot defends", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="queen-mate"]').click();
+  await pickLesson(page, "queen-mate");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "a1", "a4");
   await page.clock.runFor(3000);
@@ -410,7 +410,7 @@ test("the built page has a Content Security Policy and nothing breaks it", async
   await page.clock.runFor(3000);
   await page.goBack();
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="board"]').click();
+  await pickLesson(page, "board");
   await page.locator("#tip-overlay .primary").click();
   await page.goBack();
   await page.goBack();
@@ -640,8 +640,61 @@ test("Home points new players at Learn, and the three ways to play share one car
   await openApp(page);
   await expect(page.locator("#start-here")).toBeVisible();
   await expect(page.locator("#learn-card")).toHaveClass(/is-featured/);
+  const top = async (selector) => (await page.locator(selector).boundingBox()).y;
+  expect(await top("#learn-card")).toBeLessThan(await top(".daily-card"));
   for (const id of ["#new-game-btn", "#friend-btn", "#online-btn"]) await expect(page.locator(`.play-card ${id}`)).toBeVisible();
   await expect(page.locator("#rules-btn")).toContainText("Rulebook");
+});
+
+test("Learn comes first on Home until you've settled in", async ({ page }) => {
+  const order = () => page.evaluate(() => [...document.querySelectorAll("#learn-card, .daily-card")].map((el) => el.id || "daily"));
+  const reopen = async (data) => {
+    await page.evaluate((data) => { for (const [k, v] of Object.entries(data)) localStorage.setItem(`chessQuest_${k}`, JSON.stringify(v)); }, data);
+    await page.locator("#learn-btn").click(); // Home is drawn again on the way back
+    await page.goBack();
+    await expect(page.locator("#home")).toBeVisible();
+  };
+  await openApp(page);
+  expect(await order()).toEqual(["learn-card", "daily"]);
+  await reopen({ lessons: { board: { stars: 3 }, rook: { stars: 3 } } });
+  expect(await order()).toEqual(["learn-card", "daily"]);
+  await reopen({ lessons: { board: { stars: 3 }, rook: { stars: 3 }, bishop: { stars: 2 } } });
+  expect(await order()).toEqual(["daily", "learn-card"]);
+  await expect(page.locator(".mode-list > #learn-card:first-child")).toBeVisible();
+  // Someone who plays often, or solves the daily puzzle, doesn't need it either.
+  await reopen({ lessons: {}, botStart: "often" });
+  expect(await order()).toEqual(["daily", "learn-card"]);
+  await reopen({ botStart: "new" });
+  expect(await order()).toEqual(["learn-card", "daily"]);
+  await reopen({ daily: { "2026-11-20": { puzzle: { mistakes: 1 } } } });
+  expect(await order()).toEqual(["daily", "learn-card"]);
+});
+
+test("Learn: the current unit is open, the rest fold, and opening one is remembered", async ({ page }) => {
+  const done = Object.fromEntries(["board", "rook", "bishop", "queen", "king", "knight", "pawn"].map((id) => [id, { stars: 3 }]));
+  await openApp(page, { storage: { lessons: done } });
+  await page.addStyleTag({ content: "html { font-size: 130% !important; }" });
+  await page.locator("#learn-btn").click();
+  const open = () => page.locator(".unit[open]").evaluateAll((all) => all.map((u) => u.dataset.unit));
+  expect(await open()).toEqual(["capturing"]);
+  await expect(page.locator('[data-unit="pieces"] > summary')).toContainText("Done");
+  await expect(page.locator('[data-unit="openings"] > summary')).toContainText("4 lessons");
+  await expect(page.locator('[data-lesson="values"]')).toContainText("Lesson 8 · 3 tasks");
+  await expect(page.locator('[data-lesson="values"] .lesson-art svg')).toHaveCount(4);
+  // Every title and lesson fits at 130% text, with nothing under 44px tall.
+  await page.locator('[data-unit="advanced-endgames"] > summary').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.locator(".unit > summary, .unit[open] .lesson-node").evaluateAll((all) => all.filter((e) => e.offsetHeight < 44 || e.scrollWidth > e.clientWidth).length)).toBe(0);
+  // The keyboard opens units too, and they stay open after a lesson.
+  await page.locator('[data-unit="capturing"] > summary').click();
+  await page.locator('[data-unit="openings"] > summary').focus();
+  await page.keyboard.press("Enter");
+  expect(await open()).toEqual(["openings", "advanced-endgames"]);
+  await pickLesson(page, "center");
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator("#learn")).toBeVisible();
+  expect(await open()).toEqual(["openings", "advanced-endgames"]);
 });
 
 test("returning players see their record, not Start here", async ({ page }) => {
@@ -654,7 +707,7 @@ test("pop-up buttons stay on screen even when the pop-up has to scroll", async (
   await openApp(page);
   for (const [open, button] of [
     [async () => page.locator("#new-game-btn").click(), "#start-game-btn"],
-    [async () => { await page.locator("#learn-btn").click(); await page.locator('[data-lesson="knight"]').click(); }, "#tip-overlay .primary"],
+    [async () => { await page.locator("#learn-btn").click(); await pickLesson(page, "knight"); }, "#tip-overlay .primary"],
   ]) {
     await open();
     const box = await page.locator(button).boundingBox();
@@ -672,7 +725,7 @@ test("pop-up buttons stay on screen even when the pop-up has to scroll", async (
 test("after collecting the stars the long way, Restart is offered", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="king"]').click();
+  await pickLesson(page, "king");
   await page.locator("#tip-overlay .primary").click();
   // Task 1 in the fewest moves: no Restart needed.
   for (const [a, b] of [["e1", "e2"], ["e2", "e3"], ["e3", "f3"], ["f3", "g3"]]) await tapMove(page, a, b);
@@ -699,7 +752,7 @@ test("the black king is drawn black (its white lines aren't filled in)", async (
 test("after a lesson quiz, a game's buttons sit side by side again (not stacked)", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="opposition"]').click();
+  await pickLesson(page, "opposition");
   await page.locator("#tip-overlay .primary").click();
   await expect(page.locator("#controls")).toHaveClass(/is-quiz/);
   await page.goBack();
@@ -831,7 +884,7 @@ test("Advanced challenges: the three new sets are listed, and a three-move puzzl
 test("Advanced tactics lesson: the sacrifice Ng4+ wins the queen", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="sacrifices"]').click();
+  await pickLesson(page, "sacrifices");
   await page.locator("#tip-overlay .primary").click();
   await page.getByRole("button", { name: /When you win more back/ }).click();
   await page.locator("#ctl-next").click();
@@ -842,7 +895,7 @@ test("Advanced tactics lesson: the sacrifice Ng4+ wins the queen", async ({ page
 test("More openings lesson: chase the queen in the Scandinavian, with a hint for Nf3", async ({ page }) => {
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="scandinavian"]').click();
+  await pickLesson(page, "scandinavian");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "e4", "d5");
   await expect(page.locator("#message")).toContainText("exd5!");

@@ -134,6 +134,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .daily-streak { font-weight: 600; }
 
 .mode-list { display: grid; gap: 12px; }
+#home > .mode-card { margin-bottom: 14px; } /* Learn, when it comes first */
 .mode-card { background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
 .mode-head { display: flex; gap: 12px; align-items: center; }
 .mode-head h2 { margin: 0; font-size: 1.25rem; }
@@ -178,21 +179,36 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .page-header { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
 .page-header h2 { flex: 1; text-align: center; margin: 0; font-size: 1.5rem; color: var(--primary-dark); }
 
-.unit { margin-bottom: 18px; }
-.unit-title { margin: 0 0 8px; font-size: 1.15rem; display: flex; gap: 8px; align-items: baseline; }
+/* A unit folds: its title is the button. */
+.unit { margin-bottom: 8px; }
+.unit[open] { margin-bottom: 18px; }
+.unit-title {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 4px; font-size: 1.15rem;
+  cursor: pointer; list-style: none; border-radius: 12px;
+}
+.unit-title::-webkit-details-marker { display: none; }
+.unit-title h3 { margin: 0; font-size: inherit; min-width: 0; }
+.unit-title::after { content: "›"; flex: none; width: 1em; text-align: center; font-size: 1.5rem; line-height: 1; font-weight: 700; color: var(--muted); transform: rotate(90deg); transition: transform 0.15s; }
+.unit[open] > .unit-title::after { transform: rotate(-90deg); }
+.unit:not([open]) { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 0 10px; }
+.unit.is-done .unit-title small { color: var(--primary); font-weight: 700; }
 .tier-tag { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-text); align-self: center; }
-.unit-title small { margin-left: auto; color: var(--muted); font-weight: 500; }
+.unit-title small { margin-left: auto; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .lesson-path { display: grid; gap: 8px; }
 .lesson-node {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 56px;
   border: 0; border-radius: 16px; padding: 10px 14px; background: var(--card); box-shadow: var(--shadow);
 }
 .lesson-node.is-next { box-shadow: 0 0 0 3px var(--accent), var(--shadow); }
-.lesson-num {
-  width: 36px; height: 36px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  background: var(--primary-soft); color: var(--primary-dark); font-weight: 700;
+/* A lesson's picture: 1, 4 or 9 squares, in the player's board colors and piece style. */
+.lesson-art {
+  flex: none; width: 54px; height: 54px; display: grid; grid-template: repeat(var(--n), 1fr) / repeat(var(--n), 1fr);
+  border-radius: 10px; overflow: hidden;
 }
-.lesson-node.is-done .lesson-num { background: var(--primary); color: #fff; }
+.lesson-art > span { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; font-size: 2rem; font-weight: 700; line-height: 1; color: #17322a; }
+.lesson-art .light { background: var(--sq-light); }
+.lesson-art .dark { background: var(--sq-dark); }
+.lesson-art svg { width: 100%; height: 100%; display: block; }
 .lesson-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lesson-text small { color: var(--muted); }
 .lesson-stars { color: #f2a900; letter-spacing: 1px; font-size: 1.05rem; }

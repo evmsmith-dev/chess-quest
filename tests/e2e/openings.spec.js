@@ -1,12 +1,12 @@
 // The Opening plans unit and the opening bosses.
 import { test, expect } from "@playwright/test";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
-import { openApp, tapMove } from "./helpers.js";
+import { openApp, tapMove, pickLesson } from "./helpers.js";
 
 test("the Italian Game lesson: Nf3, Bc4, a quiz, then d4", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="italian"]').click();
+  await pickLesson(page, "italian");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "g1", "f3");
   await expect(page.locator("#message")).toContainText("Nf3 develops a piece and attacks e5");
@@ -27,7 +27,7 @@ test("the Italian Game lesson: Nf3, Bc4, a quiz, then d4", async ({ page }) => {
 test("Legal's mate: take on e5 through the pin, check, then mate", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="traps-2"]').click();
+  await pickLesson(page, "traps-2");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "f3", "e5");
   await page.locator("#ctl-next").click();

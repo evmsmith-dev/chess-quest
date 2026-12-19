@@ -1,7 +1,7 @@
 // Badges: earned from progress, celebrated with a banner, shown on the badge wall.
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { openApp, tapMove } from "./helpers.js";
+import { openApp, tapMove, pickLesson } from "./helpers.js";
 
 const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url)));
 
@@ -39,7 +39,7 @@ test("progress from before badges existed gets one summary, not a flood", async 
 test("the banner goes away by itself, and the Tip Card has the coach", async ({ page }) => {
   await openApp(page, { storage: { achievements: {} } });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="rook"]').click();
+  await pickLesson(page, "rook");
   await expect(page.locator("#tip-overlay .tip-coach svg")).toBeVisible();
   await expect(page.locator("#tip-overlay .tip-coach .tip-kicker")).toContainText("Coach Knightly");
   await page.evaluate(() => {
@@ -57,7 +57,7 @@ test("the banner goes away by itself, and the Tip Card has the coach", async ({ 
 test("with the coach off: plain Tip Cards, banners without the coach, a plain badge wall", async ({ page }) => {
   await openApp(page, { storage: { achievements: {}, settings: { coach: false } } });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="rook"]').click();
+  await pickLesson(page, "rook");
   await expect(page.locator("#tip-overlay .tip-plain")).toBeVisible();
   await expect(page.locator("#tip-overlay .tip-plain")).toHaveText("Tip card");
   await expect(page.locator("#tip-overlay .tip-coach")).toBeHidden();
@@ -104,7 +104,7 @@ test("both switches are in Settings and save", async ({ page }) => {
 test("a badge earned as a lesson ends shows above the Lesson complete pop-up", async ({ page }) => {
   await openApp(page, { storage: { achievements: {} } });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="pawn"]').click();
+  await pickLesson(page, "pawn");
   await page.locator("#tip-overlay .primary").click();
   // Earn a badge (as finishing the lesson would)…
   await page.evaluate(() => {
