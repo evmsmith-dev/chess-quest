@@ -8,6 +8,8 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
+import { coachSvg, coachLine } from "../ui/coach.js";
+import { setting } from "../lib/settings.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { openScreen } from "../ui/overlays.js";
 import { play } from "../ui/audio.js";
@@ -36,7 +38,7 @@ let R = null;
  */
 export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", practice = false, onExit }) {
   bump("reviews");
-  R = { moves, colors, nameOf, opponentOf, practice, moments: null, index: 0, trying: false, token: 0 };
+  R = { moves, colors, nameOf, opponentOf, practice, lines: { great: coachLine("great"), look: coachLine("look") }, moments: null, index: 0, trying: false, token: 0 };
   const mine = R;
   openScreen("play", { onLeave: () => { if (R === mine) R = null; onExit?.(); } });
   useMode(mode);
@@ -56,6 +58,28 @@ export function startReview({ moves, colors, nameOf, opponentOf, title = "Game r
 
 function progress(fraction) {
   setMessage(`<strong>Reviewing the game…</strong><span class="review-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(fraction * 100)}"><span style="width:${Math.round(fraction * 100)}%"></span></span>`);
+}
+
+/**
+ * A review message with Coach Knightly beside it, when he's switched on in Settings. `line` is his
+ * own short remark, said only at the start and at the good moments; the explanation itself is the
+ * same with or without him. mood: "happy" or "cheer".
+ */
+function say(html, tone, { line = "", mood = "happy" } = {}) {
+  if (!setting("coach")) { setMessage(html, tone); return; }
+  const remark = line ? `<span class="coach-says">${line}</span>` : "";
+  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachSvg(48, mood)}</span><div class="coached-text">${remark}${html}</div></div>`, tone);
+}
+
+const NOTHING_STOOD_OUT = "No single move stood out this time. Steady play counts too!";
+
+/** "🔁 Saved to Second chances", with the total at the last moment. */
+function savedNote(m) {
+  const count = R.moments.filter((x) => x.saved).length;
+  const last = m === R.moments[R.moments.length - 1];
+  if (!count || (!last && !m.saved)) return "";
+  const text = !last ? "Saved to Second chances." : `${count === 1 && m.saved ? "Saved" : `${count} position${count === 1 ? "" : "s"} saved`} to Second chances, for when you're ready.`;
+  return ` <small class="review-saved">🔁 ${text}</small>`;
 }
 
 async function analyse(mine) {
@@ -89,7 +113,7 @@ function show(mine, mistakes, best = []) {
   if (!mine.moments.length) {
     const list = byId("move-list");
     list.hidden = true;
-    setMessage("🎉 <strong>No big mistakes!</strong> The engine didn't find any moment where a much better move was missed. Nicely played.", "good");
+    say("🎉 <strong>No big mistakes!</strong> The engine didn't find any moment where a much better move was missed. Nicely played.", "good", { line: NOTHING_STOOD_OUT, mood: "cheer" });
     setControls([{ label: "↩︎ Back to the game", kind: "primary", onClick: () => history.back() }]);
     return;
   }
@@ -122,7 +146,10 @@ function select(index) {
   board.setMovable(null);
   renderChips();
   const who = R.nameOf(m.color);
-  setMessage(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${who === "You" ? "You" : who} played <strong>${m.playedSan}</strong>. ${m.text}${m.saved ? " <small class=\"review-saved\">🔁 Saved to Second chances: try it again in a day or so.</small>" : ""}</span>`, m.kind === "mistake" ? "info" : "bad");
+  // The first mistake opens the review, or follows the great move. With no great move, say so.
+  const first = !index || isPraise(R.moments[index - 1]);
+  const note = index ? "" : `<span class="review-none">${NOTHING_STOOD_OUT}</span>`;
+  say(`${note}<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${who === "You" ? "You" : who} played <strong>${m.playedSan}</strong>. ${m.text}${savedNote(m)}</span>`, m.kind === "mistake" ? "info" : "bad", { line: first && index ? R.lines.look : "" });
   controls();
 }
 
@@ -137,7 +164,7 @@ function celebrate(m) {
   board.setHighlights({ check: checkSquare(game) });
   board.setMovable(null);
   renderChips();
-  setMessage(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${R.nameOf(m.color)} played <strong>${m.playedSan}</strong>. ${m.text}${R.clean ? " 🎉\u00a0And no big mistakes in this game!" : ""}</span>`, "good");
+  say(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${R.nameOf(m.color)} played <strong>${m.playedSan}</strong>. ${m.text}${R.clean ? " 🎉\u00a0And no big mistakes in this game!" : ""}</span>`, "good", { line: R.lines.great, mood: "cheer" });
   controls();
   setTimeout(() => {
     if (!R || R.token !== token) return;
@@ -180,7 +207,7 @@ function tryIt() {
   board.setMovable(m.color);
   const side = m.color === "w" ? "White" : "Black";
   const goal = m.mateIn ? `Find the checkmate${m.mateIn > 1 ? ` in ${m.mateIn}` : ""}! (${m.playedSan} missed it.)` : `Find a better move than ${m.playedSan}.`;
-  setMessage(`🎯 <strong>Your turn as ${side}.</strong> ${goal}`);
+  say(`🎯 <strong>Your turn as ${side}.</strong> ${goal}`);
   controls();
 }
 
@@ -205,7 +232,7 @@ function showBest() {
     }, 150 + i * 1100);
   });
   const shown = m.lineSan ? lineText(m) : m.bestSan;
-  setMessage(`💡 <strong>Better: ${shown}</strong><span class="review-text">${m.text}</span>`, "good");
+  say(`💡 <strong>Better: ${shown}</strong><span class="review-text">${m.text}</span>`, "good");
   controls();
 }
 
@@ -226,7 +253,7 @@ function wrongTry(m, move, text) {
   board.setHighlights({ lastMove: [move.from, move.to], bad: move.to, check: checkSquare(R.game) });
   play("wrong");
   buzz("wrong");
-  setMessage(text, "bad");
+  say(text, "bad");
   const token = R.token;
   setTimeout(() => {
     if (!R || R.token !== token) return;
@@ -266,7 +293,7 @@ const mode = {
         board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(R.game) });
         play("correct");
         buzz("win");
-        setMessage(`✅ <strong>Checkmate: ${move.san}!</strong> You found the whole combination.`, "good");
+        say(`✅ <strong>Checkmate: ${move.san}!</strong> You found the whole combination.`, "good", { line: coachLine("found"), mood: "cheer" });
         controls();
         return;
       }
@@ -281,7 +308,7 @@ const mode = {
       play("correct");
       const reply = m.line[1];
       const other = m.color === "w" ? "Black" : "White";
-      setMessage(`✅ <strong>Yes, ${move.san}!</strong> Now watch ${other}'s reply…`, "good");
+      say(`✅ <strong>Yes, ${move.san}!</strong> Now watch ${other}'s reply…`, "good");
       const token = R.token;
       setTimeout(() => {
         if (!R || R.token !== token) return;
@@ -291,7 +318,7 @@ const mode = {
         feelMove(answer, R.game.inCheck());
         R.step = 2;
         board.setMovable(m.color);
-        setMessage(`🎯 ${other} played <strong>${answer.san}</strong>${onlyReply(m) ? ", the only move" : ""}. <strong>Now finish it: checkmate in one!</strong>`);
+        say(`🎯 ${other} played <strong>${answer.san}</strong>${onlyReply(m) ? ", the only move" : ""}. <strong>Now finish it: checkmate in one!</strong>`);
       }, 800);
       return;
     }
@@ -301,7 +328,7 @@ const mode = {
       board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(R.game) });
       play("correct");
       buzz("win");
-      setMessage(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${m.text}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good");
+      say(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${m.text}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good", { line: coachLine("found"), mood: "cheer" });
       controls();
       return;
     }
@@ -311,10 +338,10 @@ const mode = {
   onIllegal(from, to) {
     if (!R?.trying) return;
     const reason = explainIllegal(R.game.fen(), from, to);
-    if (reason) { play("illegal"); setMessage(reason, "info"); }
+    if (reason) { play("illegal"); say(reason, "info"); }
   },
   onTap() {
-    if (R?.moments?.length && !R.trying && !isPraise(R.moments[R.index])) setMessage(`Tap <strong>🎯 Try it</strong> to look for a better move yourself.`, "info");
+    if (R?.moments?.length && !R.trying && !isPraise(R.moments[R.index])) say(`Tap <strong>🎯 Try it</strong> to look for a better move yourself.`, "info");
   },
   leave() {
     const list = byId("move-list");
