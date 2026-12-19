@@ -37,11 +37,11 @@ const typeAt = (pos, square) => pos.board[sq(square)] & 7;
 const legal = (pos) => pos.legalMoves().map((m) => ({ m, uci: uciString(m) }));
 
 /**
- * What the side to move in `fen` can win with one capture: a piece worth more than the one taking
+ * What the side to move in `fen` (or a Position) can win with one capture: a piece worth more than the one taking
  * it, or one that can't be taken back. { square: { type, from, by, free } }, cheapest taker first.
  */
 export function winnable(fen) {
-  const pos = new Position(fen);
+  const pos = typeof fen === "string" ? new Position(fen) : fen;
   const out = {};
   for (const { m, uci } of legal(pos)) {
     const [from, to] = [uci.slice(0, 2), uci.slice(2, 4)];
@@ -56,6 +56,24 @@ export function winnable(fen) {
     if (!out[to] || VALUE[by] < VALUE[out[to].by]) out[to] = { type, from, by, free };
   }
   return out;
+}
+
+/** After `fen` (the other side to move), can the piece on `square` be made safe whatever they reply? */
+function savedNextMove(fen, square) {
+  const pos = new Position(fen);
+  return pos.legalMoves().every((reply) => {
+    pos.make(reply);
+    const ok = pos.legalMoves().some((m) => {
+      const uci = uciString(m);
+      const now = uci.slice(0, 2) === square ? uci.slice(2, 4) : square;
+      pos.make(m);
+      const safe = !winnable(pos)[now];
+      pos.unmake();
+      return safe;
+    });
+    pos.unmake();
+    return ok;
+  });
 }
 
 const biggest = (map) => Object.entries(map).sort((a, b) => VALUE[b[1].type] - VALUE[a[1].type]);
@@ -158,6 +176,18 @@ const IDEAS = [
     const now = s.from === square ? s.to : square;
     if (winnable(s.after)[now]) return null;
     const what = WORD[threat.type];
+    // A check can be all that protects it: the attacker is still there, so this only buys a move.
+    const attackers = new Chess(s.after).attackers(now, s.side ? "w" : "b");
+    if (s.checks && attackers.includes(threat.from)) {
+      if (s.from === square || !savedNextMove(s.after, square)) return null;
+      const taken = s.move.captured ? ` takes the ${WORD[typeAt(s.before, s.to)] || "pawn"} and gives check` : " gives check";
+      return { kind: "check-first", rank: 6, marks: [square], steps: [
+        "Look at your own pieces. Is one of them in danger?",
+        `The ${piece(threat.by, threat.from)} can take your ${piece(threat.type, square)}. But is there something you can do first?`,
+        `Could you give check? Look at your ${piece(s.type, s.from)}.`,
+        `${s.san}${taken}. ${s.them} has to stop the check, so your ${what} can't be taken yet. Be ready to save it next move!`,
+      ] };
+    }
     const why = s.from === square ? (s.move.captured ? `takes the ${WORD[typeAt(s.before, s.to)] || "pawn"} and gets your ${what} out of danger` : `moves your ${what} to a safer square`)
       : s.to === threat.from ? `takes the ${WORD[threat.by]} that was attacking your ${what}`
         : new Position(s.after).legalMoves().some((r) => uciString(r).slice(2, 4) === square) ? `makes sure you can take back if ${s.them} takes your ${what}`
