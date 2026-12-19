@@ -483,6 +483,54 @@ test("two-player review covers both sides: the great move first, then the allowe
   await expect(page.locator("#message")).toContainText(/That's it|works too/);
 });
 
+const finishedGame = (moves, settings = {}) => ({ storage: { settings, current: { level: "beginner", color: "w", coach: false, undo: false, hints: false, moves } } });
+async function reviewIt(page) {
+  await page.locator("#continue-btn").click();
+  await page.clock.runFor(3000);
+  await page.getByRole("button", { name: "Game menu" }).click();
+  await page.locator("#menu-resign").click();
+  await page.locator("#confirm-ok").click();
+  await page.clock.runFor(1500);
+  await page.locator("#result-secondary").click();
+  await page.clock.runFor(20000);
+  await expect(page.locator(".moment-chip").first()).toBeVisible({ timeout: 20000 });
+}
+const MISSED_QUEEN = ["e2e4", "e7e5", "g1f3", "d8g5", "a2a3"]; // a3 leaves the free queen on g5
+
+test("Coach Knightly sits in on the review: calm at a mistake, cheering when it's fixed", async ({ page }) => {
+  await openApp(page, finishedGame(MISSED_QUEEN));
+  await reviewIt(page);
+  const coach = page.locator("#message .coach-avatar");
+  await expect(coach).toHaveAttribute("data-mood", "happy");
+  await expect(page.locator("#message")).toContainText("No single move stood out this time.");
+  await expect(page.locator("#message")).toContainText("Big mistake · move 3");
+  await expect(page.locator("#message")).toContainText("Saved to Second chances, for when you're ready.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await page.locator("#ctl-try").click();
+  await tapMove(page, "f3", "g5");
+  await expect(coach).toHaveAttribute("data-mood", "cheer");
+  await expect(page.locator("#message .coach-says")).not.toBeEmpty();
+  await expect(page.locator("#message")).toContainText("That's it: Nxg5!");
+});
+
+test("a long review message at 130% text leaves the buttons on the screen", async ({ page }) => {
+  await openApp(page, finishedGame(MISSED_QUEEN));
+  await page.addStyleTag({ content: "html { font-size: 130% !important; }" });
+  await reviewIt(page);
+  const box = await page.locator("#ctl-try").boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+  await page.locator("#ctl-try").click();
+  await expect(page.locator("#message")).toContainText("Your turn as White");
+});
+
+test("with the coach off, the review says the same things without him", async ({ page }) => {
+  await openApp(page, finishedGame(MISSED_QUEEN, { coach: false }));
+  await reviewIt(page);
+  await expect(page.locator("#message .coach-avatar, #message .coach-says")).toHaveCount(0);
+  await expect(page.locator("#message")).toContainText("No single move stood out this time.");
+  await expect(page.locator("#message")).toContainText("queen on g5 could be won");
+});
+
 test("a game with a great move and no mistakes says both", async ({ page }) => {
   // White takes a free queen. Black's earlier slip isn't White's to review.
   await openApp(page, { storage: { current: { level: "beginner", color: "w", coach: false, undo: false, hints: false, moves: ["e2e4", "e7e5", "g1f3", "d8g5", "f3g5"] } } });
