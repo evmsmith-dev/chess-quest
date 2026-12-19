@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: unicorn, an online avatar. Original drawing. -->
+<defs><linearGradient id="lf2c14e" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f7d991"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#ae8b38"/></linearGradient><radialGradient id="rb58be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d1b7ec"/><stop offset=".5" stop-color="#b58be0"/><stop offset="1" stop-color="#8264a1"/></radialGradient><radialGradient id="rdcd3ea" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#e9e4f2"/><stop offset=".5" stop-color="#dcd3ea"/><stop offset="1" stop-color="#9e98a8"/></radialGradient><radialGradient id="rf3eefa" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f8f4fc"/><stop offset=".5" stop-color="#f3eefa"/><stop offset="1" stop-color="#afabb4"/></radialGradient><radialGradient id="rf7d9e6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fae7f0"/><stop offset=".5" stop-color="#f7d9e6"/><stop offset="1" stop-color="#b29ca6"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M152 118 C176 112 188 130 184 150 C182 164 188 170 192 174 C172 180 160 166 162 148 C162 138 158 132 148 132 Z" fill="url(#rb58be0)" />
+<path d="M82 132 V174 Q82 182 91 182 H96 Q102 182 102 174 V132 Z" fill="url(#rdcd3ea)" />
+<path d="M82 172 H102 V174 Q102 183 94 183 H90 Q82 183 82 174 Z" fill="#e6b84a" opacity="1"/>
+<path d="M142 132 V174 Q142 182 151 182 H156 Q162 182 162 174 V132 Z" fill="url(#rdcd3ea)" />
+<path d="M142 172 H162 V174 Q162 183 154 183 H150 Q142 183 142 174 Z" fill="#e6b84a" opacity="1"/>
+<path d="M74 104 C100 96 150 98 162 116 C170 134 162 154 140 156 H94 C72 156 64 130 74 104 Z" fill="url(#rf3eefa)" />
+<path d="M66 140 Q66 130 76 130 Q87 130 87 140 V174 H66 Z" fill="#e9e2f3" opacity="1"/>
+<path d="M66 172 H87 V174 Q87 183 78 183 H74 Q66 183 66 174 Z" fill="#e6b84a" opacity="1"/>
+<path d="M124 140 Q124 130 134 130 Q145 130 145 140 V174 H124 Z" fill="#e9e2f3" opacity="1"/>
+<path d="M124 172 H145 V174 Q145 183 136 183 H132 Q124 183 124 174 Z" fill="#e6b84a" opacity="1"/>
+<path d="M104 34 C136 42 142 82 126 120 C118 126 106 122 102 112 Z" fill="url(#rb58be0)" />
+<path d="M66 40 L46 2 L84 30 Z" fill="url(#lf2c14e)" />
+<path d="M56 20 L64 15 M61 31 L73 23" fill="none" stroke="#c8922a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M92 40 C94 24 102 16 110 14 C114 26 112 38 106 46 Z" fill="url(#rf3eefa)" />
+<path d="M72 36 C92 26 114 38 118 62 C122 88 116 112 108 132 C90 136 72 128 70 112 C70 106 70 102 68 98 C54 106 36 110 26 102 C18 94 22 82 32 76 C46 66 50 48 72 36 Z" fill="url(#rf3eefa)" />
+<ellipse cx="36" cy="91" rx="16" ry="14" fill="url(#rf7d9e6)" />
+<ellipse cx="29" cy="87" rx="2.6" ry="3.2" fill="#a0708a"/>
+<path d="M28 98 Q36 103 45 98" fill="none" stroke="#a0708a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="74" cy="64" rx="7.5" ry="9" fill="#2b2420"/>
+<circle cx="71.6" cy="60.5" r="2.9" fill="#fff"/>
+<ellipse cx="66" cy="84" rx="8" ry="5.5" fill="#f08fb0" opacity=".5"/>
+<path d="M68 38 C74 20 96 18 108 32 C120 44 116 56 110 62 C108 50 100 48 92 50 C84 52 76 48 68 38 Z" fill="url(#rb58be0)" />
+<path d="M112 50 C128 66 130 94 121 112 C121 90 120 68 112 50 Z" fill="#f2a6cf" opacity="0.85"/>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: koala, an online avatar. Original drawing. -->
+<defs><radialGradient id="r3f444c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#888b90"/><stop offset=".5" stop-color="#3f444c"/><stop offset="1" stop-color="#2d3137"/></radialGradient><radialGradient id="r98a3ad" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#bfc6cc"/><stop offset=".5" stop-color="#98a3ad"/><stop offset="1" stop-color="#6d757d"/></radialGradient><radialGradient id="re9ecee" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f1f3f4"/><stop offset=".5" stop-color="#e9ecee"/><stop offset="1" stop-color="#a8aaab"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M66 112 C52 136 52 166 62 178 C78 188 122 188 138 178 C148 166 148 136 134 112 Z" fill="url(#r98a3ad)" />
+<ellipse cx="100" cy="154" rx="25" ry="28" fill="url(#re9ecee)" />
+<ellipse cx="74" cy="180" rx="19" ry="9" fill="url(#r98a3ad)" />
+<ellipse cx="126" cy="180" rx="19" ry="9" fill="url(#r98a3ad)" />
+<path d="M66 118 C50 128 48 152 60 160 C70 164 76 152 76 136 Z" fill="url(#r98a3ad)" />
+<path d="M134 118 C150 128 152 152 140 160 C130 164 124 152 124 136 Z" fill="url(#r98a3ad)" />
+<ellipse cx="42" cy="56" rx="30" ry="30" fill="url(#r98a3ad)" />
+<circle cx="42" cy="59" r="18" fill="#f1d3d3"/>
+<ellipse cx="158" cy="56" rx="30" ry="30" fill="url(#r98a3ad)" />
+<circle cx="158" cy="59" r="18" fill="#f1d3d3"/>
+<ellipse cx="100" cy="76" rx="52" ry="48" fill="url(#r98a3ad)" />
+<ellipse cx="75" cy="74" rx="7.5" ry="9" fill="#2b2420"/>
+<circle cx="72.7" cy="70.5" r="2.9" fill="#fff"/>
+<ellipse cx="125" cy="74" rx="7.5" ry="9" fill="#2b2420"/>
+<circle cx="122.7" cy="70.5" r="2.9" fill="#fff"/>
+<ellipse cx="100" cy="86" rx="13" ry="19" fill="url(#r3f444c)"/>
+<path d="M88 110 Q100 118 112 110" fill="none" stroke="#4c535b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="64" cy="98" rx="7.5" ry="5" fill="#f08f7d" opacity=".5"/>
+<ellipse cx="136" cy="98" rx="7.5" ry="5" fill="#f08f7d" opacity=".5"/>
+</svg>

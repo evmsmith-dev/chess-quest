@@ -32,7 +32,10 @@
 // Daily puzzle stats live at stats/daily/{YYYY-MM-DD}: { solved, firstTry }, just two counts.
 // database.rules.json enforces the same shape on the Firebase server.
 
+// The 12 avatars. Append only: games store the index. The emoji is the key saved on the device;
+// what players see is the drawing icons/characters/avatar-<name>.svg (src/ui/faces.js).
 export const AVATARS = ["🦊", "🐼", "🦉", "🐸", "🐯", "🐙", "🦄", "🐢", "🦁", "🐧", "🐨", "🐲"];
+export const AVATAR_NAMES = ["Fox", "Panda", "Owl", "Frog", "Tiger", "Octopus", "Unicorn", "Turtle", "Lion", "Penguin", "Koala", "Dragon"];
 
 // Reactions: a fixed set, never free text (there's no chat). Stored as an index, like avatars:
 // reactions: { w: { i: 0, t: <server time> } }, one per player, newest only. The database rules
@@ -60,7 +63,7 @@ export const REACTION_GAP_MS = 2000;
 export const avatarIndex = (emoji) => Math.max(0, AVATARS.indexOf(emoji));
 
 /**
- * The emoji to show for a player. Only ever returns one of AVATARS (or ❔), whatever is stored,
+ * A player's avatar (its emoji key; avatarFace() draws it). Only ever returns one of AVATARS (or ❔), whatever is stored,
  * so another player's app can never put anything else on this screen. (Games made before
  * avatars were stored as numbers hold the emoji itself.)
  */

@@ -285,6 +285,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 
 .player-bar { height: var(--bar-h); display: flex; align-items: center; gap: 8px; padding: 0 4px; min-width: 0; }
 .bar-avatar { font-size: 1.3rem; }
+.bar-avatar .bot-img, .friend-avatar .bot-img { display: block; }
 .bar-name { font-weight: 600; white-space: nowrap; }
 .bar-caps { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; }
 .bar-caps .cap { width: 20px; height: 20px; margin-right: -6px; display: inline-flex; }
@@ -505,7 +506,8 @@ html.no-coords .coord { display: none; }
 :root[data-theme="dark"] .offline-note, :root[data-theme="dark"] .conn-banner { background: #3a3000; color: #ffe8a3; border-color: #8a6d00; }
 .conn-banner { margin: 0; }
 .avatar-options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.avatar-options button { min-height: 44px; padding: 0; border: 2px solid transparent; border-radius: 12px; background: var(--bg); font-size: 1.5rem; }
+.avatar-options button { min-height: 52px; padding: 2px; display: flex; align-items: center; justify-content: center; border: 2px solid transparent; border-radius: 12px; background: var(--bg); font-size: 1.5rem; }
+.avatar-options .bot-img { width: min(100%, 46px); height: auto; aspect-ratio: 1; }
 .avatar-options button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
 .wide-button { width: 100%; min-height: 48px; border: 0; border-radius: 999px; font-weight: 700; font-size: 1.05rem; margin-top: 10px; }
 .join-row { display: flex; gap: 8px; }

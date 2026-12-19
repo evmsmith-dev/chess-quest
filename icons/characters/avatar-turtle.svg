@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: turtle, an online avatar. Original drawing. -->
+<defs><linearGradient id="lf0dd9c" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f6eac2"/><stop offset=".5" stop-color="#f0dd9c"/><stop offset="1" stop-color="#ad9f70"/></linearGradient><radialGradient id="r3a7d5c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#85ae9a"/><stop offset=".5" stop-color="#3a7d5c"/><stop offset="1" stop-color="#2a5a42"/></radialGradient><radialGradient id="r3f9fa5" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#88c3c7"/><stop offset=".5" stop-color="#3f9fa5"/><stop offset="1" stop-color="#2d7277"/></radialGradient><radialGradient id="r52b9bd" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#94d4d6"/><stop offset=".5" stop-color="#52b9bd"/><stop offset="1" stop-color="#3b8588"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M170 152 C184 150 192 158 194 166 C182 170 172 168 164 162 Z" fill="url(#r3f9fa5)" />
+<path d="M66 150 C56 172 60 182 74 182 C88 182 92 172 92 152 Z" fill="url(#r3f9fa5)" />
+<path d="M132 150 C130 172 136 182 150 182 C164 182 166 170 160 150 Z" fill="url(#r3f9fa5)" />
+<path d="M64 152 C54 144 52 120 48 106 C40 110 18 108 12 92 C8 74 22 58 40 58 C60 58 70 74 72 96 C74 112 78 124 88 132 Z" fill="url(#r52b9bd)" />
+<path d="M54 150 C54 104 80 72 116 72 C154 72 180 106 182 150 C182 160 54 160 54 150 Z" fill="url(#r3a7d5c)" />
+<path d="M104 82 L130 82 L140 104 L118 118 L96 104 Z" fill="#6db88a" opacity="1"/>
+<path d="M88 90 L98 84 L90 106 L110 122 L104 144 L70 144 C70 122 76 104 88 90 Z" fill="#6db88a" opacity="1"/>
+<path d="M138 84 C154 94 166 112 170 144 L132 144 L126 122 L146 106 Z" fill="#6db88a" opacity="1"/>
+<path d="M50 146 C80 154 156 154 186 146 C190 160 178 164 118 164 C60 164 46 160 50 146 Z" fill="url(#lf0dd9c)" />
+<circle cx="32" cy="78" r="7" fill="#2b2420"/>
+<circle cx="29.9" cy="75.5" r="2.5" fill="#fff"/>
+<path d="M16 94 Q26 102 38 96" fill="none" stroke="#1f6166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
