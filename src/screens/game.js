@@ -18,7 +18,7 @@ import { setting } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
 import { botFace, coachFace } from "../ui/faces.js";
-import { recordRatedGame } from "../lib/rating.js";
+import { recordRatedGame, isPracticeGame, SHOWING_CLUE } from "../lib/rating.js";
 
 const byId = (id) => document.getElementById(id);
 // The bot for a game: from the ladder (src/content/bots.js); games saved before an unknown id
@@ -43,7 +43,7 @@ export function newGame(options) {
   // The picker opens on the bot played last (a "Play … next" from the result counts too).
   writeJson("gamePrefs", { ...readJson("gamePrefs", {}), level: options.level });
   const color = options.color === "random" ? (Math.random() < 0.5 ? "w" : "b") : options.color;
-  begin({ ...options, color, moves: [], topics: [] });
+  begin({ ...options, color, moves: [], topics: [], shown: [] });
 }
 
 /** Starts a two-player game: { names: { w, b }, autoFlip, undo }. */
@@ -74,7 +74,7 @@ function turnMessage(lastMove) {
 function begin(saved) {
   const game = new Chess();
   for (const uci of saved.moves) game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [] };
+  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [], shown: saved.shown || [] };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   if (isFriend()) {
@@ -104,8 +104,8 @@ function leave() {
 function save() {
   if (!g) return;
   if (g.over) { writeJson(slot(), null); hooks.onChange(); return; }
-  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics } = g;
-  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
+  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown } = g;
+  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
   hooks.onChange();
 }
 
@@ -368,7 +368,8 @@ function finishIfOver(forced) {
   entry[won ? "w" : draw ? "d" : "l"]++;
   stats[g.level] = entry;
   writeJson("games", stats);
-  const rated = recordRatedGame(g.level, won ? "win" : draw ? "draw" : "loss");
+  const practice = isPracticeGame(g.shown.length);
+  const rated = practice ? null : recordRatedGame(g.level, won ? "win" : draw ? "draw" : "loss");
   hooks.onFinish(won ? "win" : draw ? "draw" : "loss");
   setTimeout(() => {
     if (!g || g.over !== outcome) return;
@@ -383,6 +384,7 @@ function finishIfOver(forced) {
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
       text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
+        + (practice ? " Practice game: your rating stays the same." : "")
         + (next ? ` Next up: ${next.name} the ${next.kind}.` : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
@@ -520,6 +522,9 @@ async function helpMe() {
   }
   const clue = g.clue;
   clue.step = Math.min(clue.step + 1, CLUE_COUNT);
+  // `shown`: the moves (by number) the coach gave away. Asking again after a take-back isn't another.
+  const ply = g.game.history().length;
+  if (clue.step >= SHOWING_CLUE && !g.shown.includes(ply)) { g.shown.push(ply); save(); }
   if (clue.step === CLUE_COUNT && clue.lesson) clue.remember ??= remember(clue.lesson);
   const { say, note, bad, hint } = clue.steps[clue.step - 1];
   board.deselect();

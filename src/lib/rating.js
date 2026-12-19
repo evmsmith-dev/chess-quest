@@ -10,6 +10,11 @@ import { BOTS, BOT_START, botById } from "../content/bots.js";
 
 export const HISTORY_MAX = 300;
 export const PROVISIONAL_GAMES = 10;
+// A game where the coach pointed out the piece (clue 3) or gave the move (clue 4) on this many
+// moves is a practice game: the rating stays the same, win or lose. Clues 1 and 2 only ask
+// questions and state facts, so they never count. (Owner's decision: take-backs don't count.)
+export const PRACTICE_MOVES = 3;
+export const SHOWING_CLUE = 3;
 const SKIPPED_START = 400;
 const FLOOR = 100;
 
@@ -43,6 +48,9 @@ export function ratingChange(value, games, opponent, score) {
   const expected = 1 / (1 + 10 ** ((opponent - value) / 400));
   return Math.round(kFactor(games) * (score - expected));
 }
+
+/** `shownMoves`: how many of the player's moves the coach showed. */
+export const isPracticeGame = (shownMoves) => shownMoves >= PRACTICE_MOVES;
 
 /** Records a finished game against a bot. Returns { before, after, delta, provisional }. */
 export function recordRatedGame(botId, result) {
