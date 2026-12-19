@@ -349,16 +349,18 @@ function renderNewGame() {
   for (const b of document.querySelectorAll("#color-options [data-color]")) b.setAttribute("aria-pressed", String(b.dataset.color === gameChoice.color));
   const help = helpLevel(gameChoice);
   for (const b of document.querySelectorAll("#help-options [data-help]")) b.setAttribute("aria-pressed", String(b.dataset.help === help));
-  byId("help-about").textContent = HELP_ABOUT[help];
+  byId("help-label").textContent = setting("coach") ? "Help from Coach Knightly" : "Help during the game";
+  byId("help-about").textContent = HELP_ABOUT[help]();
   byId("opt-undo").checked = gameChoice.undo;
 }
 // "Help from Coach Knightly" is one choice, saved as the two switches it replaced, so older saved
 // games and choices still work: coach (he warns before a big mistake) and hints (Help me think).
 const HELP = { guided: { coach: true, hints: true }, ask: { coach: false, hints: true }, off: { coach: false, hints: false } };
+// The help is the same with Coach Knightly switched off in Settings; only he is left out of it.
 const HELP_ABOUT = {
-  guided: "He warns you about big mistakes, and gives clues when you ask.",
-  ask: "He stays quiet until you tap Help me think.",
-  off: "You're on your own. Good luck!",
+  guided: () => (setting("coach") ? "He warns you about big mistakes, and gives clues when you ask." : "Warns you about big mistakes, and gives clues when you ask."),
+  ask: () => (setting("coach") ? "He stays quiet until you tap Help me think." : "Clues only when you tap Help me think."),
+  off: () => "You're on your own. Good luck!",
 };
 const helpLevel = ({ coach, hints }) => (coach ? "guided" : hints ? "ask" : "off");
 byId("help-options").addEventListener("click", (e) => {

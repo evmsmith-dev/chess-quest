@@ -1051,3 +1051,30 @@ test("the help choice carries into the game and is remembered", async ({ page })
   await page.locator("#new-game-btn").click();
   await expect(page.locator('[data-help="off"]')).toHaveAttribute("aria-pressed", "true");
 });
+
+test("with Coach Knightly off in Settings, the help stays but he isn't mentioned", async ({ page }) => {
+  await openApp(page, { storage: { current: FREE_QUEEN, settings: { coach: false } } });
+  await page.locator("#new-game-btn").click();
+  await expect(page.locator("#help-label")).toHaveText("Help during the game");
+  await page.locator('[data-help="guided"]').click();
+  await expect(page.locator("#help-about")).toHaveText("Warns you about big mistakes, and gives clues when you ask.");
+  await page.locator('[data-help="ask"]').click();
+  await expect(page.locator("#help-about")).toHaveText("Clues only when you tap Help me think.");
+  await expect(page.locator("#newgame-overlay")).not.toContainText("Knightly");
+  await page.locator("#newgame-overlay .overlay-close").click();
+  // The clues and the warning still come, without his picture.
+  await page.locator("#continue-btn").click();
+  await page.locator("#ctl-help").click();
+  await expect(page.locator("#message")).toContainText("Clue 1 of 4", { timeout: 15000 });
+  await tapMove(page, "f3", "e5");
+  await expect(page.locator("#coach")).toContainText("The queen on g5 can take your knight on e5.", { timeout: 15000 });
+  await expect(page.locator("#message .coach-avatar, #coach .coach-avatar")).toHaveCount(0);
+  await page.locator("#coach-undo").click();
+  await page.goBack();
+  // Switching him back on brings his name back, without a reload.
+  await page.locator("#settings-btn").click();
+  await page.locator('[data-setting="coach"]').check();
+  await page.locator("#settings-overlay .overlay-close").click();
+  await page.locator("#new-game-btn").click();
+  await expect(page.locator("#help-label")).toHaveText("Help from Coach Knightly");
+});
