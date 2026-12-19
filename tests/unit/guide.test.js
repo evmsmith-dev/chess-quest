@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
-import { clues, danger, foundIt, reallyLoses, passTurn, CLUE_COUNT } from "../../src/lib/guide.js";
+import { clues, danger, foundIt, reallyLoses, CLUE_COUNT } from "../../src/lib/guide.js";
+import { passTurn } from "../../src/lib/tactics.js";
 
 const searcher = new Searcher();
 const score = (fen, depth = 3) => searcher.rootScores(new Position(fen), { depth, timeMs: 5000 }).map((r) => ({ uci: uciString(r.move), score: r.score }));
@@ -62,11 +63,46 @@ test("a warning needs the engine to agree that the move loses something", () => 
 /** A repeatable random number, so a failure can be found again. */
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
 
+/** The tactic named in the last clue, checked on the board after the move. */
+function checkTactic(fen, uci, note) {
+  const g = new Chess(fen);
+  const us = g.turn(), them = us === "w" ? "b" : "w";
+  const to = uci.slice(2, 4);
+  g.move(spec(uci));
+  const squares = [...note.matchAll(/(pawn|knight|bishop|rook|queen|king) on ([a-h][1-8])/g)].map(([, word, s]) => {
+    assert.equal(WORD[g.get(s)?.type], word, `${word} on ${s}`);
+    return s;
+  });
+  const hits = (from, s) => g.attackers(s, us).includes(from);
+  /** With the front piece gone, does the one that moved hit what's behind it? */
+  const through = (front, back) => { const h = new Chess(g.fen()); h.remove(front); return h.attackers(back, us).includes(to) && !hits(to, back); };
+  const king = g.findPiece({ type: "k", color: them })[0];
+  if (/fork:/.test(note)) {
+    assert.equal(squares.length, 2);
+    for (const s of squares) assert.ok(hits(to, s) && g.get(s).color === them, `fork of ${s}`);
+  } else if (/pin:/.test(note)) {
+    assert.ok(hits(to, squares[0]));
+    const back = /its king/.test(note) ? king : g.board().flat().find((p) => p && p.color === them && WORTH[p.type] > WORTH[g.get(squares[0]).type] && p.type !== "k" && through(squares[0], p.square))?.square;
+    assert.ok(back && through(squares[0], back), "lined up");
+    if (/can't move,/.test(note)) assert.ok(!g.moves({ verbose: true }).some((m) => m.from === squares[0]));
+  } else if (/skewer:/.test(note)) {
+    assert.ok(hits(to, squares[0]) && through(squares[0], squares[1]));
+    assert.ok(squares[0] === king || WORTH[g.get(squares[0]).type] > WORTH[g.get(squares[1]).type]);
+  } else if (/discovered/.test(note)) {
+    const target = squares[1] || king;
+    assert.ok(squares[0] !== to && hits(squares[0], target) && !new Chess(fen).attackers(target, us).includes(squares[0]));
+  } else if (/mate:/.test(note)) {
+    assert.ok(g.isCheckmate());
+  } else assert.equal(note, "That's a fork!");
+}
+
 function check(fen, c) {
   const g = new Chess(fen);
   const them = g.turn() === "w" ? "b" : "w";
   const mover = g.get(c.uci.slice(0, 2));
   const says = c.steps.map((s) => s.say);
+  assert.ok(c.steps.slice(0, 3).every((s) => !s.note), "the name waits for the last clue");
+  if (c.steps[3].note) checkTactic(fen, c.uci, c.steps[3].note);
   const all = says.join(" ");
   assert.equal(mover.color, g.turn());
   assert.ok(says.every((t) => t && !/undefined|null|NaN/.test(t)), all);
@@ -145,6 +181,7 @@ test("every claim is true in hundreds of positions", () => {
       const scores = score(fen, 2);
       const c = clues(fen, scores, { name: "Bramble", last });
       try { check(fen, c); } catch (e) { e.message = `${fen} ${c.kind} "${c.steps.map((s) => s.say).join(" / ")}": ${e.message}`; throw e; }
+      if (c.tactic) kinds[c.tactic] = (kinds[c.tactic] || 0) + 1;
       kinds[c.kind] = (kinds[c.kind] || 0) + 1;
       count++;
       // Mostly sensible moves, with some slips, so all kinds of positions come up.
@@ -154,7 +191,7 @@ test("every claim is true in hundreds of positions", () => {
     }
   }
   assert.ok(count > 500, `${count} positions`);
-  for (const kind of ["win", "save", "check", "develop", "attack"]) assert.ok(kinds[kind], `${kind} came up`);
+  for (const kind of ["win", "save", "check", "develop", "attack", "fork", "pin"]) assert.ok(kinds[kind], `${kind} came up`);
 });
 
 test("special moves: en passant, castling and promotion are described correctly", () => {

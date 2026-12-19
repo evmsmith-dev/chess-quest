@@ -472,11 +472,11 @@ async function helpMe() {
   }
   const clue = g.clue;
   clue.step = Math.min(clue.step + 1, CLUE_COUNT);
-  const { say, bad, hint } = clue.steps[clue.step - 1];
+  const { say, note, bad, hint } = clue.steps[clue.step - 1];
   board.deselect();
   board.setHighlights({ bad, hint, check: checkSquare(g.game) });
   const dots = Array.from({ length: CLUE_COUNT }, (_, i) => `<i${i < clue.step ? ' class="is-on"' : ""}></i>`).join("");
-  setMessage(coached(`<span class="clue-count">Clue ${clue.step} of ${CLUE_COUNT}<span class="clue-dots" aria-hidden="true">${dots}</span></span>${say}`));
+  setMessage(coached(`<span class="clue-count">Clue ${clue.step} of ${CLUE_COUNT}<span class="clue-dots" aria-hidden="true">${dots}</span></span>${say}${note ? ` <strong class="tactic">${note}</strong>` : ""}`));
   refreshHelp();
   showWholeMessage();
 }
