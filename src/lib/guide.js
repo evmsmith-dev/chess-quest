@@ -8,14 +8,13 @@
 import { Position, matingMoves, sq, uciString, MATE, EMPTY, BLACK } from "../chess/engine.js";
 import { Chess } from "chess.js";
 import { mateLine } from "./review.js";
+import { VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
 
 export const CLUE_COUNT = 4;
 export const GUIDE_SEARCH = { depth: 6, timeMs: 1200, near: 60 };
 const ALMOST_BEST = 25; // among moves this close to the best, the coach picks the one easiest to explain
 const FOUND = 40; // a move this close to the best counts as finding a good one
 const MATE_ZONE = MATE - 1000;
-// The usual counting values (a knight and a bishop are equal), by piece type.
-const VALUE = [0, 1, 3, 3, 5, 9, 0];
 const BIG = 3; // a knight or more
 
 const WORD = { 1: "pawn", 2: "knight", 3: "bishop", 4: "rook", 5: "queen", 6: "king" };
@@ -25,38 +24,8 @@ const cap = (text) => text[0].toUpperCase() + text.slice(1);
 const list = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 const either = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} or ${items.at(-1)}`);
 
-/** The same position with the other side to move: what could they do next? */
-export function passTurn(fen) {
-  const p = fen.split(" ");
-  p[1] = p[1] === "w" ? "b" : "w";
-  p[3] = "-";
-  return p.join(" ");
-}
-
 const typeAt = (pos, square) => pos.board[sq(square)] & 7;
 const legal = (pos) => pos.legalMoves().map((m) => ({ m, uci: uciString(m) }));
-
-/**
- * What the side to move in `fen` (or a Position) can win with one capture: a piece worth more than the one taking
- * it, or one that can't be taken back. { square: { type, from, by, free } }, cheapest taker first.
- */
-export function winnable(fen) {
-  const pos = typeof fen === "string" ? new Position(fen) : fen;
-  const out = {};
-  for (const { m, uci } of legal(pos)) {
-    const [from, to] = [uci.slice(0, 2), uci.slice(2, 4)];
-    const target = pos.board[sq(to)];
-    if (target === EMPTY || (target & 7) === 6) continue;
-    const type = target & 7;
-    const by = typeAt(pos, from);
-    pos.make(m);
-    const free = !pos.legalMoves().some((r) => uciString(r).slice(2, 4) === to);
-    pos.unmake();
-    if (!free && VALUE[by] >= VALUE[type]) continue;
-    if (!out[to] || VALUE[by] < VALUE[out[to].by]) out[to] = { type, from, by, free };
-  }
-  return out;
-}
 
 /** After `fen` (the other side to move), can the piece on `square` be made safe whatever they reply? */
 function savedNextMove(fen, square) {
@@ -322,7 +291,8 @@ const IDEAS = [
  * The coach's four clues for the side to move, or null if there's no move to suggest.
  * `scores` is [{ uci, score }], best first (the engine's view). `last` is the opponent's last move
  * as { uci, captured } ("p", "n", …), and `name` what to call them.
- * Returns { uci, kind, steps: [{ say, bad, hint }] }: `bad` squares are marked red, `hint` yellow.
+ * Returns { uci, kind, tactic, steps: [{ say, bad, hint }] }: `bad` squares are marked red, `hint`
+ * yellow. The last step has a `note` naming the tactic ("That's a fork!"), or "".
  */
 export function clues(fen, scores, { last = null, name = "your opponent" } = {}) {
   if (!scores?.length) return null;
@@ -355,15 +325,18 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
     }
   }
   const { s, found } = pick;
+  // The lesson's word for it, kept for the last clue so it doesn't give the idea away.
+  const tactic = nameTactic(fen, s.uci);
+  const told = tactic && (tactic.id === "fork" && ["fork", "check-attack"].includes(found.kind));
   const marks = (found.marks || []).filter((q) => q !== s.from);
   const [ask, fact, where, why] = found.steps;
   return {
-    uci: s.uci, kind: found.kind,
+    uci: s.uci, kind: found.kind, tactic: tactic?.id || null,
     steps: [
       { say: ask, bad: [], hint: [] },
       { say: fact, bad: found.marks || [], hint: [] },
       { say: where || `Look at your ${piece(s.type, s.from)}.`, bad: marks, hint: [s.from] },
-      { say: why, bad: [], hint: [s.from, s.to] },
+      { say: why, note: tactic ? (told ? `That's ${tactic.name}!` : `That's ${tactic.name}: ${tactic.why}.`) : "", bad: [], hint: [s.from, s.to] },
     ],
   };
 }

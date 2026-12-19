@@ -5,6 +5,7 @@
 // one that still looks strong in a deeper search. Pure functions, so the unit tests and the worker share them.
 import { Chess } from "chess.js";
 import { Position, Searcher, hangingPieces, sqName, sq, MATE, uciString, VALUE, EMPTY } from "../chess/engine.js";
+import { nameTactic } from "./tactics.js";
 
 export const REVIEW_SEARCH = { depth: 3, timeMs: 220 };
 export const PRAISE_SEARCH = { depth: 5, timeMs: 700 }; // a second, deeper look before praising a move
@@ -140,7 +141,9 @@ export function classify({ ply, fen, uci, color }, scores, names = { you: "You",
   const playedSan = san(fen, uci);
   let line = null;
   if (kind === "missed-mate") line = mateLine(fen, best.uci, mateMoves(best.score));
-  const text = explain({ kind, fen, uci, best, played, loss, bestSan, color, names, line });
+  // The better move by its name from the lessons, if it has one ("Nc7+ is a fork: …").
+  const tactic = nameTactic(fen, best.uci);
+  const text = explain({ kind, fen, uci, best, played, loss, bestSan, color, names, line }) + (tactic ? ` ${bestSan} is ${tactic.name}: ${tactic.why}.` : "");
   return {
     ply, fen, color, kind, severity,
     number: moveNumber(fen),
@@ -226,7 +229,13 @@ export function praise({ ply, fen, uci, color, recapture }, scores, names = { yo
   const played = scores?.find((s) => s.uci === uci);
   if (!played || scores.length < 4) return null; // hardly any choice
   const best = scores[0];
-  const moment = (kind, worth, text) => ({ ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text });
+  const moment = (kind, worth, text) => ({ ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text: named(text) });
+  // Adds the lesson's word for it. The fork text already says what's attacked.
+  const named = (text) => {
+    const tactic = nameTactic(fen, uci);
+    if (!tactic) return text;
+    return tactic.id === "fork" && /at the same time\.$/.test(text) ? `${text} That's ${tactic.name}!` : `${text} That's ${tactic.name}: ${tactic.why}.`;
+  };
 
   if (isMate(best.score)) {
     if (played.score < best.score) return null; // a slower mate, or none

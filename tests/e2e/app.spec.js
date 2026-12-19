@@ -1078,3 +1078,22 @@ test("with Coach Knightly off in Settings, the help stays but he isn't mentioned
   await page.locator("#new-game-btn").click();
   await expect(page.locator("#help-label")).toHaveText("Help from Coach Knightly");
 });
+
+test("guided game: the last clue names the tactic, as the lessons do, and not before", async ({ page }) => {
+  // 1. Nc3 e5 2. Nd5 Qg5: the knight can fork the king and the rook.
+  await openApp(page, { storage: { current: { ...FREE_QUEEN, moves: ["b1c3", "e7e5", "c3d5", "d8g5"] } } });
+  await page.locator("#continue-btn").click();
+  for (let i = 1; i <= 4; i++) {
+    await page.locator("#ctl-help").click();
+    await expect(page.locator("#message")).toContainText(`Clue ${i} of 4`, { timeout: 15000 });
+    if (i < 4) await expect(page.locator("#message .tactic")).toHaveCount(0);
+  }
+  await expect(page.locator("#message .tactic")).toHaveText("That's a fork: the knight attacks the king on e8 and the rook on a8 at the same time.");
+  const gap = await page.evaluate(() => document.querySelector("#controls").getBoundingClientRect().top - document.querySelector("#message").getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  // Game review uses the same word for a move like that.
+  await page.evaluate(() => localStorage.setItem("chessQuest_current", JSON.stringify({ level: "bramble", color: "w", coach: false, undo: false, hints: false, moves: ["b1c3", "e7e5", "c3d5", "d8g5", "d5c7"] })));
+  await page.reload();
+  await reviewIt(page);
+  await expect(page.locator("#message")).toContainText("That's a fork", { timeout: 15000 });
+});

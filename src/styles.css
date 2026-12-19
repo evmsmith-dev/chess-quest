@@ -337,6 +337,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .coach p { margin: 0 0 8px; line-height: 1.4; }
 .coach .coached { margin-bottom: 8px; }
 .clue-count { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-size: 0.88rem; font-weight: 600; color: var(--primary-dark); }
+.tactic { font-weight: 600; color: var(--primary-dark); }
 .clue-dots { display: inline-flex; gap: 4px; }
 .clue-dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--muted) 35%, transparent); }
 .clue-dots i.is-on { background: var(--primary); }
