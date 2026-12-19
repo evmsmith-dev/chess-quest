@@ -297,6 +297,22 @@ export function pickMoments(moments, max = MAX_MOMENTS) {
   return moments.filter(Boolean).sort((a, b) => b.severity - a.severity).slice(0, max).sort((a, b) => a.ply - b.ply);
 }
 
+const CLEAR = 100; // in Second chances, a "wrong" move must be at least this much worse than the best
+const MAX_ANSWERS = 3;
+
+/**
+ * A mistake as a Second chances position, or null if it wouldn't make a fair puzzle: the deeper
+ * `scores` must agree it was a mistake, few moves may count as right, and the rest must be clearly
+ * worse. The text says "your opponent", so no names are saved.
+ */
+export function practiceMoment(position, scores) {
+  const m = classify(position, scores);
+  if (!m || m.good.length > MAX_ANSWERS) return null;
+  const rest = scores.filter((s) => !m.good.includes(s.uci));
+  if (!rest.length || scores[0].score - rest[0].score < CLEAR) return null;
+  return m;
+}
+
 /** Feedback on a move tried at a review moment: "best", "good" or "worse" (with points lost). */
 export function judgeTry(moment, uci) {
   const score = moment.scores[uci] ?? moment.scores[Object.keys(moment.scores).find((u) => u.startsWith(uci))];

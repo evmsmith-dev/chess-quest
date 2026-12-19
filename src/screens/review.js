@@ -5,8 +5,9 @@
 // shown it. It opens on top of the finished game; Back returns to it.
 import { bump } from "../lib/achievements.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
+import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
-import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
+import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { openScreen } from "../ui/overlays.js";
 import { play } from "../ui/audio.js";
@@ -30,11 +31,12 @@ let R = null;
  * Opens the review of a finished game.
  * moves: ["e2e4", …]; colors: whose moves to review; nameOf(color) → "You" / "Ana";
  * opponentOf(color) → "the bot" / "Ben"; finalFen and orientation for the starting view;
- * onExit runs when the player leaves (to restore the game screen).
+ * practice: true saves the player's mistakes to Second chances (not for two players sharing a
+ * device, where a mistake could be either one's). onExit runs when the player leaves (to restore the game screen).
  */
-export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", onExit }) {
+export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", practice = false, onExit }) {
   bump("reviews");
-  R = { moves, colors, nameOf, opponentOf, moments: null, index: 0, trying: false, token: 0 };
+  R = { moves, colors, nameOf, opponentOf, practice, moments: null, index: 0, trying: false, token: 0 };
   const mine = R;
   openScreen("play", { onLeave: () => { if (R === mine) R = null; onExit?.(); } });
   useMode(mode);
@@ -62,16 +64,23 @@ async function analyse(mine) {
   const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (R === mine) progress(f * 0.85); });
   if (R !== mine) return;
   const names = (p) => ({ you: mine.nameOf(p.color), them: mine.opponentOf(p.color) });
-  const moments = positions.map((p, i) => classify(p, scores[i], names(p)));
+  const mistakes = pickMoments(positions.map((p, i) => classify(p, scores[i], names(p))));
   // The best move by each player being reviewed. The quick search can be fooled, so the likeliest
   // ones are checked again more deeply: praise for a move that wasn't good would teach the wrong thing.
   const likely = mine.colors.flatMap((color) => praiseCandidates(positions.map((p, i) => (p.color === color ? praise(p, scores[i], names(p)) : null))))
     .map((c) => positions.find((p) => p.ply === c.ply));
-  const deeper = likely.length ? await scorePositions(likely.map((p) => p.fen), PRAISE_SEARCH, (f) => { if (R === mine) progress(0.85 + f * 0.15); }) : [];
+  // Mistakes get the same deeper check before they're saved to practise.
+  const toSave = mine.practice ? mistakes.map((m) => positions.find((p) => p.ply === m.ply)) : [];
+  const recheck = [...likely, ...toSave];
+  const deeper = recheck.length ? await scorePositions(recheck.map((p) => p.fen), PRAISE_SEARCH, (f) => { if (R === mine) progress(0.85 + f * 0.15); }) : [];
   if (R !== mine) return;
   const checked = likely.map((p, i) => praise(p, deeper[i], names(p)));
   const best = mine.colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
-  show(mine, pickMoments(moments), best);
+  toSave.forEach((p, i) => {
+    const card = practiceMoment(p, deeper[likely.length + i]);
+    if (card && addCard(card)) mistakes[i].saved = true;
+  });
+  show(mine, mistakes, best);
 }
 
 function show(mine, mistakes, best = []) {
@@ -113,7 +122,7 @@ function select(index) {
   board.setMovable(null);
   renderChips();
   const who = R.nameOf(m.color);
-  setMessage(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${who === "You" ? "You" : who} played <strong>${m.playedSan}</strong>. ${m.text}</span>`, m.kind === "mistake" ? "info" : "bad");
+  setMessage(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${who === "You" ? "You" : who} played <strong>${m.playedSan}</strong>. ${m.text}${m.saved ? " <small class=\"review-saved\">🔁 Saved to Second chances: try it again in a day or so.</small>" : ""}</span>`, m.kind === "mistake" ? "info" : "bad");
   controls();
 }
 

@@ -460,6 +460,7 @@ function reviewGame() {
     opponentOf: () => (name === "Opponent" ? "your opponent" : name),
     sub: `Online · vs ${name}`,
     orientation: board.orientation,
+    practice: true,
     onExit: () => {
       if (O !== mine) return;
       mine.reviewing = false;
