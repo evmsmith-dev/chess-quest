@@ -1097,3 +1097,80 @@ test("guided game: the last clue names the tactic, as the lessons do, and not be
   await reviewIt(page);
   await expect(page.locator("#message")).toContainText("That's a fork", { timeout: 15000 });
 });
+
+const FORK_READY = { ...FREE_QUEEN, moves: ["b1c3", "e7e5", "c3d5", "d8g5"] };
+const seeFork = async (page) => {
+  await page.locator("#continue-btn").click();
+  for (let i = 1; i <= 4; i++) {
+    await page.locator("#ctl-help").click();
+    await expect(page.locator("#message")).toContainText(`Clue ${i} of 4`, { timeout: 15000 });
+  }
+};
+const resign = async (page) => {
+  await page.getByRole("button", { name: "Game menu" }).click();
+  await page.locator("#menu-resign").click();
+  await page.locator("#confirm-ok").click();
+  await page.clock.runFor(1500);
+};
+
+test("a tactic whose lesson isn't done: the result links to it, and Back returns to the finished game", async ({ page }) => {
+  await openApp(page, { storage: { current: FORK_READY } });
+  await seeFork(page);
+  await expect(page.locator("#message")).not.toContainText("Remember the lesson");
+  await resign(page);
+  await expect(page.locator("#result-lesson")).toHaveText("🎓 See the lesson: Forks");
+  await page.locator("#result-lesson").click();
+  await expect(page.locator("#tip-title")).toHaveText("Forks");
+  await page.locator("#tip-overlay .primary").click();
+  await expect(page.locator("#play-title")).toHaveText("Forks");
+  await page.goBack();
+  await expect(page.locator("#play-title")).toHaveText("Bramble");
+  await expect(page.locator("#ctl-review")).toBeVisible(); // the game can still be reviewed
+  expect(await pieceOn(page, "d5")).toBe("wn");
+  await page.goBack();
+  await expect(page.locator("#new-game-btn")).toBeVisible();
+});
+
+test("finishing a lesson opened from a game goes back to the game", async ({ page }) => {
+  await openApp(page, { storage: { current: FORK_READY } });
+  await seeFork(page);
+  await resign(page);
+  await page.locator("#result-lesson").click();
+  await page.locator("#tip-overlay .primary").click();
+  await tapMove(page, "e4", "f6");
+  await page.locator("#ctl-next").click();
+  await tapMove(page, "d4", "d5");
+  await page.locator("#ctl-next").click();
+  await expect(page.locator("#result-title")).toHaveText("Lesson complete!");
+  await page.getByRole("button", { name: "Back to your game" }).click();
+  await expect(page.locator("#play-title")).toHaveText("Bramble");
+  await expect(page.locator("#ctl-review")).toBeVisible();
+});
+
+test("a tactic whose lesson is done: a nudge to remember it, and no link", async ({ page }) => {
+  await openApp(page, { storage: { current: FORK_READY, lessons: { forks: { stars: 3 } } } });
+  await seeFork(page);
+  await expect(page.locator("#message")).toContainText("Remember the lesson “Forks”?");
+  const gap = await page.evaluate(() => document.querySelector("#controls").getBoundingClientRect().top - document.querySelector("#message").getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await resign(page);
+  await expect(page.locator("#result-overlay")).toBeVisible();
+  await expect(page.locator("#result-lesson")).toBeHidden();
+});
+
+test("an opening from Learn is named when it's played, but not with help off", async ({ page }) => {
+  const start = { ...FREE_QUEEN, moves: ["d2d4", "d7d5"] };
+  await openApp(page, { storage: { current: start } });
+  await page.locator("#continue-btn").click();
+  await tapMove(page, "c2", "c4");
+  await page.clock.runFor(3000);
+  await expect(page.locator("#message")).toContainText("You played the Queen's Gambit!", { timeout: 15000 });
+  await page.goBack();
+  await page.evaluate((c) => localStorage.setItem("chessQuest_current", JSON.stringify(c)), { ...start, coach: false, hints: false });
+  await page.reload();
+  await page.locator("#continue-btn").click();
+  await tapMove(page, "c2", "c4");
+  await page.clock.runFor(3000);
+  await expect(page.locator("#message")).toContainText("Your move", { timeout: 15000 });
+  await expect(page.locator("#message")).not.toContainText("Gambit");
+});

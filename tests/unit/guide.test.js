@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
 import { clues, danger, foundIt, reallyLoses, CLUE_COUNT } from "../../src/lib/guide.js";
+import { openingAt } from "../../src/lib/openings.js";
 import { passTurn } from "../../src/lib/tactics.js";
 
 const searcher = new Searcher();
@@ -102,7 +103,12 @@ function check(fen, c) {
   const mover = g.get(c.uci.slice(0, 2));
   const says = c.steps.map((s) => s.say);
   assert.ok(c.steps.slice(0, 3).every((s) => !s.note), "the name waits for the last clue");
-  if (c.steps[3].note) checkTactic(fen, c.uci, c.steps[3].note);
+  if (c.steps[3].note.startsWith("That's the ")) {
+    const h = new Chess(fen);
+    h.move(spec(c.uci));
+    const o = openingAt(h.fen());
+    assert.ok(o && c.steps[3].note.startsWith(`That's ${o.name}:`) && c.lesson === o.lesson);
+  } else if (c.steps[3].note) checkTactic(fen, c.uci, c.steps[3].note);
   const all = says.join(" ");
   assert.equal(mover.color, g.turn());
   assert.ok(says.every((t) => t && !/undefined|null|NaN/.test(t)), all);
