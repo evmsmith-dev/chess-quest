@@ -38,7 +38,7 @@ function open() {
   position();
   const side = card.color === "w" ? "White" : "Black";
   const goal = card.mateIn ? `You had checkmate${card.mateIn > 1 ? ` in ${card.mateIn}` : " in one move"}. Can you find it?` : "There was something better. Can you find it?";
-  setMessage(`<strong>${side} to move.</strong> In your game you played ${card.playedSan}. ${goal}`);
+  setMessage(`<strong>${side} to move.</strong> In your game you played ${card.playedSan}. ${goal}`, "task");
   controls();
 }
 
@@ -212,7 +212,7 @@ const mode = {
         S.step = 2;
         S.locked = false;
         board.setMovable(card.color);
-        setMessage(`${reply.san}. <strong>Now finish it: checkmate in one!</strong>`);
+        setMessage(`${reply.san}. <strong>Now finish it: checkmate in one!</strong>`, "task");
       });
       return;
     }

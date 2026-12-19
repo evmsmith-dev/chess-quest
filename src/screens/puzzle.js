@@ -181,7 +181,7 @@ function dateLabel(day) {
 
 function prompt(extra = "") {
   const side = P.color === "w" ? "White" : "Black";
-  setMessage(`${extra}<strong>${side} to move.</strong> ${P.set.goal}`);
+  setMessage(`${extra}<strong>${side} to move.</strong> ${P.set.goal}`, "task");
 }
 
 function controls(done = false) {

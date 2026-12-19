@@ -321,6 +321,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   background: var(--card); border-radius: 14px; padding: 10px 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
   line-height: 1.4; min-height: 48px; overflow-wrap: anywhere;
 }
+/* What to do now, in lessons, puzzles and reviews: yellow, like everything that's "next". */
+.message.is-task { box-shadow: inset 0 0 0 2px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.06); font-size: 1.1rem; font-weight: 600; }
 .message.is-good { background: var(--good-soft); color: var(--good); font-weight: 600; }
 .message.is-bad { background: var(--danger-soft); color: var(--danger); font-weight: 600; }
 .message.is-info { background: var(--info-soft); color: var(--info); }
@@ -388,7 +390,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .sq.is-bad::before { background: rgba(220, 40, 40, 0.5); }
 .sq.is-check::before { background: radial-gradient(circle, rgba(255, 0, 0, 0.85) 0%, rgba(230, 0, 0, 0.5) 40%, rgba(169, 0, 0, 0) 70%); }
 .sq.is-hover::before { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.75); }
-.sq.is-hint { outline: 4px solid var(--accent); outline-offset: -4px; animation: hint-pulse 1.1s ease-in-out infinite; z-index: 1; }
+.sq.is-hint { box-shadow: inset 0 0 0 100px rgba(255, 200, 61, 0.5); outline: 4px solid var(--accent); outline-offset: -4px; animation: hint-pulse 1.1s ease-in-out infinite; z-index: 1; }
 @keyframes hint-pulse { 50% { outline-color: transparent; } }
 /* Where the picked-up piece can go: a dot on an empty square, a ring around a piece. */
 .sq.is-target::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(20, 60, 30, 0.32); pointer-events: none; z-index: 3; }
@@ -676,6 +678,12 @@ html.no-coords .coord { display: none; }
   /* Taller bars and buttons on tablets: leave the panel a little more room. */
   .board-col { width: min(100%, calc(100dvh - 370px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 }
+/* Tall enough to have space left over: Home sits in the middle instead of at the top. */
+@media (min-width: 700px) and (min-height: 600px) {
+  #home { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
+  .message { font-size: 1.15rem; padding: 14px 18px; }
+  .message.is-task, .quiz-q { font-size: 1.3rem; }
+}
 
 /* Landscape (a phone on its side, an iPad, a computer): board on the left as tall as the screen. */
 @media (orientation: landscape) and (min-aspect-ratio: 5/4) {
@@ -702,13 +710,24 @@ html.no-coords .coord { display: none; }
 }
 /* A tall landscape screen (iPad, laptop) has room for bigger bars. */
 @media (orientation: landscape) and (min-aspect-ratio: 5/4) and (min-height: 600px) {
-  .board-screen { --bar-h: 40px; }
+  /* The panel is a block beside the middle of the board, not spread from the top of the screen to
+     the bottom. It keeps its height, so the buttons stay put, unless long answers need more. */
+  .board-screen {
+    --bar-h: 40px;
+    grid-template-areas: "board ." "board header" "board side" "board .";
+    grid-template-columns: auto minmax(240px, 480px);
+    grid-template-rows: minmax(0, 1fr) auto minmax(min(480px, 100dvh - 120px), auto) minmax(0, 1fr);
+  }
+  .board-screen.no-board { grid-template-areas: "." "header" "side" "."; }
+  .side-col { max-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .move-list { max-height: 240px; }
 }
 /* A phone on its side is short: tighten everything. */
 @media (orientation: landscape) and (max-height: 500px) {
   .play-header .icon-button { width: 40px; height: 40px; }
   .play-title h2 { font-size: 1.1rem; }
   .message { padding: 8px 12px; min-height: 0; font-size: 0.95rem; }
+  .message.is-task { font-size: 1rem; }
   .control { min-height: 44px; font-size: 0.95rem; }
   .bar-caps .cap { width: 18px; height: 18px; }
   .overlay-card { padding: 16px 16px 14px; }
