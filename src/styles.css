@@ -25,6 +25,8 @@
 }
 :root[data-board="blue"] { --sq-light: #dee3e6; --sq-dark: #8ca2ad; --coord-on-light: #6f8794; --coord-on-dark: #eef2f4; }
 :root[data-board="wood"] { --sq-light: #f0d9b5; --sq-dark: #b58863; --coord-on-light: #b58863; --coord-on-dark: #f0d9b5; }
+:root[data-board="slate"] { --sq-light: #e6e8eb; --sq-dark: #7b8592; --coord-on-light: #5f6975; --coord-on-dark: #f7f8f9; }
+:root[data-board="evening"] { --sq-light: #a3b3ab; --sq-dark: #4f6a5e; --coord-on-light: #33493f; --coord-on-dark: #dce6e0; }
 :root[data-theme="dark"] {
   --bg: #0f1f19;
   --card: #1a2f27;
@@ -88,6 +90,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   padding: 8px 4px; font-weight: 600; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
 }
+/* More choices than fit on one line: three to a row, and never narrower than their text. */
+.segmented.is-wrapping { flex-wrap: wrap; }
+.segmented.is-wrapping button { flex: 1 1 30%; min-width: max-content; }
 .segmented button small { font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
 .segmented button[aria-pressed="true"] { background: var(--card); color: var(--primary-dark); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
 
@@ -378,7 +383,7 @@ html.no-coords .coord { display: none; }
   position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%;
   transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%));
   transition: transform 0.18s ease, opacity 0.2s;
-  will-change: transform;
+  will-change: transform; z-index: var(--row);
 }
 .piece svg { width: 100%; height: 100%; display: block; }
 .pieces.no-anim .piece { transition: none; }
@@ -387,6 +392,28 @@ html.no-coords .coord { display: none; }
 .piece.appear { animation: pop 0.25s ease; }
 @keyframes pop { from { opacity: 0; } }
 .board.is-dragging { cursor: grabbing; }
+/* The tilted view: the squares lean back and the pieces stand on them. src/lib/tilt.js works out
+   the sizes (in board widths) and where each piece goes; board.js passes them in. */
+.board.is-tilted { aspect-ratio: auto; height: calc(var(--board-width) * var(--tilt-height)); overflow: visible; border-radius: 0; box-shadow: none; }
+.is-tilted .squares {
+  position: absolute; width: calc(var(--board-width) * var(--tilt-size)); height: calc(var(--board-width) * var(--tilt-size));
+  left: calc(var(--board-width) * (1 - var(--tilt-size)) / 2);
+  top: calc(var(--board-width) * (var(--tilt-middle) - var(--tilt-size) / 2));
+  transform: perspective(calc(var(--board-width) * var(--tilt-perspective))) rotateX(var(--tilt-angle));
+}
+.board.is-tilted::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--board-width) * var(--tilt-lip) + 1px);
+  background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)) var(--sq-dark);
+  border-radius: 0 0 4px 4px; box-shadow: var(--shadow); pointer-events: none;
+}
+.is-tilted .piece {
+  height: auto; aspect-ratio: 1; transform-origin: 0 0;
+  transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)) scale(var(--size));
+}
+.is-tilted .piece::before {
+  content: ""; position: absolute; z-index: -1; left: 22%; top: 76%; width: 66%; height: 22%;
+  border-radius: 50%; background: rgba(15, 30, 15, 0.28);
+}
 .board.shake { animation: shake 0.35s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
