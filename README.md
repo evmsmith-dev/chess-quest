@@ -40,6 +40,8 @@ Learn chess, solve puzzles and play the computer, in an app you install on a pho
 
 **Board looks (⚙️ Settings, saved on the device):** five board colors (Green, Blue, Wood, Slate, Evening), two piece styles (Classic, Soft 3D) and two views (Overhead, Tilted). Every choice works on every device and in games, lessons, puzzles and online play. In the tilted view the pieces stand on a board that leans back; `src/lib/tilt.js` holds its geometry, including which square a tap belongs to when one piece stands in front of another.
 
+**Big screens:** on a computer or an iPad, Home sits in the middle of the screen, and the panel (title, text and buttons) is a block beside the middle of the board. What to do now in a lesson or puzzle has a yellow outline (`setMessage(text, "task")`).
+
 **Any screen, any orientation:** in portrait the board sits above the controls. In landscape (a phone on its side, an iPad, a computer) the board takes the full height with the controls beside it. Tests run at Galaxy S26 size in portrait and landscape, at iPad landscape size and on desktop.
 
 **Every pop-up can be dismissed** with its ✕, a tap outside it, Escape, or the phone's Back gesture. This includes the promotion picker: dismissing it puts the pawn back. `tests/e2e/overlays.spec.js` checks all four ways for every pop-up.

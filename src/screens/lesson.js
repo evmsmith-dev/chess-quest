@@ -214,7 +214,7 @@ function starsTask(task) {
   };
   show(false);
   board.setMovable(color);
-  setMessage(status());
+  setMessage(status(), "task");
   const restart = () => startTask(L.task);
   taskControls([{ label: "↺ Restart", onClick: restart }]);
   return {
@@ -234,7 +234,7 @@ function starsTask(task) {
         const best = moves <= par;
         if (best) succeed(`All stars in ${moves} move${moves === 1 ? "" : "s"}: the fewest possible!`);
         else succeed(`All stars collected in ${moves} moves. It can be done in ${par}: try ↺ Restart if you like.`, [{ label: "↺ Restart", id: "ctl-restart", onClick: restart }]);
-      } else setMessage(status());
+      } else setMessage(status(), "task");
     },
     onIllegal(from, to) {
       play("illegal");
@@ -269,7 +269,7 @@ function moveTask(task) {
     board.setPieces(piecesFromFen(game.fen()), { animate: false });
     board.setHighlights({ check: checkSquare(game) });
     board.setMovable(color);
-    setMessage(task.text);
+    setMessage(task.text, "task");
   };
   if (task.pre) {
     // Show the other side's move first.
@@ -284,7 +284,7 @@ function moveTask(task) {
       board.setHighlights({ lastMove: [m.from, m.to] });
       play("move");
       board.setMovable(color);
-      setMessage(task.text);
+      setMessage(task.text, "task");
     }, 700);
   } else ready();
   const showHint = () => {
@@ -351,7 +351,7 @@ function quizTask(task) {
     board.setHighlights({ hint: task.highlight || [] });
     board.setMovable(null);
   } else hideBoard(true);
-  setMessage(`<strong class="quiz-q">${task.text}</strong>`);
+  setMessage(`<strong class="quiz-q">${task.text}</strong>`, "task");
   const wrongTried = new Set();
   const render = () => setControls([
     { label: "💡 Tip card", onClick: () => showTip() },
@@ -392,7 +392,7 @@ function playTask(task) {
   };
   show();
   board.setMovable(color);
-  setMessage(status());
+  setMessage(status(), "task");
   const restart = () => startTask(L.task);
   const fail = (text) => {
     board.setMovable(null);
@@ -438,7 +438,7 @@ function playTask(task) {
       }
       thinking = true;
       board.setMovable(null);
-      setMessage(status());
+      setMessage(status(), "task");
       const uci = await botMove(game.fen(), [], task.goal === "opening" ? "beginner" : "intermediate");
       await new Promise((r) => setTimeout(r, 350));
       if (!L || L.token !== token) return;
@@ -458,7 +458,7 @@ function playTask(task) {
         return;
       }
       board.setMovable(color);
-      setMessage(status());
+      setMessage(status(), "task");
     },
     onIllegal(from, to) {
       const reason = explainIllegal(game.fen(), from, to);

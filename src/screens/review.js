@@ -207,7 +207,7 @@ function tryIt() {
   board.setMovable(m.color);
   const side = m.color === "w" ? "White" : "Black";
   const goal = m.mateIn ? `Find the checkmate${m.mateIn > 1 ? ` in ${m.mateIn}` : ""}! (${m.playedSan} missed it.)` : `Find a better move than ${m.playedSan}.`;
-  say(`🎯 <strong>Your turn as ${side}.</strong> ${goal}`);
+  say(`🎯 <strong>Your turn as ${side}.</strong> ${goal}`, "task");
   controls();
 }
 
@@ -318,7 +318,7 @@ const mode = {
         feelMove(answer, R.game.inCheck());
         R.step = 2;
         board.setMovable(m.color);
-        say(`🎯 ${other} played <strong>${answer.san}</strong>${onlyReply(m) ? ", the only move" : ""}. <strong>Now finish it: checkmate in one!</strong>`);
+        say(`🎯 ${other} played <strong>${answer.san}</strong>${onlyReply(m) ? ", the only move" : ""}. <strong>Now finish it: checkmate in one!</strong>`, "task");
       }, 800);
       return;
     }
