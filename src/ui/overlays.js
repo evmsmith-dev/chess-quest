@@ -55,6 +55,23 @@ export function openOverlay(id, { onClose, focus } = {}) {
   target?.focus({ preventScroll: true });
 }
 
+/**
+ * Opening a fold-out ("More options") in a pop-up brings what it holds into view, above the pinned
+ * action buttons: as far as it needs to, and never past the fold-out's own button.
+ */
+function revealFoldout(details) {
+  const card = details.closest(".overlay-card");
+  if (!details.open || !card) return;
+  const actions = card.querySelector(".result-actions");
+  const cardBox = card.getBoundingClientRect();
+  const box = details.getBoundingClientRect();
+  const hiddenBelow = box.bottom + 8 - (actions ? actions.getBoundingClientRect().top : cardBox.bottom);
+  const by = Math.min(hiddenBelow, box.top - cardBox.top - 8);
+  if (by > 0) card.scrollBy({ top: by, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+// "toggle" doesn't bubble, so listen on the way down.
+document.addEventListener("toggle", (e) => { if (e.target.matches?.("details")) revealFoldout(e.target); }, true);
+
 /** Closes the top pop-up. */
 export function closeTop() {
   if (overlays.length) history.back();

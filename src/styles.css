@@ -575,6 +575,9 @@ html.no-coords .coord { display: none; }
 .newgame-more { margin-top: 8px; }
 .newgame-more summary { display: flex; align-items: center; justify-content: center; min-height: 44px; font-weight: 600; color: var(--primary-dark); text-decoration: underline; cursor: pointer; list-style: none; }
 .newgame-more summary::-webkit-details-marker { display: none; }
+.newgame-more[open] .when-closed, .newgame-more:not([open]) .when-open { display: none; }
+.newgame-more summary::after { content: ""; width: 8px; height: 8px; margin: -4px 0 0 10px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.newgame-more[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
 .bot-plays { margin: 2px 0 10px; line-height: 1.35; }
 .estimate-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px; background: var(--primary-soft); vertical-align: middle; }
 .rating-big { font-size: 2rem; margin: 2px 0 6px; }

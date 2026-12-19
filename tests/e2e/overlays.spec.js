@@ -131,3 +131,31 @@ for (const [id, open] of Object.entries(OPENERS)) {
     expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   });
 }
+
+test("opening More options brings the options into view, above the Play button", async ({ page }) => {
+  await openApp(page);
+  // A Galaxy S26 with the browser's bars showing, as reported (phones on their side stay as they are).
+  const size = page.viewportSize();
+  if (size.height > 740 && size.width < 500) await page.setViewportSize({ width: size.width, height: 740 });
+  await page.locator("#new-game-btn").click();
+  await page.locator("#newgame-more summary").click();
+  await expect(page.locator("#newgame-more summary")).toHaveText(/Fewer options/);
+  // The whole first option is clear of the Play button, and the button that opened it still shows.
+  await expect.poll(() => page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    const card = box("#newgame-overlay .overlay-card");
+    return box("#newgame-more .toggle").bottom <= box("#newgame-overlay .result-actions").top && box("#newgame-more summary").top >= card.top;
+  })).toBe(true);
+  await page.locator("#newgame-more summary").click();
+  await expect(page.locator("#opt-coach")).toBeHidden();
+});
+
+test("What's stored? in Play online scrolls into view when opened", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#online-btn").click();
+  await page.locator(".privacy-details summary").click();
+  await expect.poll(() => page.locator(".privacy-details p").evaluate((p) => {
+    const card = p.closest(".overlay-card").getBoundingClientRect();
+    return Math.min(p.getBoundingClientRect().bottom, card.bottom) - p.getBoundingClientRect().top;
+  })).toBeGreaterThan(100);
+});
