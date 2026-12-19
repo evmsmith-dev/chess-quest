@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Searcher } from "../../src/chess/engine.js";
-import { scorePosition, reviewPositions, classify, pickMoments, judgeTry, mateLine, mateMoves } from "../../src/lib/review.js";
+import { scorePosition, reviewPositions, classify, pickMoments, judgeTry, mateLine, mateMoves, praise, bestPraise, PRAISE_SEARCH } from "../../src/lib/review.js";
 
 const searcher = new Searcher();
 const names = { you: "You", them: "the bot" };
@@ -61,4 +61,37 @@ test("positions, picking the biggest moments, and trying moves", () => {
   const worse = judgeTry(m, "a1b1");
   assert.equal(worse.verdict, "worse");
   assert.ok(worse.mateMissed);
+});
+
+const celebrate = (fen, uci, color = "w", extra = {}) => praise({ ply: 0, fen, uci, color, ...extra }, scorePosition(fen, searcher, PRAISE_SEARCH), names);
+
+test("a great move says what it did: mate, a forced mate, a free piece", () => {
+  assert.match(celebrate("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8").text, /That's checkmate/);
+  const mate = celebrate("r1b2b1r/2qpk3/3N3p/pPp1pP2/P1Q1NnP1/1P1P1P2/8/R1K2B1R w - - 0 30", "c4f7");
+  assert.equal(mate.kind, "great");
+  assert.match(mate.text, /forced checkmate in 2 moves/);
+  const free = celebrate("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1", "d2d5");
+  assert.equal(free.kind, "great");
+  assert.match(free.text, /won the bot's queen on d5 for free/);
+});
+
+test("the bad move, the routine move and the take-back get no praise", () => {
+  assert.equal(celebrate("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a7"), null);
+  assert.equal(celebrate("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4"), null);
+  assert.equal(celebrate("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1", "d2d5", "w", { recapture: true }), null);
+  const positions = reviewPositions(["e2e4", "d7d5", "e4d5", "d8d5"], ["w", "b"]);
+  assert.deepEqual(positions.map((p) => p.recapture), [false, false, false, true]);
+});
+
+test("one move is celebrated: the greatest, and a great one before a good one", () => {
+  const a = { kind: "good", worth: 110 }, b = { kind: "great", worth: 400 }, c = { kind: "great", worth: 900 };
+  assert.equal(bestPraise([a, null, b, c]), c);
+  assert.equal(bestPraise([a, null]), a);
+  assert.equal(bestPraise([null]), null);
+});
+
+test("a great move that saves a piece, or stops a checkmate, says so (from practice games)", () => {
+  const saved = celebrate("1k3br1/4p3/4r3/p1Pp1pPp/P7/R1P3P1/2n2K2/1N4R1 w - - 1 45", "a3b3");
+  assert.match(saved.text, /Your rook on a3 was in danger, and this kept it safe/);
+  assert.match(celebrate("rn3krb/2N4p/4Q3/ppq2ppn/P4p2/8/2P1PKPP/2R2BNR w - - 4 24", "e2e3").text, /The bot was threatening checkmate, and this stopped it/);
 });

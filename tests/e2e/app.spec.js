@@ -454,7 +454,7 @@ test("game review finds a hung queen and lets you try a better move", async ({ p
   await expect(page.locator("#ctl-review")).toBeVisible();
 });
 
-test("two-player review covers both sides and finds the allowed mate", async ({ page }) => {
+test("two-player review covers both sides: the great move first, then the allowed mate", async ({ page }) => {
   await openApp(page);
   await page.locator("#friend-btn").click();
   await page.locator("#name-w").fill("Ana");
@@ -465,12 +465,43 @@ test("two-player review covers both sides and finds the allowed mate", async ({ 
   await page.clock.runFor(1500);
   await page.locator("#result-secondary").click();
   await page.clock.runFor(20000);
-  await expect(page.locator("#message")).toContainText("Allowed checkmate", { timeout: 20000 });
+  await expect(page.locator("#message")).toContainText("Great move", { timeout: 20000 });
+  await expect(page.locator("#message")).toContainText("Ben played Qh4#. That's checkmate!");
+  await expect(page.locator(".moment-chip").first()).toHaveText("⭐ Move 2…");
+  await expect(page.locator("#ctl-try")).toHaveCount(0); // nothing to fix here
+  await page.clock.runFor(1500);
+  await expect.poll(() => pieceOn(page, "h4")).toBe("bq"); // the move is played on the board
+  await page.locator("#ctl-watch").click();
+  await expect.poll(() => pieceOn(page, "d8")).toBe("bq");
+  await page.clock.runFor(1500);
+  await page.getByRole("button", { name: "Next moment" }).click();
+  await expect(page.locator("#message")).toContainText("Allowed checkmate");
   await expect(page.locator("#message")).toContainText("Ana played g4");
   await expect(page.locator("#message")).toContainText("This let Ben force checkmate");
   await page.locator("#ctl-try").click();
   await tapMove(page, "e2", "e4");
   await expect(page.locator("#message")).toContainText(/That's it|works too/);
+});
+
+test("a game with a great move and no mistakes says both", async ({ page }) => {
+  // White takes a free queen. Black's earlier slip isn't White's to review.
+  await openApp(page, { storage: { current: { level: "beginner", color: "w", coach: false, undo: false, hints: false, moves: ["e2e4", "e7e5", "g1f3", "d8g5", "f3g5"] } } });
+  await page.locator("#continue-btn").click();
+  await page.clock.runFor(3000);
+  await page.getByRole("button", { name: "Game menu" }).click();
+  await page.locator("#menu-resign").click();
+  await page.locator("#confirm-ok").click();
+  await page.clock.runFor(1500);
+  await page.locator("#result-secondary").click();
+  await page.clock.runFor(20000);
+  await expect(page.locator("#message")).toContainText("Great move · move 3", { timeout: 20000 });
+  await expect(page.locator("#message")).toContainText("You played Nxg5. This won the bot's queen on g5 for free.");
+  await expect(page.locator("#message")).toContainText("no big mistakes");
+  await expect(page.locator(".moment-chip")).toHaveCount(1);
+  const fits = await page.locator("#controls button").evaluateAll((all) => all.every((b) => b.scrollWidth <= b.clientWidth));
+  expect(fits).toBe(true);
+  await page.getByRole("button", { name: "Back to the game" }).click();
+  await expect(page.locator("#ctl-review")).toBeVisible();
 });
 
 test("a missed mate in two is explained, shown in full, and can be finished in Try it", async ({ page }) => {

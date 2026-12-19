@@ -288,7 +288,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .review-text { display: block; margin-top: 4px; font-weight: 500; }
 .message.is-bad .review-text, .message.is-good .review-text { color: var(--text); }
 .move-list.review-moments { gap: 6px; padding: 6px; }
-.moment-chip { border: 2px solid var(--border); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-weight: 600; min-height: 40px; white-space: nowrap; }
+.moment-chip { border: 2px solid var(--border); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-weight: 600; min-height: 44px; white-space: nowrap; }
 .moment-chip.is-current { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
 .game-controls { margin-top: 4px; }
 
