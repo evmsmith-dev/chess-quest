@@ -43,6 +43,17 @@ test("the warning: names the piece that can take, spots checkmate, and leaves fa
   assert.equal(danger(after("e4", "e5"), "g1f3"), null);
 });
 
+test("a check that only buys time says so, and says to save the piece next", () => {
+  // Reported from a real game: "Bxf3+ keeps your queen safe" made it sound as if the pawn on h4
+  // could still take the queen. The check has to be answered first.
+  const fen = "r3k1nr/ppp2ppp/8/4P1q1/1b1p1pbP/N2P1N2/2P1K1P1/R1B2B1R b kq - 0 14";
+  const c = clues(fen, score(fen, 5), { name: "Pip", last: { uci: "h2h4" } });
+  assert.equal(c.uci, "g4f3");
+  assert.equal(c.kind, "check-first");
+  assert.equal(c.steps[1].say, "The pawn on h4 can take your queen on g5. But is there something you can do first?");
+  assert.equal(c.steps[3].say, "Bxf3+ takes the knight and gives check. White has to stop the check, so your queen can't be taken yet. Be ready to save it next move!");
+});
+
 test("a warning needs the engine to agree that the move loses something", () => {
   assert.equal(reallyLoses([{ uci: "a", score: 50 }, { uci: "b", score: 0 }], "b"), false);
   assert.equal(reallyLoses([{ uci: "a", score: 200 }, { uci: "b", score: 0 }], "b"), true);
@@ -91,7 +102,16 @@ function check(fen, c) {
       assert.ok(theirs.moves().some((m) => m.endsWith("#")), "the threat is real");
       assert.ok(!g.moves().some((m) => m.endsWith("#")), "and it's stopped");
     }
+    if (c.kind === "check-first") {
+      const [, by, to] = says[1].match(/on (..) can take your \w+ on (..)/);
+      assert.ok(g.inCheck() && captures.some((m) => m.from === by && m.to === to));
+      for (const m of g.moves({ verbose: true })) assert.notEqual(m.to, to, "it can't be taken yet");
+    }
     if (c.kind === "save") {
+      // Safe for longer than one check: what was attacking it no longer does.
+      const [, by, on] = says[1].match(/on (..) can take your \w+ on (..)/);
+      const now = on === move.from ? move.to : on;
+      if (g.inCheck() && g.get(by)?.color === them) assert.ok(!g.attackers(now, them).includes(by), "only safe while in check");
       const [, , from, , to] = says[1].match(/The (\w+) on (..) can take your (\w+) on (..)/);
       assert.ok(captures.some((m) => m.from === from && m.to === to), `${from} can take on ${to}`);
     }
