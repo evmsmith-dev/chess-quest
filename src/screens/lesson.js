@@ -8,7 +8,7 @@ import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
-import { openOverlay, openScreen, currentScreen, backTo } from "../ui/overlays.js";
+import { openOverlay, openScreen, currentScreen, backTo, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
@@ -28,12 +28,16 @@ export function nextLesson() {
   return ALL_LESSONS.find((l) => !done[l.id]) || null;
 }
 
-export function startLesson(id) {
+/**
+ * Opens a lesson. From a finished game, `onExit` puts the game back: the lesson opens on top of it,
+ * and Back or finishing the lesson returns there instead of to Learn.
+ */
+export function startLesson(id, { onExit } = {}) {
   const index = ALL_LESSONS.findIndex((l) => l.id === id);
   if (index < 0) return;
   const lesson = ALL_LESSONS[index];
-  L = { lesson, index, task: 0, mistakes: 0, done: [], token: 0 };
-  if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
+  L = { lesson, index, task: 0, mistakes: 0, done: [], token: 0, visiting: Boolean(onExit) };
+  if (onExit || currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; onExit?.(); } });
   useMode(mode);
   setTitle(lesson.title, `${lesson.unit.title} · Lesson ${index + 1} of ${ALL_LESSONS.length}`);
   showTip(() => startTask(0));
@@ -192,9 +196,11 @@ function finishLesson() {
     emoji: "🎓",
     title: "Lesson complete!",
     text: `${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}  ${L.mistakes === 0 ? "Perfect, no mistakes!" : `${L.mistakes} mistake${L.mistakes === 1 ? "" : "s"}. Try again any time for 3 stars.`}`,
-    secondary: ["All lessons", () => backTo("learn")],
-    primary: next ? [`Next: ${next.title}`, () => startLesson(next.id)] : ["Done", () => backTo("learn")],
-    onClose: () => backTo("learn"),
+    ...(L.visiting ? { primary: ["Back to your game", goBack], onClose: goBack } : {
+      secondary: ["All lessons", () => backTo("learn")],
+      primary: next ? [`Next: ${next.title}`, () => startLesson(next.id)] : ["Done", () => backTo("learn")],
+      onClose: () => backTo("learn"),
+    }),
   });
 }
 

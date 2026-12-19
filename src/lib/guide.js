@@ -8,12 +8,14 @@
 import { Position, matingMoves, sq, uciString, MATE, EMPTY, BLACK } from "../chess/engine.js";
 import { Chess } from "chess.js";
 import { mateLine } from "./review.js";
-import { VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
+import { TACTIC_LESSON, VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
+import { OPENINGS, openingAt } from "./openings.js";
 
 export const CLUE_COUNT = 4;
 export const GUIDE_SEARCH = { depth: 6, timeMs: 1200, near: 60 };
 const ALMOST_BEST = 25; // among moves this close to the best, the coach picks the one easiest to explain
 const FOUND = 40; // a move this close to the best counts as finding a good one
+const OPENING_ROOM = 60; // no more than GUIDE_SEARCH.near, so the score is exact
 const MATE_ZONE = MATE - 1000;
 const BIG = 3; // a knight or more
 
@@ -54,10 +56,13 @@ function study(fen, uci, context) {
   const game = new Chess(fen);
   const move = game.move({ from, to, promotion: uci[4] });
   const after = game.fen();
-  return { fen, uci, from, to, san: move.san, type: typeAt(before, from), move, after, mates: game.isCheckmate(), checks: game.inCheck(), ...context };
+  return { fen, uci, from, to, san: move.san, type: typeAt(before, from), move, after, opening: openingAt(after), mates: game.isCheckmate(), checks: game.inCheck(), ...context };
 }
 
 const piece = (type, square) => `${WORD[type]} on ${square}`;
+
+/** A position the coach would steer a learner to: an opening from Learn. */
+const isLessonOpening = (fen) => { const o = openingAt(fen); return Boolean(o) && o.suggest !== false; };
 
 // Each idea looks at one move and returns { kind, rank, steps } or null. Lower rank = clearer to
 // teach. steps: [question, fact, where to look (optional), the move and why].
@@ -219,6 +224,17 @@ const IDEAS = [
     ] };
   },
 
+  // A well-known opening from Learn. Its name waits for the last clue.
+  function opening(s) {
+    if (!s.opening || s.opening.suggest === false) return null;
+    return { kind: "opening", rank: 13.5 + OPENINGS.indexOf(s.opening) / 100, steps: [
+      `${s.calm}The game has just started. Which move helps you in the middle?`,
+      "There's a well-known opening move here.",
+      null,
+      `${s.san} is a good way to start.`,
+    ] };
+  },
+
   function develop(s) {
     const home = { 2: ["b", "g"], 3: ["c", "f"] };
     const row = s.side ? "8" : "1";
@@ -291,8 +307,9 @@ const IDEAS = [
  * The coach's four clues for the side to move, or null if there's no move to suggest.
  * `scores` is [{ uci, score }], best first (the engine's view). `last` is the opponent's last move
  * as { uci, captured } ("p", "n", …), and `name` what to call them.
- * Returns { uci, kind, tactic, steps: [{ say, bad, hint }] }: `bad` squares are marked red, `hint`
- * yellow. The last step has a `note` naming the tactic ("That's a fork!"), or "".
+ * Returns { uci, kind, tactic, lesson, steps: [{ say, bad, hint }] }: `bad` squares are marked red, `hint`
+ * yellow. The last step has a `note` naming the tactic or opening ("That's a fork!"), or "";
+ * `lesson` is the id of the lesson that teaches it.
  */
 export function clues(fen, scores, { last = null, name = "your opponent" } = {}) {
   if (!scores?.length) return null;
@@ -313,9 +330,14 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
   };
   context.calm = !inCheck && !Object.keys(threats).length && !context.mateThreats.length ? "Nothing of yours is in danger right now. " : "";
   const top = scores[0].score;
-  const near = Math.abs(top) > MATE_ZONE ? scores.filter((s) => s.score === top) : scores.filter((s) => s.score >= top - ALMOST_BEST);
+  const near = Math.abs(top) > MATE_ZONE ? scores.filter((s) => s.score === top).slice(0, 5) : scores.filter((s) => s.score >= top - ALMOST_BEST).slice(0, 5);
+  // The lessons' openings are long proven, but the engine, looking a few moves ahead, scores the
+  // Queen's Gambit and the Sicilian about half a pawn low. So they get a little more room.
+  if (Number(number) <= 5 && Math.abs(top) <= MATE_ZONE) {
+    near.push(...scores.filter((s) => !near.includes(s) && s.score >= top - OPENING_ROOM && isLessonOpening(study(fen, s.uci, context).after)));
+  }
   let pick = null;
-  for (const { uci, score } of near.slice(0, 5)) {
+  for (const { uci, score } of near) {
     const s = { ...study(fen, uci, context), score };
     for (const idea of IDEAS) {
       const found = idea(s);
@@ -331,12 +353,12 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
   const marks = (found.marks || []).filter((q) => q !== s.from);
   const [ask, fact, where, why] = found.steps;
   return {
-    uci: s.uci, kind: found.kind, tactic: tactic?.id || null,
+    uci: s.uci, kind: found.kind, tactic: tactic?.id || null, lesson: tactic ? TACTIC_LESSON[tactic.id] : s.opening?.lesson || null,
     steps: [
       { say: ask, bad: [], hint: [] },
       { say: fact, bad: found.marks || [], hint: [] },
       { say: where || `Look at your ${piece(s.type, s.from)}.`, bad: marks, hint: [s.from] },
-      { say: why, note: tactic ? (told ? `That's ${tactic.name}!` : `That's ${tactic.name}: ${tactic.why}.`) : "", bad: [], hint: [s.from, s.to] },
+      { say: why, note: tactic ? (told ? `That's ${tactic.name}!` : `That's ${tactic.name}: ${tactic.why}.`) : s.opening ? `That's ${s.opening.name}: ${s.opening.why}.` : "", bad: [], hint: [s.from, s.to] },
     ],
   };
 }

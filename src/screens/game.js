@@ -10,6 +10,10 @@ import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { startReview } from "./review.js";
+import { startLesson, lessonProgress } from "./lesson.js";
+import { lessonById } from "../content/lessons.js";
+import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
+import { openingAt } from "../lib/openings.js";
 import { setting } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
@@ -39,7 +43,7 @@ export function newGame(options) {
   // The picker opens on the bot played last (a "Play … next" from the result counts too).
   writeJson("gamePrefs", { ...readJson("gamePrefs", {}), level: options.level });
   const color = options.color === "random" ? (Math.random() < 0.5 ? "w" : "b") : options.color;
-  begin({ ...options, color, moves: [] });
+  begin({ ...options, color, moves: [], topics: [] });
 }
 
 /** Starts a two-player game: { names: { w, b }, autoFlip, undo }. */
@@ -70,7 +74,7 @@ function turnMessage(lastMove) {
 function begin(saved) {
   const game = new Chess();
   for (const uci of saved.moves) game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "" };
+  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [] };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   if (isFriend()) {
@@ -100,8 +104,8 @@ function leave() {
 function save() {
   if (!g) return;
   if (g.over) { writeJson(slot(), null); hooks.onChange(); return; }
-  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip } = g;
-  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
+  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics } = g;
+  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
   hooks.onChange();
 }
 
@@ -204,6 +208,16 @@ function applyMove(moveSpec) {
   return move;
 }
 
+/** Puts a finished game back on the screen after its review, or a lesson opened from it. */
+function showFinished(game) {
+  if (g !== game) return;
+  useMode(mode);
+  if (!isFriend()) board.setOrientation(game.color);
+  setTitle(isFriend() ? "Two players" : BOT[game.level].name, isFriend() ? `${nameOf("w")} vs ${nameOf("b")}` : game.color === "w" ? "You play White" : "You play Black", isFriend() ? "" : botFace(BOT[game.level].id));
+  render(false);
+  setMessage(game.over.result === "draw" ? drawMessage(game.over.reason) : isFriend() ? `${label(game.over.result)} won.` : game.over.result === game.color ? "You won! 🎉" : "The bot won this time.");
+}
+
 /** Opens the review of the finished game; Back comes back to it. */
 function review() {
   if (!g?.over) return;
@@ -218,13 +232,7 @@ function review() {
     sub: friend ? `${nameOf("w")} vs ${nameOf("b")}` : `vs ${BOT[game.level].name}`,
     orientation: board.orientation,
     practice: !friend,
-    onExit: () => {
-      if (g !== game) return;
-      useMode(mode);
-      setTitle(friend ? "Two players" : BOT[game.level].name, friend ? `${nameOf("w")} vs ${nameOf("b")}` : game.color === "w" ? "You play White" : "You play Black", friend ? "" : botFace(BOT[game.level].id));
-      render(false);
-      setMessage(game.over.result === "draw" ? drawMessage(game.over.reason) : friend ? `${label(game.over.result)} won.` : game.over.result === game.color ? "You won! 🎉" : "The bot won this time.");
-    },
+    onExit: () => showFinished(game),
   });
 }
 
@@ -260,7 +268,10 @@ function playerMove(spec) {
   const move = applyMove(spec);
   const uci = move.from + move.to + (move.promotion || "");
   // Found with the coach's clues (not when he had to show the move).
-  g.praise = clue?.step && clue.step < CLUE_COUNT && foundIt(clue.scores, uci) ? `You found it with ${clue.step} ${clue.step === 1 ? "clue" : "clues"}!` : "";
+  g.praise = clue?.step && clue.step < CLUE_COUNT && (uci === clue.uci || foundIt(clue.scores, uci)) ? `You found it with ${clue.step} ${clue.step === 1 ? "clue" : "clues"}!` : "";
+  const tactic = g.praise ? nameTactic(fen, uci) : null;
+  if (tactic) g.praise += ` That's ${tactic.name}!${remember(TACTIC_LESSON[tactic.id])}`;
+  spotOpening("You");
   if (finishIfOver()) return;
   // In a guided game, the coach speaks up before a big mistake.
   const worry = g.coach ? danger(fen, uci, { name: BOT[g.level].name }) : null;
@@ -292,6 +303,7 @@ function coachDone(takeBack) {
   byId("coach").hidden = true;
   if (takeBack) {
     g.clue = null;
+    g.remark = "";
     const move = g.game.undo();
     board.setPieces(piecesFromFen(g.game.fen()), { moves: [[move.to, move.from]] });
     render(false);
@@ -323,8 +335,12 @@ async function botTurn() {
   if (!uci) { render(false); return; }
   const move = applyMove({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   if (finishIfOver()) return;
+  spotOpening(BOT[g.level].name);
+  const remark = g.remark;
+  g.remark = "";
   const now = g.game.inCheck() ? "You're in check! Protect your king." : `${move.san}. Your move.`;
-  setMessage(praise ? coached(`<strong>${praise}</strong> ${now}`, "cheer") : now);
+  const told = [praise && `<strong>${praise}</strong>`, now, remark && `<strong class="tactic">${remark}</strong>`].filter(Boolean).join(" ");
+  setMessage(praise || remark ? coached(told, praise ? "cheer" : "happy") : now);
 }
 
 /** FENs of earlier positions since the last capture or pawn move, for the bot's repetition check. */
@@ -374,6 +390,7 @@ function finishIfOver(forced) {
       // buttons under the board).
       secondary: next ? ["🔁 Rematch", rematchNow] : ["🔍 Review game", review],
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
+      lesson: lessonLink(),
       primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
     });
     setMessage(won ? "You won! 🎉" : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
@@ -437,10 +454,41 @@ function undo() {
   g.coachPending = null;
   g.clue = null;
   g.praise = "";
+  g.remark = "";
   board.setPieces(piecesFromFen(g.game.fen()), { moves: undone.map((m) => [m.to, m.from]) });
   render(false);
   save();
   setMessage("Moves taken back. Your move.");
+}
+
+// ---------- Lessons in the game ----------
+
+/**
+ * A tactic or an opening from a lesson came up. The first time in a game, and only if the lesson is
+ * done, this returns a nudge to remember it. Otherwise the lesson is offered after the game.
+ */
+function remember(lessonId) {
+  if (g.topics.includes(lessonId)) return "";
+  g.topics.push(lessonId);
+  save();
+  return lessonProgress()[lessonId] ? ` Remember the lesson “${lessonById(lessonId).title}”?` : "";
+}
+
+/** With help on: names an opening from Learn once, when a move reaches it. */
+function spotOpening(who) {
+  if (!g.hints && !g.coach) return;
+  const opening = openingAt(g.game.fen());
+  if (!opening || g.topics.includes(opening.lesson)) return;
+  g.remark = `${who} played ${opening.name}!${remember(opening.lesson)}`;
+}
+
+/** After the game: a link to the first lesson that came up and isn't done yet (tactics first). */
+function lessonLink() {
+  const done = lessonProgress();
+  const tactics = Object.values(TACTIC_LESSON);
+  const id = [...g.topics].sort((a, b) => tactics.includes(b) - tactics.includes(a)).find((t) => !done[t]);
+  const game = g;
+  return id ? [`🎓 See the lesson: ${lessonById(id).title}`, () => startLesson(id, { onExit: () => showFinished(game) })] : null;
 }
 
 // ---------- Help me think ----------
@@ -472,11 +520,12 @@ async function helpMe() {
   }
   const clue = g.clue;
   clue.step = Math.min(clue.step + 1, CLUE_COUNT);
+  if (clue.step === CLUE_COUNT && clue.lesson) clue.remember ??= remember(clue.lesson);
   const { say, note, bad, hint } = clue.steps[clue.step - 1];
   board.deselect();
   board.setHighlights({ bad, hint, check: checkSquare(g.game) });
   const dots = Array.from({ length: CLUE_COUNT }, (_, i) => `<i${i < clue.step ? ' class="is-on"' : ""}></i>`).join("");
-  setMessage(coached(`<span class="clue-count">Clue ${clue.step} of ${CLUE_COUNT}<span class="clue-dots" aria-hidden="true">${dots}</span></span>${say}${note ? ` <strong class="tactic">${note}</strong>` : ""}`));
+  setMessage(coached(`<span class="clue-count">Clue ${clue.step} of ${CLUE_COUNT}<span class="clue-dots" aria-hidden="true">${dots}</span></span>${say}${note ? ` <strong class="tactic">${note}</strong>${clue.remember || ""}` : ""}`));
   refreshHelp();
   showWholeMessage();
 }

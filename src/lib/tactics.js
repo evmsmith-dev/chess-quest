@@ -10,6 +10,9 @@ export const VALUE = [0, 1, 3, 3, 5, 9, 0];
 const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const WORD = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
+/** The lesson that teaches each tactic. */
+export const TACTIC_LESSON = { fork: "forks", pin: "pins", skewer: "skewers", discovered: "discovered", "back-rank": "back-rank", smothered: "smothered" };
+
 /** The same position with the other side to move: what could they do next? */
 export function passTurn(fen) {
   const p = fen.split(" ");

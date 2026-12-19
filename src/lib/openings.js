@@ -1,0 +1,30 @@
+// The openings taught in Learn, recognized from the position, so other move orders count too.
+// The coach suggests them in this order when they're good moves, except those with `suggest: false`
+// (the Scandinavian's lesson teaches how to answer it, so it's named but not recommended).
+// `why` finishes "That's the Sicilian: …" and is true of the move that reaches the position.
+import { Chess } from "chess.js";
+
+export const OPENINGS = [
+  { id: "italian", name: "the Italian Game", lesson: "italian", why: "the bishop aims at f7, the weak spot near Black's king", lines: ["e4 e5 Nf3 Nc6 Bc4"] },
+  { id: "queens-gambit", name: "the Queen's Gambit", lesson: "queens-gambit", why: "it offers a pawn to pull Black's pawn away from the middle", lines: ["d4 d5 c4"] },
+  { id: "london", name: "the London System", lesson: "london", why: "the bishop comes out before the e-pawn can shut it in", lines: ["d4 d5 Bf4", "d4 Nf6 Bf4", "d4 d5 Nf3 Nf6 Bf4", "d4 e6 Bf4", "d4 Nf6 Nf3 e6 Bf4", "d4 Nf6 Nf3 g6 Bf4"] },
+  { id: "sicilian", name: "the Sicilian", lesson: "sicilian", why: "the pawn on c5 watches d4 from the side", lines: ["e4 c5"] },
+  { id: "scandinavian", name: "the Scandinavian", lesson: "scandinavian", why: "the pawn on d5 challenges White's e4 pawn right away", suggest: false, lines: ["e4 d5"] },
+];
+
+const key = (fen) => fen.split(" ").slice(0, 2).join(" ");
+let byPosition = null;
+/** The opening whose position this is (after the move that gives it its name), or null. */
+export function openingAt(fen) {
+  if (!byPosition) {
+    byPosition = new Map();
+    for (const opening of OPENINGS) {
+      for (const line of opening.lines) {
+        const game = new Chess();
+        for (const san of line.split(" ")) game.move(san);
+        byPosition.set(key(game.fen()), opening);
+      }
+    }
+  }
+  return byPosition.get(key(fen)) || null;
+}
