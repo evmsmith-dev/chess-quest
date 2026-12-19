@@ -196,11 +196,23 @@
         <button type="button" data-theme-choice="light">Light</button>
         <button type="button" data-theme-choice="dark">Dark</button>
       </div>
-      <p class="setting-label">Board</p>
-      <div id="board-options" class="segmented" role="group" aria-label="Board colors">
-        <button type="button" data-board-choice="green">Green</button>
-        <button type="button" data-board-choice="blue">Blue</button>
-        <button type="button" data-board-choice="wood">Wood</button>
+      <p class="setting-label">Board colors</p>
+      <div id="board-options" class="segmented is-wrapping" role="group" aria-label="Board colors">
+        <button type="button" data-look="board" value="green">Green</button>
+        <button type="button" data-look="board" value="blue">Blue</button>
+        <button type="button" data-look="board" value="wood">Wood</button>
+        <button type="button" data-look="board" value="slate">Slate</button>
+        <button type="button" data-look="board" value="evening">Evening</button>
+      </div>
+      <p class="setting-label">Pieces</p>
+      <div id="piece-options" class="segmented" role="group" aria-label="Piece style">
+        <button type="button" data-look="pieces" value="classic">Classic</button>
+        <button type="button" data-look="pieces" value="soft">Soft 3D</button>
+      </div>
+      <p class="setting-label">Board view</p>
+      <div id="view-options" class="segmented" role="group" aria-label="Board view">
+        <button type="button" data-look="boardView" value="overhead">Overhead</button>
+        <button type="button" data-look="boardView" value="tilted">Tilted</button>
       </div>
       <p class="setting-label">Options</p>
       <div class="toggles">
@@ -223,7 +235,7 @@
       </div>
       <button type="button" id="share-app-btn" class="install-setting-btn privacy-btn">📤 Share Chess Quest</button>
       <button type="button" id="privacy-btn" class="install-setting-btn privacy-btn">🔒 Privacy</button>
-      <p class="settings-note">Your progress is saved on this device. Online games store only the moves, avatars and a random player number, and are deleted after 7 days. Chess pieces by Colin M.L. Burnett (CC BY-SA 3.0).</p>
+      <p class="settings-note">Your progress is saved on this device. Online games store only the moves, avatars and a random player number, and are deleted after 7 days. Classic chess pieces by Colin M.L. Burnett (CC BY-SA 3.0).</p>
     </div>
   </div>
 

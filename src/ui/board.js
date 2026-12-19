@@ -6,7 +6,8 @@
 // piece, then Enter on a square; arrow keys move between squares). Pieces sit in their own layer
 // and slide between squares; a drag lifts the piece above the finger so it stays visible.
 import { buzz } from "./haptics.js";
-import { setting } from "../lib/settings.js";
+import { setting, onSettingsChange } from "../lib/settings.js";
+import { TILT, cellAt, pieceBox, standAt, project, unproject } from "../lib/tilt.js";
 
 const FILES = "abcdefgh";
 const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
@@ -14,9 +15,9 @@ const DRAG_START_PX = 6;
 
 let spriteLoaded = null;
 
-/** Puts the piece drawings into the page once, so every piece can <use> them. */
-export function loadPieceSprite(url = "vendor/pieces/standard.svg") {
-  spriteLoaded ||= fetch(url)
+/** Puts the piece drawings (both styles) into the page once, so every piece can <use> them. */
+export function loadPieceSprite(urls = ["vendor/pieces/standard.svg", "vendor/pieces/soft.svg"]) {
+  spriteLoaded ||= Promise.all(urls.map((url) => fetch(url)
     .then((r) => r.text())
     .then((text) => {
       const holder = document.createElement("div");
@@ -25,14 +26,23 @@ export function loadPieceSprite(url = "vendor/pieces/standard.svg") {
       holder.innerHTML = text.replace(/<\?xml[^>]*\?>/, "");
       document.body.prepend(holder);
     })
-    .catch(() => {});
+    .catch(() => {})));
   return spriteLoaded;
 }
 
+const pieceHref = (id) => `#${setting("pieces") === "soft" ? "soft-" : ""}${id}`;
+
 /** An <svg> drawing of a piece, e.g. pieceSvg("wn"). */
 export function pieceSvg(code) {
-  return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="#${code.toLowerCase()}"></use></svg>`;
+  const id = code.toLowerCase();
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="${pieceHref(id)}" data-drawing="${id}"></use></svg>`;
 }
+
+// A new piece style shows at once on every board and captured piece already on the page.
+onSettingsChange((settings, changes) => {
+  if (!("pieces" in changes)) return;
+  for (const use of document.querySelectorAll("use[data-drawing]")) use.setAttribute("href", pieceHref(use.dataset.drawing));
+});
 
 export const squareName = (file, rank) => FILES[file] + (rank + 1);
 export const pieceName = (code) => `${code[0] === "w" ? "white" : "black"} ${NAMES[code[1].toLowerCase()]}`;
@@ -62,6 +72,7 @@ export class Board {
     this.targets = [];
     this.marks = {};
     this.drag = null;
+    this.tilted = false;
 
     el.classList.add("board");
     el.setAttribute("role", "group");
@@ -85,6 +96,12 @@ export class Board {
       }
     }
     this.layout();
+    // The tilt's perspective is a length, so CSS needs to know how wide the board is.
+    for (const [name, value] of Object.entries({ size: TILT.size, middle: TILT.middle, height: TILT.height, lip: TILT.lip, perspective: TILT.perspective })) {
+      el.style.setProperty(`--tilt-${name}`, value);
+    }
+    el.style.setProperty("--tilt-angle", `${TILT.degrees}deg`);
+    new ResizeObserver(() => el.style.setProperty("--board-width", `${el.clientWidth}px`)).observe(el);
 
     el.addEventListener("pointerdown", (e) => this.pointerDown(e));
     el.addEventListener("pointermove", (e) => this.pointerMove(e));
@@ -124,6 +141,15 @@ export class Board {
     this.layout();
   }
 
+  /** Leans the board back, with the pieces standing on it (true), or shows it from above (false). */
+  setTilted(tilted) {
+    if (tilted === this.tilted) return;
+    this.cancelDrag();
+    this.tilted = tilted;
+    this.el.classList.toggle("is-tilted", tilted);
+    for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
+  }
+
   /** Grid position of a square for this orientation: [col, row] from the top left. */
   coords(square) {
     const file = FILES.indexOf(square[0]);
@@ -132,9 +158,13 @@ export class Board {
   }
 
   placeEl(pieceEl, square) {
-    const [x, y] = this.coords(square);
+    const [col, row] = this.coords(square);
+    const { x, y, size } = this.tilted ? pieceBox(col, row) : { x: col, y: row, size: 1 };
+    pieceEl.dataset.on = square;
     pieceEl.style.setProperty("--x", x);
     pieceEl.style.setProperty("--y", y);
+    pieceEl.style.setProperty("--size", size);
+    pieceEl.style.setProperty("--row", row + 1); // nearer pieces stand in front of farther ones
   }
 
   makePieceEl(code) {
@@ -281,19 +311,31 @@ export class Board {
     return "tap";
   }
 
-  squareAt(clientX, clientY) {
-    const rect = this.squaresEl.getBoundingClientRect();
+  /** The square at [col, row] from the top left. */
+  squareOf(col, row) {
+    return this.orientation === "w" ? squareName(col, 7 - row) : squareName(7 - col, row);
+  }
+
+  /**
+   * The square at a point on the screen, or null. On the tilted board a piece stands in front of
+   * the square behind it, and `pieces: true` counts a tap on the piece as its own square.
+   */
+  squareAt(clientX, clientY, { pieces = false } = {}) {
+    const rect = this.el.getBoundingClientRect();
+    if (this.tilted) {
+      const pieceAt = pieces ? (c, r) => this.pieces[this.squareOf(c, r)]?.[1].toLowerCase() : undefined;
+      const cell = cellAt((clientX - rect.left) / rect.width, (clientY - rect.top) / rect.width, pieceAt);
+      return cell && this.squareOf(...cell);
+    }
     const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
     const row = Math.floor(((clientY - rect.top) / rect.height) * 8);
     if (col < 0 || col > 7 || row < 0 || row > 7) return null;
-    const file = this.orientation === "w" ? col : 7 - col;
-    const rank = this.orientation === "w" ? 7 - row : row;
-    return squareName(file, rank);
+    return this.squareOf(col, row);
   }
 
   pointerDown(e) {
     if (e.button !== undefined && e.button !== 0) return;
-    const square = this.squareAt(e.clientX, e.clientY);
+    const square = this.squareAt(e.clientX, e.clientY, { pieces: true });
     if (!square) return;
     e.preventDefault(); // no text selection, no focus ring flash, no page scroll from the board
     this.squareEls[square].focus({ preventScroll: true });
@@ -312,6 +354,15 @@ export class Board {
     try { this.el.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
   }
 
+  /**
+   * The point a dragged piece is over: the pointer, or `lift` above a finger. On the tilted board
+   * a mouse may have grabbed the piece by its head, well above its square, so that gap is kept.
+   */
+  dragPoint(e, lift, drag = this.drag) {
+    const [gapX, gapY] = drag.gap || [0, 0];
+    return [e.clientX + gapX, e.clientY + gapY - lift];
+  }
+
   pointerMove(e) {
     const drag = this.drag;
     if (!drag || e.pointerId !== drag.pointerId) return;
@@ -321,17 +372,29 @@ export class Board {
       drag.dragging = true;
       drag.el = this.pieceEls.get(drag.from);
       drag.el?.classList.add("is-dragging");
+      if (this.tilted && !drag.touch) {
+        const box = this.el.getBoundingClientRect();
+        const [col, row] = this.coords(drag.from);
+        const middle = project((col + 0.5) / 8, (row + 0.5) / 8);
+        drag.gap = [box.left + middle.x * box.width - drag.x, box.top + middle.y * box.width - drag.y];
+      }
       this.el.classList.add("is-dragging");
     }
     e.preventDefault();
-    const rect = this.squaresEl.getBoundingClientRect();
+    const rect = this.el.getBoundingClientRect();
     const size = rect.width / 8;
     // On a touch screen the piece rides above the finger so it can be seen.
     const lift = drag.touch ? size * 0.55 : 0;
-    if (drag.el) {
+    if (drag.el && this.tilted) {
+      // The piece stands on the board under the pointer, smaller the farther away it is.
+      const [px, py] = this.dragPoint(e, lift);
+      const at = unproject((px - rect.left) / rect.width, (py - rect.top) / rect.width);
+      const box = standAt(at.u, Math.min(1.1, Math.max(-0.1, at.v)) + 0.03);
+      drag.el.style.transform = `translate(${box.x * 100}%, ${box.y * 100}%) scale(${box.size * 1.1})`;
+    } else if (drag.el) {
       drag.el.style.transform = `translate(${e.clientX - rect.left - size / 2}px, ${e.clientY - rect.top - size / 2 - lift}px) scale(${drag.touch ? 1.25 : 1.1})`;
     }
-    const over = this.squareAt(e.clientX, e.clientY - lift);
+    const over = this.squareAt(...this.dragPoint(e, lift));
     if (over !== drag.over) {
       if (drag.over) this.squareEls[drag.over].classList.remove("is-hover");
       drag.over = over;
@@ -347,8 +410,8 @@ export class Board {
       if (drag.wasSelected) this.deselect(); // a second tap on a picked-up piece puts it down
       return;
     }
-    const lift = drag.touch ? (this.squaresEl.getBoundingClientRect().width / 8) * 0.55 : 0;
-    const to = drag.over ?? this.squareAt(e.clientX, e.clientY - lift);
+    const lift = drag.touch ? (this.el.getBoundingClientRect().width / 8) * 0.55 : 0;
+    const to = drag.over ?? this.squareAt(...this.dragPoint(e, lift, drag));
     this.endDragVisuals(drag);
     if (!to || to === drag.from) return; // dropped back or off the board: stays picked up
     if (this.tryMove(drag.from, to)) return;

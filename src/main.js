@@ -682,7 +682,7 @@ function applySettings() {
   document.documentElement.dataset.board = s.board;
   document.documentElement.classList.toggle("no-coords", !s.coordinates);
   for (const input of document.querySelectorAll("[data-setting]")) input.checked = Boolean(s[input.dataset.setting]);
-  for (const b of document.querySelectorAll("[data-board-choice]")) b.setAttribute("aria-pressed", String(b.dataset.boardChoice === s.board));
+  for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", String(b.value === s[b.dataset.look]));
   const theme = readJson("theme", "auto");
   for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-pressed", String(b.dataset.themeChoice === theme));
 }
@@ -697,10 +697,10 @@ function applyTheme() {
 for (const input of document.querySelectorAll("[data-setting]")) {
   input.addEventListener("change", () => { updateSettings({ [input.dataset.setting]: input.checked }); renderNotifyButton(); });
 }
-byId("board-options").addEventListener("click", (e) => {
-  const choice = e.target.closest("[data-board-choice]")?.dataset.boardChoice;
-  if (choice) updateSettings({ board: choice });
-});
+// Board colors, piece style and board view.
+for (const b of document.querySelectorAll("[data-look]")) {
+  b.addEventListener("click", () => updateSettings({ [b.dataset.look]: b.value }));
+}
 byId("theme-options").addEventListener("click", (e) => {
   const choice = e.target.closest("[data-theme-choice]")?.dataset.themeChoice;
   if (!choice) return;

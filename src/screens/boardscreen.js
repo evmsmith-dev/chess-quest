@@ -3,7 +3,7 @@
 // own handlers with useMode().
 import { Board, pieceSvg } from "../ui/board.js";
 import { openOverlay, closeTop, isOpen } from "../ui/overlays.js";
-import { setting } from "../lib/settings.js";
+import { setting, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 
@@ -17,6 +17,9 @@ export const board = new Board(byId("board"), {
   onTap: (square) => mode?.onTap?.(square),
   canDrag: () => setting("dragMoves"),
 });
+const applyView = () => board.setTilted(setting("boardView") === "tilted");
+applyView();
+onSettingsChange(applyView);
 
 /** Makes `handlers` the active mode: { getTargets, onMove, onIllegal, onTap, leave }. */
 export function useMode(handlers) {

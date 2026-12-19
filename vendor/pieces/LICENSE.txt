@@ -11,3 +11,7 @@ https://creativecommons.org/licenses/by-sa/3.0/
 
 Changes: duplicate id attributes removed. The app icon (icons/) is made from the white knight
 and is shared under the same license.
+
+Soft 3D pieces (soft.svg)
+
+Drawn for Chess Quest; not based on the pieces above.

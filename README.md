@@ -37,6 +37,8 @@ Learn chess, solve puzzles and play the computer, in an app you install on a pho
 
 **Moving pieces:** tap a piece and then a square, or drag it (dragging can be turned off in Settings, for players who find it causes slips). Dots show where the piece can go. When you drag on a touch screen, the piece rides above your finger so you can see it. Illegal moves are explained ("That bishop is pinned: moving it would put your own king in check"). The board also works with a keyboard and a screen reader.
 
+**Board looks (⚙️ Settings, saved on the device):** five board colors (Green, Blue, Wood, Slate, Evening), two piece styles (Classic, Soft 3D) and two views (Overhead, Tilted). Every choice works on every device and in games, lessons, puzzles and online play. In the tilted view the pieces stand on a board that leans back; `src/lib/tilt.js` holds its geometry, including which square a tap belongs to when one piece stands in front of another.
+
 **Any screen, any orientation:** in portrait the board sits above the controls. In landscape (a phone on its side, an iPad, a computer) the board takes the full height with the controls beside it. Tests run at Galaxy S26 size in portrait and landscape, at iPad landscape size and on desktop.
 
 **Every pop-up can be dismissed** with its ✕, a tap outside it, Escape, or the phone's Back gesture. This includes the promotion picker: dismissing it puts the pawn back. `tests/e2e/overlays.spec.js` checks all four ways for every pop-up.
@@ -82,6 +84,6 @@ Pushes to `main` are tested and deployed to GitHub Pages by `.github/workflows/d
 
 ## Credits
 
-- Chess pieces by Colin M.L. Burnett and Rfc1394, from Wikimedia Commons (CC BY-SA 3.0), in the sprite from cm-chessboard. See `vendor/pieces/LICENSE.txt`.
+- Classic chess pieces by Colin M.L. Burnett and Rfc1394, from Wikimedia Commons (CC BY-SA 3.0), in the sprite from cm-chessboard. The Soft 3D pieces (`soft.svg`) were drawn for Chess Quest. See `vendor/pieces/LICENSE.txt`.
 - The Fredoka font (SIL Open Font License) and canvas-confetti (ISC license) are bundled in `vendor/`.
 - chess.js is under the BSD 2-Clause license.
