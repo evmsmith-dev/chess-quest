@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
-import { clues, danger, foundIt, reallyLoses, CLUE_COUNT } from "../../src/lib/guide.js";
+import { clues, hintSteps, danger, foundIt, reallyLoses, CLUE_COUNT } from "../../src/lib/guide.js";
 import { openingAt } from "../../src/lib/openings.js";
 import { passTurn } from "../../src/lib/tactics.js";
 
@@ -212,4 +212,43 @@ test("special moves: en passant, castling and promotion are described correctly"
       check(fen, clues(fen, [{ uci, score: 0 }], {}));
     }
   }
+});
+
+test("hints: every step of every puzzle and lesson gets true, useful hints for its own answer", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { LESSONS_BY_ID } = await import("./lesson-positions.js");
+  const positions = [];
+  for (const list of Object.values(JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url))))) {
+    if (!Array.isArray(list)) continue;
+    for (const { fen, line } of list) {
+      const g = new Chess(fen);
+      let last = null;
+      line.forEach((uci, i) => {
+        if (i % 2 === 0) positions.push({ fen: g.fen(), uci, last });
+        last = { uci, captured: g.move(spec(uci)).captured };
+      });
+    }
+  }
+  for (const moves of Object.values(LESSONS_BY_ID)) positions.push(...moves);
+  assert.ok(positions.length > 500, `${positions.length}`);
+  for (const { fen, uci, last } of positions) {
+    const name = fen.split(" ")[1] === "w" ? "Black" : "White";
+    const steps = hintSteps(fen, [uci], { last });
+    const taught = hintSteps(fen, [uci], { last, tactics: true });
+    const said = steps.map((s) => s.say).join(" / ");
+    try {
+      check(fen, clues(fen, [{ uci, score: 0 }], { last, name }));
+      if (steps[2].note && !steps[2].note.startsWith("That's the ")) checkTactic(fen, uci, steps[2].note);
+      if (taught[2].note && !taught[2].note.startsWith("That's the ")) checkTactic(fen, uci, taught[2].note);
+      assert.equal(steps.length, 3);
+      assert.ok(!/I found|undefined|null/.test(said));
+      assert.deepEqual(steps.map((s) => s.hint), [[], [uci.slice(0, 2)], [uci.slice(0, 2), uci.slice(2, 4)]]);
+    } catch (e) { e.message = `${fen} ${uci} "${said}": ${e.message}`; throw e; }
+  }
+});
+
+test("in a lesson about forks, the hint is about the fork, even if the move also stops a checkmate", () => {
+  const steps = hintSteps("6k1/3q1p1p/8/8/4N3/8/5PPP/6K1 w - - 0 1", ["e4f6"], { tactics: true });
+  assert.equal(steps[0].say, "Can one move attack two things at once?");
+  assert.match(steps[2].note, /^That's a fork: the knight attacks/);
 });

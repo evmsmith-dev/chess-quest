@@ -6,6 +6,7 @@ import { openOverlay, closeTop, isOpen } from "../ui/overlays.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
+import { coachFace } from "../ui/faces.js";
 
 const byId = (id) => document.getElementById(id);
 let mode = null;
@@ -213,4 +214,20 @@ export function setTaskDots(total, current, done = []) {
   el.hidden = total <= 1;
   el.innerHTML = Array.from({ length: total }, (_, i) => `<span class="dot${done[i] ? " is-done" : ""}${i === current ? " is-current" : ""}"></span>`).join("");
   el.setAttribute("aria-label", `Task ${current + 1} of ${total}`);
+}
+
+/** Coach Knightly beside a message, unless he's switched off in Settings. */
+export const coached = (html, mood = "happy") => (setting("coach")
+  ? `<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>` : html);
+
+/** "Clue 2 of 4" with dots. */
+export const clueCount = (word, step, total) => `<span class="clue-count">${word} ${step} of ${total}<span class="clue-dots" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < step ? ' class="is-on"' : ""}></i>`).join("")}</span></span>`;
+
+/** With very large text the panel scrolls: bring all of the clue above the pinned buttons. */
+export function showWholeMessage() {
+  const message = byId("message").getBoundingClientRect();
+  const panel = byId("message").closest(".side-col");
+  const hidden = message.bottom + 4 - byId("controls").getBoundingClientRect().top;
+  const by = Math.min(hidden, message.top - panel.getBoundingClientRect().top);
+  if (by > 0) panel.scrollTop += by;
 }

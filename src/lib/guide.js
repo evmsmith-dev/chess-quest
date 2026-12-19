@@ -363,6 +363,41 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
   };
 }
 
+// In a puzzle or a lesson the tactic is usually the point, so a hint asks about it first, unless the
+// move has a plainer reason (these kinds), such as checkmate or a free piece.
+const PLAIN = ["mate", "mate-in-2", "stop-mate", "win", "take-back", "check", "promote"];
+const PLAIN_IN_TACTICS = ["mate", "mate-in-2"]; // in a lesson or set about tactics
+const TACTIC_ASK = {
+  fork: () => "Can one move attack two things at once?",
+  pin: (them) => `Can you line up two of ${them}'s pieces, one behind the other?`,
+  skewer: (them) => `Can you line up two of ${them}'s pieces, one behind the other?`,
+  discovered: () => "Can moving one piece open the way for another?",
+};
+
+/**
+ * Hints for a puzzle or a lesson, where the right moves (uci) are known: the question, the piece,
+ * then the move and why. `tactics` is for a lesson or a set about them: the tactic comes first. Same steps as clues(), and just as careful; [] if there's no move.
+ */
+export function hintSteps(fen, moves, { last = null, tactics = false } = {}) {
+  const them = fen.split(" ")[1] === "w" ? "Black" : "White";
+  const found = clues(fen, moves.map((uci) => ({ uci, score: mateLine(fen, uci, 2) ? MATE - 3 : 0 })), { last, name: them });
+  if (!found) return [];
+  const [ask, , where, why] = found.steps;
+  const [from, to] = [found.uci.slice(0, 2), found.uci.slice(2, 4)];
+  const word = WORD[typeAt(new Position(fen), from)];
+  // The answer is known here, so there's no "strongest move I found".
+  const say = /is the strongest move I found/.test(why.say) ? `Move your ${word} from ${from} to ${to}.` : why.say.replace("the strongest move I found, looking a few moves ahead", "the move to find");
+  if (TACTIC_ASK[found.tactic] && !(tactics ? PLAIN_IN_TACTICS : PLAIN).includes(found.kind)) {
+    const tactic = nameTactic(fen, found.uci);
+    return [
+      { ...ask, say: TACTIC_ASK[found.tactic](them) },
+      { say: `Look at your ${word} on ${from}.`, bad: [], hint: [from] },
+      { ...why, say: `Move your ${word} from ${from} to ${to}.`, note: `That's ${tactic.name}: ${tactic.why}.` },
+    ];
+  }
+  return [ask, where, { ...why, say }];
+}
+
 /** Did the player find it? True for the best move, or one about as good. */
 export function foundIt(scores, uci) {
   const played = scores?.find((s) => s.uci === uci);

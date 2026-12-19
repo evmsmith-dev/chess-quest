@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Chess } from "chess.js";
-import { openApp, tapMove, pieceOn } from "./helpers.js";
+import { openApp, tapMove, pieceOn, pickLesson } from "./helpers.js";
 
 const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url)));
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -262,4 +262,56 @@ test("other good moves: a move that wins as much finishes a puzzle, and one that
   await page.clock.runFor(1600);
   await solveLine(page, kind, index);
   await expect(page.locator("#message")).toContainText("Solved on the first try.");
+});
+
+test("Coach Knightly gives the hints in a puzzle: a question, the piece, then the move and why", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator('[data-set="hanging"]').click();
+  const message = page.locator("#message");
+  await expect(message.locator(".coach-avatar")).toHaveCount(0); // not on the instructions
+  for (let i = 1; i <= 3; i++) {
+    await page.locator("#ctl-hint").click();
+    await expect(message).toContainText(`Hint ${i} of 3`);
+    await expect(message.locator(".coach-avatar img")).toBeVisible();
+    await expect(page.locator(".sq.is-hint")).toHaveCount(i - 1);
+    const gap = await page.evaluate(() => document.querySelector("#controls").getBoundingClientRect().top - document.querySelector("#message").getBoundingClientRect().bottom);
+    expect(gap).toBeGreaterThanOrEqual(0);
+  }
+  await page.locator("#ctl-hint").click();
+  await expect(message).toContainText("Hint 3 of 3"); // stays on the last one
+});
+
+test("with Coach Knightly off, the same hints come without him", async ({ page }) => {
+  await openApp(page, { storage: { settings: { coach: false } } });
+  await page.locator("#challenges-btn").click();
+  await page.locator('[data-set="hanging"]').click();
+  await page.locator("#ctl-hint").click();
+  await expect(page.locator("#message")).toContainText("Hint 1 of 3");
+  await expect(page.locator("#message .coach-avatar")).toHaveCount(0);
+});
+
+test("hints in a lesson and against an endgame boss come from the coach too, in steps", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#learn-btn").click();
+  await pickLesson(page, "forks");
+  await page.locator("#tip-overlay .primary").click();
+  const message = page.locator("#message");
+  for (let i = 1; i <= 3; i++) {
+    await page.getByRole("button", { name: "Hint" }).click();
+    await expect(message).toContainText(`Hint ${i} of 3`);
+    if (i === 1) await expect(message).toContainText("Can one move attack two things at once?");
+  }
+  await expect(message.locator(".coach-avatar img")).toBeVisible();
+  await expect(message).toContainText("That's a fork"); // the lesson's word, and its task is still there
+  await page.goBack();
+  await page.goBack();
+  await page.locator("#challenges-btn").click();
+  await page.locator("[data-boss]").first().click();
+  await page.locator("#tip-overlay .primary").click();
+  for (let i = 1; i <= 3; i++) {
+    await page.getByRole("button", { name: "Hint" }).click();
+    await expect(message).toContainText(`Hint ${i} of 3`, { timeout: 15000 });
+  }
+  await expect(message.locator(".coach-avatar img")).toBeVisible();
 });

@@ -1,9 +1,10 @@
 // The Second chances screen: positions from your own reviewed games, to find the better move you
 // missed. src/lib/second.js keeps the cards and decides when each comes back.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { parseUci } from "../lib/tasks.js";
 import { ROUND_SIZE, dueCards, settleCard, removeCard, secondStatus } from "../lib/second.js";
 import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { createHinter } from "./hints.js";
 import { openScreen, currentScreen, backTo } from "../ui/overlays.js";
 import { confirm as askConfirm } from "./game.js";
 import { dateKey } from "../lib/random.js";
@@ -31,7 +32,7 @@ export function startSecondChances() {
 /** Shows the current position. */
 function open() {
   const card = S.queue[S.at];
-  Object.assign(S, { card, game: new Chess(card.fen), step: 0, hints: 0, settled: false, over: false, locked: false });
+  Object.assign(S, { card, game: new Chess(card.fen), step: 0, hinter: createHinter(), settled: false, over: false, locked: false });
   S.token++;
   setTitle("🔁 Second chances", `From your games · ${S.at + 1} of ${S.queue.length}`);
   board.setOrientation(card.color);
@@ -95,13 +96,7 @@ const answer = () => (S.step ? S.card.line[S.step] : S.card.good[0]);
 function hint() {
   if (!S || S.locked) return;
   settle(false);
-  const uci = answer();
-  const [from, to] = [uci.slice(0, 2), uci.slice(2, 4)];
-  const piece = PIECE_WORD[S.game.get(from).type];
-  const again = S.hints === S.step + 1; // the second hint for the same move shows where it goes
-  S.hints = S.step + 1;
-  board.setHighlights({ hint: again ? [from, to] : [from], check: checkSquare(S.game) });
-  setMessage(again ? `💡 Move the ${piece} from ${from} to ${to}.` : `💡 Look at your ${piece} on ${from}.`, "info");
+  S.hinter(S.game, [answer()]);
 }
 
 function show() {

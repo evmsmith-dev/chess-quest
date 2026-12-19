@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, dragMove, pieceOn, pickLesson } from "./helpers.js";
+import { openApp, square, tapMove, dragMove, pieceOn, pickLesson, hintedMove } from "./helpers.js";
 
 async function startGame(page, { level = "pip", color = "w" } = {}) {
   await page.locator("#new-game-btn").click();
@@ -301,15 +301,12 @@ test("the daily puzzle counts toward the streak", async ({ page }) => {
   await openApp(page);
   await page.locator("#daily-btn").click();
   await expect(page.locator("#play-title")).toHaveText("Daily puzzle");
-  // Solve it by following the hints: the second hint names the square.
+  // Solve it by following the hints: the last hint shows the move.
   for (let step = 0; step < 3; step++) {
     if (await page.locator("#result-overlay").isVisible()) break;
-    await page.locator("#ctl-hint").click();
-    await page.locator("#ctl-hint").click();
-    const text = await page.locator("#message").textContent();
-    const m = text.match(/from (\w\d) to (\w\d)/);
-    await tapMove(page, m[1], m[2]);
-    if (await page.locator("#promotion-overlay").isVisible()) await page.locator('[data-promo="q"]').click();
+    const [from, to, promotion] = await hintedMove(page);
+    await tapMove(page, from, to);
+    if (promotion) await page.locator(`[data-promo="${promotion}"]`).click();
     await page.clock.runFor(1500);
   }
   await expect(page.locator("#result-title")).toHaveText("Daily puzzle solved!");
