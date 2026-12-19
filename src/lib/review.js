@@ -1,11 +1,13 @@
-// Game review: find the moments in a finished game that mattered most, and explain them in
-// plain words. The engine scores every legal move in each position where the player moved
+// Game review: find the moments in a finished game that mattered most (the biggest mistakes, and
+// the player's best move), and explain them in plain words. The engine scores every legal move in each position where the player moved
 // (scorePosition); classify() compares the move played with the best one, and pickMoments()
-// keeps the biggest few. Pure functions, so the unit tests and the worker share them.
+// keeps the biggest few. praise() looks for moves worth celebrating, and bestPraise() keeps the
+// one that still looks strong in a deeper search. Pure functions, so the unit tests and the worker share them.
 import { Chess } from "chess.js";
 import { Position, Searcher, hangingPieces, sqName, sq, MATE, uciString, VALUE, EMPTY } from "../chess/engine.js";
 
 export const REVIEW_SEARCH = { depth: 3, timeMs: 220 };
+export const PRAISE_SEARCH = { depth: 5, timeMs: 700 }; // a second, deeper look before praising a move
 export const MAX_MOMENTS = 3;
 const MATE_ZONE = MATE - 1000;
 const BLUNDER = 250; // centipawns lost: about a minor piece
@@ -21,14 +23,19 @@ export function scorePosition(fen, searcher = new Searcher(), search = REVIEW_SE
   return searcher.rootScores(pos, search).map((r) => ({ uci: uciString(r.move), score: r.score }));
 }
 
-/** The positions to review: before each move by one of `colors` ("w"/"b"). */
+/**
+ * The positions to review: before each move by one of `colors` ("w"/"b"). `recapture` is true when
+ * the move takes back on the square where the opponent just captured.
+ */
 export function reviewPositions(moves, colors) {
   const game = new Chess();
   const out = [];
+  let takenOn = null;
   moves.forEach((uci, ply) => {
     const color = game.turn();
-    if (colors.includes(color)) out.push({ ply, fen: game.fen(), uci, color });
-    game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    if (colors.includes(color)) out.push({ ply, fen: game.fen(), uci, color, recapture: takenOn === uci.slice(2, 4) });
+    const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    takenOn = move.captured ? move.to : null;
   });
   return out;
 }
@@ -204,6 +211,85 @@ function explain({ kind, fen, uci, best, played, loss, bestSan, color, names, li
   if (missedText) return missedText;
   if (hangingText) return `${hangingText} ${bestSan} was better.`;
   return `This gave away about ${points(loss)} point${points(loss) === 1 ? "" : "s"} of value. ${bestSan} was stronger.`;
+}
+
+const GREAT = 120; // a great move beats the other choices by at least this much
+const GOOD = 50;
+const SAME = 10; // scores this close count as equally good
+const CHECKMATE_WORTH = 400; // checkmate is worth celebrating, but a hard find earlier in the game is more so
+
+/**
+ * Is this move worth celebrating? It has to be the best one (or as good), with real choices that
+ * were worse. Returns a moment of kind "great" or "good", or null. Same arguments as classify().
+ */
+export function praise({ ply, fen, uci, color, recapture }, scores, names = { you: "You", them: "your opponent" }) {
+  const played = scores?.find((s) => s.uci === uci);
+  if (!played || scores.length < 4) return null; // hardly any choice
+  const best = scores[0];
+  const moment = (kind, worth, text) => ({ ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text });
+
+  if (isMate(best.score)) {
+    if (played.score < best.score) return null; // a slower mate, or none
+    const n = mateMoves(played.score);
+    if (n === 1) return moment("great", CHECKMATE_WORTH, "That's checkmate!");
+    if (scores.filter((s) => isMate(s.score)).length > 2) return null; // lots of ways to win
+    return moment("great", 10000, `This starts a forced checkmate in ${n} moves: there was no way out.`);
+  }
+  if (played.score < best.score - SAME || played.score <= -900 || recapture) return null;
+  // One other move may be as good; the rest must be clearly worse.
+  const others = scores.filter((s) => s.uci !== uci);
+  const next = others[0].score > played.score - GREAT ? others[1] : others[0];
+  const gap = played.score - Math.max(next.score, -MATE_ZONE);
+  if (gap < GOOD || next.score >= 500) return null; // still winning easily with other moves
+  const saves = others.filter((s) => isMated(s.score)).length >= others.length / 2;
+  const kind = gap >= GREAT ? "great" : "good";
+  const text = (saves && `${cap(names.them)} was threatening checkmate, and this stopped it.`) || praiseText(fen, uci, color, names)
+    || (kind === "great" ? `Most other moves would have given away about ${points(gap)} point${points(gap) === 1 ? "" : "s"} or more.` : "It was the strongest move here.");
+  return moment(kind, Math.min(gap, 900), text);
+}
+
+const cap = (text) => text[0].toUpperCase() + text.slice(1);
+
+/** What a strong move did, if it can be said for sure: won, attacked or saved a piece. */
+function praiseText(fen, uci, color, { you, them }) {
+  const side = color === "w" ? 0 : 1;
+  const before = new Position(fen);
+  const after = new Position(fen);
+  const m = after.legalMoves().find((x) => uciString(x) === uci);
+  if (!m) return null;
+  after.make(m);
+  const [from, to] = [sq(uci.slice(0, 2)), sq(uci.slice(2, 4))];
+  const name = (pos, s) => PIECE[TYPE_LETTER[pos.board[s] & 7]];
+  const worth = (pos, s) => VALUE[pos.board[s] & 7];
+  const your = you === "You" ? "your" : `${you}'s`;
+
+  if (before.board[to] !== EMPTY) {
+    const free = before.lowestAttacker(to, side ^ 1) === 0;
+    if (free || worth(before, to) > worth(before, from)) {
+      return `This won ${them}'s ${name(before, to)} on ${sqName(to)}${free ? " for free" : ""}.`;
+    }
+  }
+  const big = (pos, s) => worth(pos, s) >= 300;
+  const already = hangingPieces(before, side ^ 1);
+  const attacked = hangingPieces(after, side ^ 1).filter((s) => big(after, s) && !already.includes(s));
+  const list = attacked.map((s) => `${name(after, s)} on ${sqName(s)}`);
+  if (list.length >= 2) return `This attacked ${them}'s ${list[0]} and ${list[1]} at the same time.`;
+  if (list.length === 1 && after.inCheck()) return `This gave check and attacked ${them}'s ${list[0]} at the same time.`;
+
+  const stillHanging = hangingPieces(after, side);
+  const saved = hangingPieces(before, side).filter((s) => big(before, s) && !stillHanging.includes(s === from ? to : s))
+    .sort((a, b) => worth(before, b) - worth(before, a))[0];
+  if (saved !== undefined) return `${cap(your)} ${name(before, saved)} on ${sqName(saved)} was in danger, and this kept it safe.`;
+  return null;
+}
+
+/** The moves most worth a deeper look, best first. */
+export const praiseCandidates = (praises, max = 4) => praises.filter(Boolean).sort((a, b) => b.worth - a.worth).slice(0, max);
+
+/** The one move to celebrate, or null. A great one comes before a good one. */
+export function bestPraise(praises) {
+  const found = praiseCandidates(praises, Infinity);
+  return found.find((p) => p.kind === "great") || found[0] || null;
 }
 
 /** The biggest moments (at most `max`), in the order they happened. */

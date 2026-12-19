@@ -1,11 +1,12 @@
 // The game review screen: after a game, the engine looks at every move by the player (or by both
-// players in a two-player game) and shows the few moments that mattered most. At each one you
+// players in a two-player game) and shows the few moments that mattered most. It starts with the
+// best move you played, if one stands out, then the biggest mistakes. At each mistake you
 // can see what was played, try to find a better move yourself (with instant feedback), or be
 // shown it. It opens on top of the finished game; Back returns to it.
 import { bump } from "../lib/achievements.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { scorePositions } from "../chess/bot.js";
-import { reviewPositions, classify, pickMoments, judgeTry, REVIEW_SEARCH } from "../lib/review.js";
+import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { openScreen } from "../ui/overlays.js";
 import { play } from "../ui/audio.js";
@@ -13,11 +14,15 @@ import { buzz } from "../ui/haptics.js";
 
 const byId = (id) => document.getElementById(id);
 const LABEL = {
+  great: "⭐ Great move",
+  good: "👍 Good move",
   "missed-mate": "❗ Missed checkmate",
   "allowed-mate": "❌ Allowed checkmate",
   blunder: "❌ Big mistake",
   mistake: "⚠️ Mistake",
 };
+
+const isPraise = (m) => m.kind === "great" || m.kind === "good";
 
 let R = null;
 
@@ -54,15 +59,25 @@ function progress(fraction) {
 async function analyse(mine) {
   const positions = reviewPositions(mine.moves, mine.colors);
   if (!positions.length) { show(mine, []); return; }
-  const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (R === mine) progress(f); });
+  const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (R === mine) progress(f * 0.85); });
   if (R !== mine) return;
-  const moments = positions.map((p, i) => classify(p, scores[i], { you: mine.nameOf(p.color), them: mine.opponentOf(p.color) }));
-  show(mine, pickMoments(moments));
+  const names = (p) => ({ you: mine.nameOf(p.color), them: mine.opponentOf(p.color) });
+  const moments = positions.map((p, i) => classify(p, scores[i], names(p)));
+  // The best move by each player being reviewed. The quick search can be fooled, so the likeliest
+  // ones are checked again more deeply: praise for a move that wasn't good would teach the wrong thing.
+  const likely = mine.colors.flatMap((color) => praiseCandidates(positions.map((p, i) => (p.color === color ? praise(p, scores[i], names(p)) : null))))
+    .map((c) => positions.find((p) => p.ply === c.ply));
+  const deeper = likely.length ? await scorePositions(likely.map((p) => p.fen), PRAISE_SEARCH, (f) => { if (R === mine) progress(0.85 + f * 0.15); }) : [];
+  if (R !== mine) return;
+  const checked = likely.map((p, i) => praise(p, deeper[i], names(p)));
+  const best = mine.colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
+  show(mine, pickMoments(moments), best);
 }
 
-function show(mine, moments) {
-  mine.moments = moments;
-  if (!moments.length) {
+function show(mine, mistakes, best = []) {
+  mine.moments = [...best, ...mistakes];
+  mine.clean = !mistakes.length;
+  if (!mine.moments.length) {
     const list = byId("move-list");
     list.hidden = true;
     setMessage("🎉 <strong>No big mistakes!</strong> The engine didn't find any moment where a much better move was missed. Nicely played.", "good");
@@ -90,6 +105,7 @@ function select(index) {
   R.step = 0;
   R.token++;
   const m = R.moments[index];
+  if (isPraise(m)) { celebrate(m); return; }
   R.game = new Chess(m.fen);
   board.setOrientation(m.color);
   board.setPieces(piecesFromFen(m.fen), { animate: false });
@@ -101,12 +117,44 @@ function select(index) {
   controls();
 }
 
+/** Shows a great move: the position before it, then the move being played. */
+function celebrate(m) {
+  R.token++;
+  const token = R.token;
+  const game = new Chess(m.fen);
+  R.game = game;
+  board.setOrientation(m.color);
+  board.setPieces(piecesFromFen(m.fen), { animate: false });
+  board.setHighlights({ check: checkSquare(game) });
+  board.setMovable(null);
+  renderChips();
+  setMessage(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${R.nameOf(m.color)} played <strong>${m.playedSan}</strong>. ${m.text}${R.clean ? " 🎉\u00a0And no big mistakes in this game!" : ""}</span>`, "good");
+  controls();
+  setTimeout(() => {
+    if (!R || R.token !== token) return;
+    const move = game.move({ from: m.played.slice(0, 2), to: m.played.slice(2, 4), promotion: m.played[4] });
+    board.setPieces(piecesFromFen(game.fen()), { moves: animationFor(move) });
+    board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(game) });
+    feelMove(move, game.inCheck());
+  }, 600);
+}
+
 function controls() {
   const last = R.index === R.moments.length - 1;
+  const m = R.moments[R.index];
+  if (isPraise(m) && R.moments.length === 1) {
+    setControls([
+      { label: "🔁 Watch again", id: "ctl-watch", onClick: () => celebrate(m) },
+      { label: "↩︎ Back to the game", kind: "primary", onClick: () => history.back() },
+    ]);
+    return;
+  }
   setControls([
     { label: "◀", ariaLabel: "Previous moment", onClick: () => select(R.index - 1), disabled: R.index === 0 },
-    { label: "🎯 Try it", id: "ctl-try", kind: R.trying ? "" : "accent", onClick: tryIt },
-    { label: "💡 Show", id: "ctl-show", onClick: showBest },
+    ...(isPraise(m) ? [{ label: "🔁 Watch again", id: "ctl-watch", onClick: () => celebrate(m) }] : [
+      { label: "🎯 Try it", id: "ctl-try", kind: R.trying ? "" : "accent", onClick: tryIt },
+      { label: "💡 Show", id: "ctl-show", onClick: showBest },
+    ]),
     { label: "▶", ariaLabel: last ? "Back to the game" : "Next moment", onClick: () => (last ? history.back() : select(R.index + 1)) },
   ]);
 }
@@ -257,7 +305,7 @@ const mode = {
     if (reason) { play("illegal"); setMessage(reason, "info"); }
   },
   onTap() {
-    if (R?.moments?.length && !R.trying) setMessage(`Tap <strong>🎯 Try it</strong> to look for a better move yourself.`, "info");
+    if (R?.moments?.length && !R.trying && !isPraise(R.moments[R.index])) setMessage(`Tap <strong>🎯 Try it</strong> to look for a better move yourself.`, "info");
   },
   leave() {
     const list = byId("move-list");
