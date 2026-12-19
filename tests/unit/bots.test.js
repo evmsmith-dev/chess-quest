@@ -40,3 +40,10 @@ test("the one-time question starts each answer at a real bot", () => {
   assert.deepEqual(BOT_START.map((a) => a.bot), ["pip", "beginner", "hoot", "skye"]);
   for (const a of BOT_START) assert.ok(BOTS.some((b) => b.id === a.bot));
 });
+
+test("every bot and both of the coach's moods have a picture", async () => {
+  const { existsSync } = await import("node:fs");
+  for (const name of [...BOTS.map((b) => b.id), "coach-happy", "coach-cheer"]) {
+    assert.ok(existsSync(new URL(`../../icons/characters/${name}.svg`, import.meta.url)), name);
+  }
+});

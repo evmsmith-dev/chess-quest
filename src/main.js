@@ -2,7 +2,8 @@
 // The board screen's three modes live in src/screens/ (game.js, lesson.js, puzzle.js).
 import { initOverlays, openOverlay, openScreen, onScreenShown, closeTopThen, currentScreen, backToHome } from "./ui/overlays.js";
 import { BADGES, BADGE_GROUPS, checkBadges, earnedBadges, best } from "./lib/achievements.js";
-import { coachSvg, coachLine } from "./ui/coach.js";
+import { coachLine } from "./ui/coach.js";
+import { botFace, coachFace } from "./ui/faces.js";
 import { registerServiceWorker } from "./ui/update.js";
 import { initInstall, refreshInstall } from "./ui/install.js";
 import { hapticsAvailable } from "./ui/haptics.js";
@@ -45,7 +46,7 @@ function renderHome() {
   if (saved) {
     const moves = Math.ceil(saved.moves.length / 2);
     const bot = botById(saved.level) || BOTS[0];
-    cont.innerHTML = `<span class="continue-emoji" aria-hidden="true">${bot.emoji}</span><span class="continue-text"><strong>Continue your game</strong><br>vs ${bot.name} the ${bot.kind} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
+    cont.innerHTML = `<span class="continue-emoji" aria-hidden="true">${botFace(bot.id)}</span><span class="continue-text"><strong>Continue your game</strong><br>vs ${bot.name} the ${bot.kind} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
   }
   const friend = savedFriendGame();
   const contFriend = byId("continue-friend-btn");
@@ -120,8 +121,8 @@ function renderHome() {
     const change = recentChange(rating);
     byId("rating-summary").textContent = `${ratingText(rating)}${change ? ` · ${change > 0 ? "▲" : "▼"}${Math.abs(change)} lately` : ""} · ${rating.games ? `${rating.games} rated game${rating.games === 1 ? "" : "s"}` : "play a bot to start"}`;
   }
-  byId("play-summary").textContent = !Object.keys(games).some(botById) ? `A full game of chess against ${BOTS.length} friendly bots. Who's your opponent?`
-    : `Bot ladder: won against ${won} of ${BOTS.length}${nextBot ? ` · next up: ${nextBot.emoji} ${nextBot.name}` : " 🪜"}`;
+  byId("play-summary").innerHTML = !Object.keys(games).some(botById) ? `A full game of chess against ${BOTS.length} friendly bots. Who's your opponent?`
+    : `Bot ladder: won against ${won} of ${BOTS.length}${nextBot ? ` · next up: ${botFace(nextBot.id)} ${nextBot.name}` : " 🪜"}`;
 }
 
 // ---------- Learn ----------
@@ -318,37 +319,33 @@ window.addEventListener("cq:open-rule", (e) => {
 const DEFAULT_GAME = { level: "pip", color: "w", coach: true, undo: true, hints: true };
 let gameChoice = { ...DEFAULT_GAME, ...readJson("gamePrefs", {}) };
 
-// The opponent picker: one row of bot faces, in tier groups (Beginner, Intermediate, …), easiest
-// first. Every bot is open; "Next up" marks the next step on the ladder. If more bots are added the
-// row scrolls sideways, and it opens scrolled to the chosen bot.
+// The opponent picker: all the bots at once, one row per tier (Beginner, Intermediate, …), easiest
+// first. Every bot is open; "Next up" marks the next step on the ladder. Only what helps to choose
+// is in view; the rating estimate and the help switches are under "More options".
 function renderNewGame() {
   const games = readJson("games", {});
   if (!botById(gameChoice.level)) gameChoice.level = BOTS[0].id;
   const next = nextUpBot(games);
   const groups = [...new Set(BOTS.map((b) => b.group))];
-  byId("bot-picker").innerHTML = groups.map((group) => `<div class="bot-group" role="group" aria-label="${group}">
-      <span class="bot-group-label" aria-hidden="true">${group}</span>
-      <div class="bot-group-row">${BOTS.filter((b) => b.group === group).map((b) => {
-        const won = botWins(games, b.id) > 0;
-        const isNext = next?.id === b.id;
-        const label = `${b.name} the ${b.kind}, ${group}${won ? ", won" : ""}${isNext ? ", next up" : ""}`;
-        return `<button type="button" role="radio" class="bot-chip${isNext ? " is-next" : ""}" data-bot="${b.id}" aria-checked="${b.id === gameChoice.level}" aria-label="${label}">
-          <span class="bot-face" aria-hidden="true">${b.emoji}${won ? '<span class="bot-star">⭐</span>' : ""}</span>
-          <span class="bot-name" aria-hidden="true">${b.name}</span>
-          ${isNext ? '<span class="bot-next" aria-hidden="true">Next</span>' : ""}
-        </button>`;
-      }).join("")}</div>
-    </div>`).join("");
+  byId("bot-picker").innerHTML = groups.map((group) => `<div class="bot-group" role="group" aria-label="${group}">${BOTS.filter((b) => b.group === group).map((b) => {
+      const won = botWins(games, b.id) > 0;
+      const isNext = next?.id === b.id;
+      const label = `${b.name} the ${b.kind}, ${group}${won ? ", won" : ""}${isNext ? ", next up" : ""}`;
+      return `<button type="button" role="radio" class="bot-chip${isNext ? " is-next" : ""}" data-bot="${b.id}" aria-checked="${b.id === gameChoice.level}" aria-label="${label}">
+        <span class="bot-face" aria-hidden="true">${botFace(b.id)}</span>
+        <span class="bot-name" aria-hidden="true">${b.name}</span>
+        ${won ? '<span class="bot-star" aria-hidden="true">⭐</span>' : ""}${isNext ? '<span class="bot-next" aria-hidden="true">Next up</span>' : ""}
+      </button>`;
+    }).join("")}</div>`).join("");
   const bot = botById(gameChoice.level);
   const index = BOTS.indexOf(bot);
   const record = games[bot.id];
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : word.endsWith("s") ? "es" : "s"}`;
-  byId("bot-about").innerHTML = `<strong>${bot.emoji} ${bot.name} the ${bot.kind}</strong> · ${bot.about}`
-    + `<small>${bot.group} · ${index + 1} of ${BOTS.length} · rated ≈${bot.rating} (estimate)${next?.id === bot.id ? " · Next up" : ""}${goodMatch(savedRating())?.id === bot.id ? " · 🎯 Good match for you" : ""}</small>`
-    + `<small>${bot.plays}</small>`
-    + `<small>${record ? `You: ${plural(record.w, "win")} · ${plural(record.l, "loss")}${record.d ? ` · ${plural(record.d, "draw")}` : ""}` : "You haven't played yet."}</small>`;
-  // Keep the chosen bot in view when the row scrolls.
-  byId("bot-picker").querySelector('[aria-checked="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  byId("bot-about").innerHTML = `<span class="bot-line">${bot.about}</span>`
+    + `<span class="bot-strength"><span class="strength-bars" aria-hidden="true">${BOTS.map((_, i) => `<i${i <= index ? ' class="is-on"' : ""}></i>`).join("")}</span><span>Strength ${index + 1} of ${BOTS.length}</span></span>`
+    + `<small>${[goodMatch(savedRating())?.id === bot.id ? "🎯 Good match for you" : "", record ? `You: ${plural(record.w, "win")} · ${plural(record.l, "loss")}${record.d ? ` · ${plural(record.d, "draw")}` : ""}` : `You haven't played ${bot.name} yet`].filter(Boolean).join(" · ")}</small>`;
+  byId("bot-plays").textContent = `${bot.name} the ${bot.kind} · ${bot.group} · rated ≈${bot.rating} (estimate). ${bot.plays}`;
+  byId("start-game-btn").textContent = `Play ${bot.name}`;
   for (const b of document.querySelectorAll("#color-options [data-color]")) b.setAttribute("aria-pressed", String(b.dataset.color === gameChoice.color));
   byId("opt-coach").checked = gameChoice.coach;
   byId("opt-undo").checked = gameChoice.undo;
@@ -356,6 +353,7 @@ function renderNewGame() {
 }
 function chooseBot(id) {
   const bot = botById(id);
+  if (bot.id === gameChoice.level) return; // tapping the chosen bot again keeps the help switches
   // Help starts on for the easier bots and off for the harder ones; the player can change it.
   gameChoice = { ...gameChoice, level: bot.id, coach: bot.helpers, undo: bot.helpers, hints: bot.helpers };
 }
@@ -370,7 +368,7 @@ byId("bot-picker").addEventListener("click", (e) => {
 // already played a bot or picked one. It only picks the starting bot.
 byId("botstart-options").innerHTML = BOT_START.map((a) => {
   const bot = botById(a.bot);
-  return `<button type="button" class="set-card" data-start="${a.id}"><span class="set-emoji" aria-hidden="true">${bot.emoji}</span><span class="set-text"><strong>${a.label}</strong><small>Start with ${bot.name} the ${bot.kind}</small></span></button>`;
+  return `<button type="button" class="set-card" data-start="${a.id}"><span class="set-emoji" aria-hidden="true">${botFace(bot.id)}</span><span class="set-text"><strong>${a.label}</strong><small>Start with ${bot.name} the ${bot.kind}</small></span></button>`;
 }).join("");
 const needsBotStart = () => !readJson("botStart", null) && !readJson("gamePrefs", null) && !Object.keys(readJson("games", {})).some(botById);
 function answerBotStart(answer) {
@@ -402,6 +400,7 @@ function openNewGame(kind = "bot") {
   if (needsBotStart()) { openOverlay("botstart-overlay", { focus: "#botstart-options button" }); return; }
   const last = readJson("gamePrefs", {}).level;
   if (last && last !== gameChoice.level && botById(last)) chooseBot(last);
+  byId("newgame-more").open = false;
   renderNewGame();
   openOverlay("newgame-overlay", { focus: "#start-game-btn" });
 }
@@ -434,7 +433,7 @@ function openRating() {
   byId("rating-stats").innerHTML = [["Best", `≈${rating.best}`], ["Rated games", rating.games], ["Status", rating.games < PROVISIONAL_GAMES ? `Settling (${PROVISIONAL_GAMES - rating.games} more)` : "Settled"]]
     .map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const match = goodMatch(rating);
-  byId("rating-match").innerHTML = match ? `🎯 A good match for you: <strong>${match.emoji} ${match.name} the ${match.kind}</strong> (≈${match.rating}).` : "";
+  byId("rating-match").innerHTML = match ? `🎯 A good match for you: <strong>${botFace(match.id)} ${match.name} the ${match.kind}</strong> (≈${match.rating}).` : "";
   openOverlay("rating-overlay", { focus: "#rating-overlay .overlay-close" });
 }
 byId("rating-btn").addEventListener("click", openRating);
@@ -844,6 +843,8 @@ document.addEventListener("visibilitychange", () => {
 let puzzlesReady = false;
 const setSizes = () => Object.fromEntries(SETS.map((s) => [s.id, puzzleList(s.id).length]));
 
+/** A badge's picture: its emoji, or the bot for a "win against" badge. */
+const badgePicture = (badge) => (badge.bot ? botFace(badge.bot) : badge.emoji);
 function runBadgeCheck() {
   if (!puzzlesReady) return; // set sizes are needed first
   const { fresh, first } = checkBadges(setSizes());
@@ -851,7 +852,7 @@ function runBadgeCheck() {
     // Progress from before badges existed: one summary, not a flood.
     showBadgeBanner(`<strong>🏅 You've already earned ${fresh.length} badge${fresh.length === 1 ? "" : "s"}!</strong><small>${cheer()}Tap to see them.</small>`);
   } else {
-    for (const badge of fresh) showBadgeBanner(`<strong>🏅 Badge earned: ${badge.emoji} ${badge.title}</strong><small>${cheer()}Tap to see all your badges.</small>`);
+    for (const badge of fresh) showBadgeBanner(`<strong>🏅 Badge earned: ${badgePicture(badge)} ${badge.title}</strong><small>${cheer()}Tap to see all your badges.</small>`);
   }
   if (fresh.length) {
     if (currentScreen() === "home") renderHome();
@@ -920,7 +921,7 @@ function renderAchievements() {
     return `<section class="badge-group"><h3>${group} · ${got} of ${list.length}</h3><div class="badge-grid">${list.map((b) => {
       const when = earned[b.id];
       return `<div class="badge ${when ? "is-earned" : "is-locked"}" data-badge="${b.id}">
-        <span class="badge-emoji" aria-hidden="true">${b.emoji}</span>
+        <span class="badge-emoji" aria-hidden="true">${badgePicture(b)}</span>
         <span class="badge-title">${when ? "" : '<span class="visually-hidden">Locked: </span>'}${b.title}</span>
         <span class="badge-hint">${when ? `Earned ${new Date(when).toLocaleDateString()}` : b.hint}</span>
       </div>`;
@@ -928,7 +929,7 @@ function renderAchievements() {
   }).join("");
 }
 byId("achievements-btn").addEventListener("click", () => openScreen("achievements"));
-for (const id of ["achievements-coach", "tip-coach", "badge-banner-coach"]) byId(id).innerHTML = coachSvg(64, id === "achievements-coach" ? "cheer" : "happy");
+for (const id of ["achievements-coach", "tip-coach", "badge-banner-coach"]) byId(id).innerHTML = coachFace(64, id === "achievements-coach" ? "cheer" : "happy");
 
 async function start() {
   initOverlays();

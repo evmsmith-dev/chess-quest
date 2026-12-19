@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Skye the eagle. Original drawing. -->
+<defs><radialGradient id="r6d4528" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a48c7a"/><stop offset=".5" stop-color="#6d4528"/><stop offset="1" stop-color="#4e321d"/></radialGradient><radialGradient id="r8e5f3b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#b99c85"/><stop offset=".5" stop-color="#8e5f3b"/><stop offset="1" stop-color="#66442a"/></radialGradient><radialGradient id="rf4f1ea" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f8f6f2"/><stop offset=".5" stop-color="#f4f1ea"/><stop offset="1" stop-color="#b0aea8"/></radialGradient><radialGradient id="rf6b023" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f9ce77"/><stop offset=".5" stop-color="#f6b023"/><stop offset="1" stop-color="#b17f19"/></radialGradient><radialGradient id="rf7f5ef" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#faf9f5"/><stop offset=".5" stop-color="#f7f5ef"/><stop offset="1" stop-color="#b2b0ac"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M136 140 L188 168 L170 172 L176 184 L154 178 L120 160 Z" fill="url(#rf4f1ea)" />
+<path d="M74 84 C56 108 56 150 82 170 C110 182 146 170 152 146 C158 116 140 92 118 76 Z" fill="url(#r6d4528)" />
+<path d="M108 92 C140 96 166 124 172 164 C156 160 150 166 142 158 C134 166 124 160 120 152 C108 154 100 138 98 120 C98 106 100 96 108 92 Z" fill="url(#r8e5f3b)" />
+<path d="M118 116 Q138 130 148 150 M110 124 Q124 138 130 152" fill="none" stroke="#5a3820" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 30 C104 14 132 32 130 66 C130 84 134 92 126 100 L116 94 L108 106 L98 96 L88 106 L80 94 L70 98 C62 76 60 44 78 30 Z" fill="url(#rf7f5ef)" />
+<path d="M66 52 C44 46 24 58 20 78 C20 88 24 92 28 90 C30 80 38 78 48 78 C60 80 68 74 70 66 Z" fill="url(#rf6b023)" />
+<path d="M30 72 Q48 68 66 70" fill="none" stroke="#b87510" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="86" cy="52" r="7" fill="#2b2420"/>
+<circle cx="83.9" cy="49.5" r="2.5" fill="#fff"/>
+<path d="M74 42 L98 44" fill="none" stroke="#b9b2a2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M94 172 v10 l-10 4 M94 182 l8 4 M122 170 v12 l-10 4 M122 182 l8 4" fill="none" stroke="#f0a41c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

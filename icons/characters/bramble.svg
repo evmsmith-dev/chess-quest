@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: Bramble the hedgehog. Original drawing. -->
+<defs><radialGradient id="r7b4f32" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ad9280"/><stop offset=".5" stop-color="#7b4f32"/><stop offset="1" stop-color="#593924"/></radialGradient><radialGradient id="rc99a6b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#dec0a3"/><stop offset=".5" stop-color="#c99a6b"/><stop offset="1" stop-color="#916f4d"/></radialGradient><radialGradient id="rd9a877" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#e7c9ab"/><stop offset=".5" stop-color="#d9a877"/><stop offset="1" stop-color="#9c7956"/></radialGradient><radialGradient id="rf0cfa2" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f6e1c5"/><stop offset=".5" stop-color="#f0cfa2"/><stop offset="1" stop-color="#ad9575"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<ellipse cx="72" cy="176" rx="13" ry="8" fill="url(#rc99a6b)" />
+<ellipse cx="104" cy="176" rx="13" ry="8" fill="url(#rc99a6b)" />
+<ellipse cx="150" cy="176" rx="13" ry="8" fill="url(#rc99a6b)" />
+<path d="M52 151 L35 145 L50 134 L35 123 L53 116 L41 101 L60 100 L53 83 L72 87 L70 68 L86 78 L90 59 L103 73 L112 56 L121 73 L134 59 L138 78 L154 68 L152 87 L171 83 L164 100 L183 101 L171 116 L189 123 L174 134 L189 145 L172 151 L172 170 L60 170 Z" fill="url(#r7b4f32)" />
+<path d="M80 136 L67 127 L82 123 L73 111 L89 112 L84 97 L98 104 L99 88 L110 99 L116 84 L123 98 L134 86 L135 102 L149 95 L146 110 L161 107 L153 121 L169 124 L156 133 L150 160 L86 160 Z" fill="#a8754d" opacity="0.75"/>
+<path d="M82 92 C60 98 34 120 18 138 C14 148 26 160 46 166 C70 174 98 172 104 158 C112 134 106 96 82 92 Z" fill="url(#rf0cfa2)" />
+<ellipse cx="86" cy="106" rx="11" ry="12" fill="url(#rd9a877)" />
+<circle cx="60" cy="128" r="7" fill="#2b2420"/>
+<circle cx="57.9" cy="125.5" r="2.5" fill="#fff"/>
+<ellipse cx="19" cy="140" rx="8" ry="7" fill="#2b2420"/>
+<path d="M34 154 Q46 160 56 152" fill="none" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="72" cy="146" rx="8" ry="5" fill="#f08f7d" opacity=".6"/>
+</svg>

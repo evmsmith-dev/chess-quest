@@ -13,6 +13,7 @@ import { startReview } from "./review.js";
 import { setting } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
+import { botFace } from "../ui/faces.js";
 import { recordRatedGame } from "../lib/rating.js";
 
 const byId = (id) => document.getElementById(id);
@@ -79,14 +80,14 @@ function begin(saved) {
     setMessage(game.history().length ? turnMessage() : `${label("w")} moves first. Pass the device after each move.`);
     return;
   }
-  setTitle(`${BOT[g.level].emoji} ${BOT[g.level].name}`, g.color === "w" ? "You play White" : "You play Black");
+  setTitle(BOT[g.level].name, g.color === "w" ? "You play White" : "You play Black", botFace(BOT[g.level].id));
   board.setOrientation(g.color);
   render(false);
   controls();
   save();
   if (game.turn() !== g.color) botTurn();
   // The bot says hello unless the coach (and its chatter) is switched off in Settings.
-  else setMessage(game.history().length ? "Your move." : `${setting("coach") ? `${BOT[g.level].emoji} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
+  else setMessage(game.history().length ? "Your move." : `${setting("coach") ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
 }
 
 function leave() {
@@ -157,7 +158,7 @@ function render(animate = true, lastMove = null) {
   const bot = BOT[g.level];
   const botColor = g.color === "w" ? "b" : "w";
   setBars(
-    { name: bot.name, emoji: bot.emoji, captured: caps[botColor], color: botColor, plus: plus(botColor), status: g.thinking ? '<span class="thinking">thinking</span>' : "" },
+    { name: bot.name, emoji: botFace(bot.id), captured: caps[botColor], color: botColor, plus: plus(botColor), status: g.thinking ? '<span class="thinking">thinking</span>' : "" },
     { name: "You", emoji: "🙂", captured: caps[g.color], color: g.color, plus: plus(g.color) },
   );
   setMoveList(game.history());
@@ -217,7 +218,7 @@ function review() {
     onExit: () => {
       if (g !== game) return;
       useMode(mode);
-      setTitle(friend ? "Two players" : `${BOT[game.level].emoji} ${BOT[game.level].name}`, friend ? `${nameOf("w")} vs ${nameOf("b")}` : game.color === "w" ? "You play White" : "You play Black");
+      setTitle(friend ? "Two players" : BOT[game.level].name, friend ? `${nameOf("w")} vs ${nameOf("b")}` : game.color === "w" ? "You play White" : "You play Black", friend ? "" : botFace(BOT[game.level].id));
       render(false);
       setMessage(game.over.result === "draw" ? drawMessage(game.over.reason) : friend ? `${label(game.over.result)} won.` : game.over.result === game.color ? "You won! 🎉" : "The bot won this time.");
     },
@@ -352,7 +353,7 @@ function finishIfOver(forced) {
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
       text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
-        + (next ? ` Next up: ${next.emoji} ${next.name} the ${next.kind}.` : ""),
+        + (next ? ` Next up: ${next.name} the ${next.kind}.` : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
       // After a win, the next bot up is one tap away (the game can still be reviewed from the

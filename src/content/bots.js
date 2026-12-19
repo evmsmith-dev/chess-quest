@@ -5,7 +5,9 @@
 // Fields:
 //   id        saved with games and records: never change it once shipped ("beginner" and
 //             "intermediate" are the two bots from before the ladder)
-//   name, kind, emoji
+//   name, kind
+//   emoji     stands in for the bot in plain text (scripts); the app shows its drawing,
+//             icons/characters/<id>.svg
 //   group     the difficulty tier shown in the picker ("Beginner", "Intermediate", "Advanced")
 //   about     one short line about its personality
 //   plays     its strength in plain words (no ratings: they'd only be guesses)

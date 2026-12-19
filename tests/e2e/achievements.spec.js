@@ -40,7 +40,7 @@ test("the banner goes away by itself, and the Tip Card has the coach", async ({ 
   await openApp(page, { storage: { achievements: {} } });
   await page.locator("#learn-btn").click();
   await pickLesson(page, "rook");
-  await expect(page.locator("#tip-overlay .tip-coach svg")).toBeVisible();
+  await expect(page.locator("#tip-overlay .tip-coach img")).toBeVisible();
   await expect(page.locator("#tip-overlay .tip-coach .tip-kicker")).toContainText("Coach Knightly");
   await page.evaluate(() => {
     const p = JSON.parse(localStorage.getItem("chessQuest_lessons") || "{}");

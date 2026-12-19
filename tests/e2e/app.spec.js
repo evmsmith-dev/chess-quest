@@ -92,7 +92,7 @@ test("an unfinished game can be continued from Home", async ({ page }) => {
   await openApp(page, { storage: { current: { level: "intermediate", color: "w", coach: false, undo: false, hints: false, moves: ["e2e4", "e7e5"] } } });
   await expect(page.locator("#continue-btn")).toBeVisible();
   await page.locator("#continue-btn").click();
-  await expect(page.locator("#play-title")).toHaveText("🐉 Ember");
+  await expect(page.locator("#play-title")).toHaveText("Ember");
   await expect(page.locator("#move-list")).toContainText("e5");
   await expect(page.locator("#ctl-undo")).toHaveCount(0);
 });
@@ -450,7 +450,7 @@ test("game review finds a hung queen and lets you try a better move", async ({ p
   await expect(page.locator("#message")).toContainText("Better:");
   // Back returns to the finished game.
   await page.goBack();
-  await expect(page.locator("#play-title")).toHaveText("🦦 Sunny");
+  await expect(page.locator("#play-title")).toHaveText("Sunny");
   await expect(page.locator("#ctl-review")).toBeVisible();
 });
 
@@ -700,7 +700,7 @@ test("Learn: the current unit is open, the rest fold, and opening one is remembe
 test("returning players see their record, not Start here", async ({ page }) => {
   await openApp(page, { storage: { lessons: { board: { stars: 3 } }, games: { beginner: { w: 2, l: 1, d: 0 } } } });
   await expect(page.locator("#start-here")).toBeHidden();
-  await expect(page.locator("#play-summary")).toContainText("Bot ladder: won against 1 of 9 · next up: 🐢 Shelly");
+  await expect(page.locator("#play-summary")).toContainText("Bot ladder: won against 1 of 9 · next up: Shelly");
 });
 
 test("pop-up buttons stay on screen even when the pop-up has to scroll", async ({ page }) => {
@@ -785,10 +785,13 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
   await page.getByRole("button", { name: /I know the rules/ }).click();
   await expect(page.locator("#newgame-overlay")).toBeVisible();
   await expect(page.locator('#bot-picker [data-bot="beginner"]')).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("#bot-about")).toContainText("Sunny the otter");
-  await expect(page.locator("#bot-about")).toContainText("Beginner · 3 of 9");
-  await expect(page.locator("#bot-about")).toContainText("knows the rules but misses tricks");
-  await expect(page.locator("#bot-picker .bot-group-label")).toHaveText(["Beginner", "Intermediate", "Advanced"]);
+  await expect(page.locator("#bot-about")).toContainText("Strength 3 of 9");
+  await expect(page.locator("#start-game-btn")).toHaveText("Play Sunny");
+  // The finer points wait under "More options".
+  await expect(page.locator("#bot-plays")).toBeHidden();
+  await page.locator("#newgame-more summary").click();
+  await expect(page.locator("#bot-plays")).toContainText("Sunny the otter · Beginner · rated ≈600 (estimate).");
+  await expect(page.locator("#bot-plays")).toContainText("knows the rules but misses tricks");
   // Any bot can be picked, even the top one.
   await page.locator('#bot-picker [data-bot="intermediate"]').click();
   await expect(page.locator('#bot-picker [data-bot="intermediate"]')).toHaveAttribute("aria-checked", "true");
@@ -803,10 +806,10 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
   await page.reload();
   await expect(page.locator("#continue-btn")).toContainText("vs Pip the chick");
   await page.locator("#continue-btn").click();
-  await expect(page.locator("#play-title")).toHaveText("🐣 Pip");
+  await expect(page.locator("#play-title")).toHaveText("Pip");
   await tapMove(page, "h5", "f7");
   await expect(page.locator("#result-overlay")).toBeVisible();
-  await expect(page.locator("#result-text")).toContainText("Next up: 🦔 Bramble the hedgehog.");
+  await expect(page.locator("#result-text")).toContainText("Next up: Bramble the hedgehog.");
   // Badges come one at a time ("Game on" first): close banners until Pip's shows.
   await expect.poll(async () => {
     const text = await page.locator("#badge-banner-body").textContent();
@@ -815,16 +818,36 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
     return false;
   }).toBe(true);
   await page.locator("#result-primary").click();
-  await expect(page.locator("#play-title")).toHaveText("🦔 Bramble");
+  await expect(page.locator("#play-title")).toHaveText("Bramble");
   await expect(page.locator("#message")).toContainText("Bramble: “Ooh, shiny pieces!");
   await page.goBack();
-  await expect(page.locator("#play-summary")).toContainText("won against 1 of 9 · next up: 🦔 Bramble");
+  await expect(page.locator("#play-summary")).toContainText("won against 1 of 9 · next up: Bramble");
   await page.locator("#new-game-btn").click();
   await expect(page.locator('#bot-picker [data-bot="bramble"]')).toHaveAttribute("aria-checked", "true"); // the bot played last
   await expect(page.locator('#bot-picker [data-bot="bramble"]')).toHaveClass(/is-next/);
   await expect(page.locator('#bot-picker [data-bot="pip"]')).toHaveAttribute("aria-label", "Pip the chick, Beginner, won");
   await page.locator('#bot-picker [data-bot="pip"]').click();
   await expect(page.locator("#bot-about")).toContainText("You: 1 win · 0 losses");
+});
+
+test("the bot picker shows all nine drawn bots, each with its whole name, and the Play button in view", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#new-game-btn").click();
+  await expect(page.locator("#bot-picker [data-bot]")).toHaveCount(9);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("#bot-picker img")].filter((i) => i.naturalWidth > 0).length)).toBe(9);
+  for (const size of ["100%", "130%"]) {
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+    const cut = await page.evaluate(() => [...document.querySelectorAll("#bot-picker .bot-name")].filter((n) => n.getBoundingClientRect().width > n.closest(".bot-chip").clientWidth).map((n) => n.textContent));
+    expect(cut, `names wider than their tile at ${size}`).toEqual([]);
+    const card = await page.locator("#newgame-overlay .overlay-card").evaluate((c) => c.scrollWidth - c.clientWidth);
+    expect(card, `sideways scroll at ${size}`).toBeLessThanOrEqual(0);
+    await expect(page.locator("#start-game-btn")).toBeInViewport({ ratio: 1 });
+  }
+  // Tapping the chosen bot again keeps the help switches as the player set them.
+  await page.locator("#newgame-more summary").click();
+  await page.locator("#opt-hints").uncheck();
+  await page.locator('#bot-picker [aria-checked="true"]').click();
+  await expect(page.locator("#opt-hints")).not.toBeChecked();
 });
 
 test("with the coach off, bots don't chat", async ({ page }) => {
@@ -861,7 +884,7 @@ test("your rating: starts from the question, changes after a bot game, and shows
   await expect(page.locator("#rating-chart svg")).toHaveAttribute("aria-label", /from 600 to 632 over 1 game/);
   await expect(page.locator("#rating-stats")).toContainText("Settling (9 more)");
   await expect(page.locator("#rating-overlay")).toContainText("isn't an official rating");
-  await expect(page.locator("#rating-match")).toContainText("A good match for you: 🐢 Shelly");
+  await expect(page.locator("#rating-match")).toContainText("A good match for you: Shelly");
 });
 
 test("Advanced challenges: the three new sets are listed, and a three-move puzzle can be solved", async ({ page }) => {
