@@ -213,6 +213,7 @@ function review() {
     opponentOf: (color) => (friend ? nameOf(color === "w" ? "b" : "w") : "the bot"),
     sub: friend ? `${nameOf("w")} vs ${nameOf("b")}` : `vs ${BOT[game.level].name}`,
     orientation: board.orientation,
+    practice: !friend,
     onExit: () => {
       if (g !== game) return;
       useMode(mode);

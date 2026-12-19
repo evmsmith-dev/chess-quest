@@ -80,6 +80,7 @@ export const BADGES = [
   { id: "deep-thinker", group: "Puzzles", emoji: "🌊", title: "Deep thinker", hint: "Complete Sacrifices, Quiet moves and Combinations.", earned: (s) => ["sacrifice", "quiet", "combo"].every(s.setDone) },
   { id: "quick-10", group: "Puzzles", emoji: "⚡", title: "Quick thinker", hint: "Solve 10 puzzles in one Speed drill.", earned: (s) => s.drillBest >= 10 },
   { id: "quick-20", group: "Puzzles", emoji: "🌩️", title: "Lightning", hint: "Solve 20 puzzles in one Speed drill.", earned: (s) => s.drillBest >= 20 },
+  { id: "second-chances", group: "Puzzles", emoji: "🔁", title: "Comeback", hint: "Learn 5 positions in Second chances.", earned: (s) => (s.m.secondLearned || 0) >= 5 },
   { id: "daily-first", group: "Puzzles", emoji: "📅", title: "Daily puzzler", hint: "Solve a daily puzzle.", earned: (s) => s.dailyDays >= 1 },
   { id: "streak-7", group: "Puzzles", emoji: "🗓️", title: "Week of chess", hint: "Solve the daily puzzle 7 days in a row. (Once earned, it's yours to keep.)", earned: (s) => s.bestStreak >= 7 },
   // Endgames

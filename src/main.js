@@ -26,6 +26,8 @@ import { getBackend, onlineConfigured } from "./online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "./online/connection.js";
 import { AVATARS, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
 import { dailyStats, statsLine } from "./screens/puzzle.js";
+import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
+import { secondStatus } from "./lib/second.js";
 import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks } from "./screens/puzzle.js";
 
 const byId = (id) => document.getElementById(id);
@@ -140,6 +142,16 @@ byId("unit-list").addEventListener("click", (e) => {
 
 // ---------- Challenges ----------
 
+/** The Second chances card: a button when positions are ready, otherwise a note. */
+function secondCard() {
+  const { total, due, next } = secondStatus();
+  const note = due ? "Find the better move in positions from your own games" : total ? `All caught up. The next one comes back ${inDays(daysUntil(next))}.` : "Review a game, and moves you missed come back here to try again.";
+  const inside = `<span class="set-emoji" aria-hidden="true">🔁</span>
+      <span class="set-text"><strong>Second chances</strong><small>${note}</small></span>`;
+  return due ? `<button type="button" class="set-card" id="second-btn">${inside}<span class="set-count">${due} ready</span></button>`
+    : `<div class="set-card" id="second-card">${inside}</div>`;
+}
+
 function renderChallenges() {
   const tiers = ["Beginner", "Intermediate", "Advanced"];
   const drill = `<button type="button" class="set-card drill-card" id="drill-btn">
@@ -147,7 +159,7 @@ function renderChallenges() {
       <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
       <span class="set-count" aria-hidden="true">➜</span>
     </button>`;
-  byId("set-list").innerHTML = drill + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
+  byId("set-list").innerHTML = secondCard() + drill + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
     const status = setStatus(set.id);
     const { total, solved: count } = status;
     const badge = status.perfect ? "👑 " : status.complete ? "✓ " : "";
@@ -177,6 +189,7 @@ function renderBosses() {
     + `<h3 class="tier-title">Advanced bosses</h3>` + ADVANCED_BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("");
 }
 byId("set-list").addEventListener("click", (e) => {
+  if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
   const boss = e.target.closest("[data-boss]")?.dataset.boss;
   if (boss) { startBoss(boss); return; }
