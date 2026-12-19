@@ -239,7 +239,7 @@ export class Board {
 
   /**
    * Highlights: { lastMove: [from, to], check: square, hint: [squares], stars: [squares],
-   * good: square, bad: square }. Anything left out is cleared.
+   * good: square(s), bad: square(s) }. Anything left out is cleared.
    */
   setHighlights({ lastMove = [], check = null, hint = [], stars = [], good = null, bad = null } = {}) {
     for (const [square, button] of Object.entries(this.squareEls)) {
@@ -247,8 +247,8 @@ export class Board {
       button.classList.toggle("is-check", square === check);
       button.classList.toggle("is-hint", hint.includes(square));
       button.classList.toggle("has-star", stars.includes(square));
-      button.classList.toggle("is-good", square === good);
-      button.classList.toggle("is-bad", square === bad);
+      button.classList.toggle("is-good", [].concat(good).includes(square));
+      button.classList.toggle("is-bad", [].concat(bad).includes(square));
     }
     this.marks = Object.fromEntries(stars.map((s) => [s, { label: "star" }]));
     this.updateLabels();

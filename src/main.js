@@ -321,7 +321,7 @@ let gameChoice = { ...DEFAULT_GAME, ...readJson("gamePrefs", {}) };
 
 // The opponent picker: all the bots at once, one row per tier (Beginner, Intermediate, …), easiest
 // first. Every bot is open; "Next up" marks the next step on the ladder. Only what helps to choose
-// is in view; the rating estimate and the help switches are under "More options".
+// is in view; the rating estimate and take-backs are under "More options".
 function renderNewGame() {
   const games = readJson("games", {});
   if (!botById(gameChoice.level)) gameChoice.level = BOTS[0].id;
@@ -347,13 +347,27 @@ function renderNewGame() {
   byId("bot-plays").textContent = `${bot.name} the ${bot.kind} · ${bot.group} · rated ≈${bot.rating} (estimate). ${bot.plays}`;
   byId("start-game-btn").textContent = `Play ${bot.name}`;
   for (const b of document.querySelectorAll("#color-options [data-color]")) b.setAttribute("aria-pressed", String(b.dataset.color === gameChoice.color));
-  byId("opt-coach").checked = gameChoice.coach;
+  const help = helpLevel(gameChoice);
+  for (const b of document.querySelectorAll("#help-options [data-help]")) b.setAttribute("aria-pressed", String(b.dataset.help === help));
+  byId("help-about").textContent = HELP_ABOUT[help];
   byId("opt-undo").checked = gameChoice.undo;
-  byId("opt-hints").checked = gameChoice.hints;
 }
+// "Help from Coach Knightly" is one choice, saved as the two switches it replaced, so older saved
+// games and choices still work: coach (he warns before a big mistake) and hints (Help me think).
+const HELP = { guided: { coach: true, hints: true }, ask: { coach: false, hints: true }, off: { coach: false, hints: false } };
+const HELP_ABOUT = {
+  guided: "He warns you about big mistakes, and gives clues when you ask.",
+  ask: "He stays quiet until you tap Help me think.",
+  off: "You're on your own. Good luck!",
+};
+const helpLevel = ({ coach, hints }) => (coach ? "guided" : hints ? "ask" : "off");
+byId("help-options").addEventListener("click", (e) => {
+  const help = e.target.closest("[data-help]")?.dataset.help;
+  if (help) { gameChoice = { ...gameChoice, ...HELP[help] }; renderNewGame(); }
+});
 function chooseBot(id) {
   const bot = botById(id);
-  if (bot.id === gameChoice.level) return; // tapping the chosen bot again keeps the help switches
+  if (bot.id === gameChoice.level) return; // tapping the chosen bot again keeps the help choice
   // Help starts on for the easier bots and off for the harder ones; the player can change it.
   gameChoice = { ...gameChoice, level: bot.id, coach: bot.helpers, undo: bot.helpers, hints: bot.helpers };
 }
@@ -387,10 +401,9 @@ byId("color-options").addEventListener("click", (e) => {
   const color = e.target.closest("[data-color]")?.dataset.color;
   if (color) { gameChoice.color = color; renderNewGame(); }
 });
-for (const [id, key] of [["opt-coach", "coach"], ["opt-undo", "undo"], ["opt-hints", "hints"]]) {
-  byId(id).addEventListener("change", (e) => { gameChoice[key] = e.target.checked; });
-}
+byId("opt-undo").addEventListener("change", (e) => { gameChoice.undo = e.target.checked; });
 byId("start-game-btn").addEventListener("click", () => {
+  gameChoice = { ...gameChoice, ...HELP[helpLevel(gameChoice)] };
   writeJson("gamePrefs", gameChoice);
   const choice = { ...gameChoice };
   closeTopThen(() => newGame(choice));

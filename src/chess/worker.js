@@ -1,7 +1,7 @@
 // The bot thinks here, off the main thread, so the board never freezes while it searches.
 // Messages: { id, type: "move", fen, history, level, overrides } → { id, move: "e2e4" | null }
 //           { id, type: "hint", fen, history } → { id, move, score }
-//           { id, type: "review", fens, depth, timeMs } → { id, progress } while working, then
+//           { id, type: "review", fens, depth, timeMs, near, history } → { id, progress } while working, then
 //             { id, scores: [[{ uci, score }, …] for each fen] } (every legal move, best first)
 // `history` is the list of earlier FENs (since the last capture or pawn move) so the bot knows
 // about repetitions.
@@ -20,9 +20,9 @@ self.addEventListener("message", (event) => {
   const { id, type, fen, history, level, overrides } = event.data;
   try {
     if (type === "review") {
-      const { fens, depth = 3, timeMs = 220 } = event.data;
+      const { fens, depth = 3, timeMs = 220, near = null } = event.data;
       const scores = fens.map((f, i) => {
-        const result = searcher.rootScores(new Position(f), { depth, timeMs }).map((r) => ({ uci: uciString(r.move), score: r.score }));
+        const result = searcher.rootScores(load(f, history), { depth, timeMs, near }).map((r) => ({ uci: uciString(r.move), score: r.score }));
         self.postMessage({ id, progress: (i + 1) / fens.length });
         return result;
       });

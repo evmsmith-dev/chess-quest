@@ -37,13 +37,13 @@ function getWorker() {
   return worker;
 }
 
-function runHere({ type, fen, history = [], level, overrides, fens, depth, timeMs }) {
+function runHere({ type, fen, history = [], level, overrides, fens, depth, timeMs, near = null }) {
   fallbackSearcher ||= new Searcher();
+  const load = (f) => { const p = new Position(f); p.hashes = history.map((h) => new Position(h).hash); return p; };
   if (type === "review") {
-    return { scores: fens.map((f) => fallbackSearcher.rootScores(new Position(f), { depth, timeMs }).map((r) => ({ uci: uciString(r.move), score: r.score }))) };
+    return { scores: fens.map((f) => fallbackSearcher.rootScores(load(f), { depth, timeMs, near }).map((r) => ({ uci: uciString(r.move), score: r.score }))) };
   }
-  const pos = new Position(fen);
-  pos.hashes = history.map((f) => new Position(f).hash);
+  const pos = load(fen);
   if (type === "move") {
     const m = chooseMove(pos, level, fallbackSearcher, Math.random, overrides);
     return { move: m ? uciString(m) : null };
@@ -66,9 +66,10 @@ function ask(message, onProgress) {
 /**
  * Scores every legal move in each position (for game review). `onProgress(fraction)` is called
  * as positions are done. Resolves an array (one per FEN) of [{ uci, score }], best first.
+ * `near` (see rootScores) is quicker when only the best moves matter; `history` is for one FEN.
  */
-export async function scorePositions(fens, { depth = 3, timeMs = 220 } = {}, onProgress) {
-  return (await ask({ type: "review", fens, depth, timeMs }, onProgress)).scores;
+export async function scorePositions(fens, { depth = 3, timeMs = 220, near = null, history = [] } = {}, onProgress) {
+  return (await ask({ type: "review", fens, depth, timeMs, near, history }, onProgress)).scores;
 }
 
 /** The bot's move for `fen` at `level`, as "e2e4" (or null if it has none). */

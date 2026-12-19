@@ -19,7 +19,7 @@
 //             Stockfish's scale is a computer one, roughly like people's around 1500). Pip to
 //             Shelly are below Stockfish's weakest setting, so theirs are still guesses.
 //   engine    { level, ...overrides } for chooseMove in src/chess/engine.js
-//   helpers   whether Coach, Take-backs and Hints start switched on
+//   helpers   whether a game starts Guided (Coach Knightly helps) with take-backs, or on your own
 //   tier      "core" bots make up the Ladder climber badge, "advanced" bots the Summit badge
 //             (so adding a tier never changes what an earlier badge asks for)
 //   badge     { id, title }: the "first win" badge (ids of earlier badges are kept)
