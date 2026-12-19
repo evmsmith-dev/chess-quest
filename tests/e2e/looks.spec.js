@@ -1,13 +1,13 @@
 // Board colors, piece styles and the tilted view.
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, dragMove } from "./helpers.js";
+import { openApp, square, tapMove, dragMove, pickLesson } from "./helpers.js";
 
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_settings")));
 const standing = (page, name) => page.locator(`#board .piece[data-on="${name}"]:not(.leaving)`);
 
 async function openLesson(page) {
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="italian"]').click();
+  await pickLesson(page, "italian");
   await page.locator("#tip-overlay .primary").click();
 }
 

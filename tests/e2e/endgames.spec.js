@@ -2,7 +2,7 @@
 // player's moves (so these check the goals work end to end, not the player's skill).
 import { test, expect } from "@playwright/test";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
-import { openApp, tapMove } from "./helpers.js";
+import { openApp, tapMove, pickLesson } from "./helpers.js";
 
 const searcher = new Searcher();
 
@@ -71,7 +71,7 @@ test("square rule: catch the pawn (hold), then race to promote", async ({ page }
   test.setTimeout(120000);
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="square-rule"]').click();
+  await pickLesson(page, "square-rule");
   await page.locator("#tip-overlay .primary").click();
   await page.getByRole("button", { name: "Yes: the king is already in the square" }).click();
   await page.locator("#ctl-next").click();
@@ -109,7 +109,7 @@ test("opposition: promote with the king's help, then hold the draw as Black", as
   test.setTimeout(180000);
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="opposition"]').click();
+  await pickLesson(page, "opposition");
   await page.locator("#tip-overlay .primary").click();
   await page.getByRole("button", { name: "White: Black has to move and give way" }).click();
   await page.locator("#ctl-next").click();
@@ -136,7 +136,7 @@ test("pawn breakthrough: b6, the second push, then play it out", async ({ page }
   test.setTimeout(120000);
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="breakthrough"]').click();
+  await pickLesson(page, "breakthrough");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "b5", "b6");
   await expect(page.locator("#message")).toContainText("b6!");
@@ -155,7 +155,7 @@ test("pawn breakthrough: b6, the second push, then play it out", async ({ page }
 test("Lucena: check, build the bridge, block the checks", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="lucena"]').click();
+  await pickLesson(page, "lucena");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "c1", "c8");
   await expect(page.locator("#message")).toContainText("right next to your pawn");
@@ -175,7 +175,7 @@ test("Lucena: check, build the bridge, block the checks", async ({ page }) => {
 test("Philidor: guard the 3rd row, then check from behind", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="philidor"]').click();
+  await pickLesson(page, "philidor");
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "a2", "a6");
   await expect(page.locator("#message")).toContainText("Ra6!");
@@ -191,7 +191,7 @@ test("the outside passed pawn: the lesson and the Advanced boss can be won", asy
   test.setTimeout(240000);
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="outside-passer"]').click();
+  await pickLesson(page, "outside-passer");
   await page.locator("#tip-overlay .primary").click();
   await page.getByRole("button", { name: /The a-pawn/ }).click();
   await page.locator("#ctl-next").click();

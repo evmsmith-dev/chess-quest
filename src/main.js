@@ -8,11 +8,12 @@ import { initInstall, refreshInstall } from "./ui/install.js";
 import { hapticsAvailable } from "./ui/haptics.js";
 import { alertPlayer, notificationPermission, enableNotifications } from "./ui/turnalert.js";
 import { unlockAudio, play } from "./ui/audio.js";
-import { loadPieceSprite } from "./ui/board.js";
+import { loadPieceSprite, pieceSvg } from "./ui/board.js";
 import { getSettings, updateSettings, onSettingsChange, setting } from "./lib/settings.js";
 import { readJson, writeJson } from "./storage.js";
 import { dateKey } from "./lib/random.js";
 import { UNITS, ALL_LESSONS } from "./content/lessons.js";
+import { LESSON_ART } from "./content/lesson-art.js";
 import { RULES } from "./content/rules.js";
 import { warmUp } from "./chess/bot.js";
 import { miniBoard } from "./screens/boardscreen.js";
@@ -34,6 +35,8 @@ const byId = (id) => document.getElementById(id);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // ---------- Home ----------
+
+const NEWCOMER_LESSONS = 3;
 
 function renderHome() {
   const saved = savedGame();
@@ -85,7 +88,15 @@ function renderHome() {
   byId("learn-btn").textContent = doneCount === 0 ? "Start" : next ? "Continue" : "Review";
   // Brand-new players: point them at the first lesson.
   byId("start-here").hidden = doneCount > 0;
-  byId("learn-card").classList.toggle("is-featured", doneCount === 0);
+  // Until they've found their feet, Learn comes before the daily puzzle, which can be a hard one.
+  // Solving a daily puzzle, or saying they play often, shows they don't need that.
+  const newcomer = doneCount < NEWCOMER_LESSONS && !Object.keys(dailyRecord()).length && !["often", "club"].includes(readJson("botStart", null));
+  const learnCard = byId("learn-card");
+  learnCard.classList.toggle("is-featured", newcomer);
+  const dailyCard = document.querySelector(".daily-card");
+  const isFirst = learnCard.nextElementSibling === dailyCard;
+  if (newcomer && !isFirst) dailyCard.before(learnCard);
+  if (!newcomer && isFirst) document.querySelector(".mode-list").prepend(learnCard);
 
   // Challenges.
   const solved = solvedPuzzles();
@@ -115,6 +126,20 @@ function renderHome() {
 
 // ---------- Learn ----------
 
+/** A lesson's picture: a few squares of a board (see lesson-art.js). Decoration only. */
+function lessonArt(id) {
+  const rows = (LESSON_ART[id] || "wp").split("/").map((row) => row.trim().split(/\s+/));
+  const cells = rows.flatMap((row, r) => row.map((cell, c) => {
+    const inside = /^[wb][kqrbnp]$/.test(cell) ? pieceSvg(cell) : cell === "." ? "" : cell;
+    return `<span class="${(r + c) % 2 ? "dark" : "light"}">${inside}</span>`;
+  }));
+  return `<span class="lesson-art" style="--n:${rows.length}" aria-hidden="true">${cells.join("")}</span>`;
+}
+
+// Units the player opened or closed by hand, until the app is closed. Otherwise only the unit
+// with the next lesson is open.
+const unitOpen = new Map();
+
 function renderLearn() {
   const progress = lessonProgress();
   const next = nextLesson();
@@ -126,18 +151,25 @@ function renderLearn() {
       const isNext = next && next.id === lesson.id;
       const stars = p ? `<span class="lesson-stars" aria-label="${p.stars} of 3 stars">${"★".repeat(p.stars)}<span class="dim">${"★".repeat(3 - p.stars)}</span></span>` : isNext ? '<span class="lesson-next">Next</span>' : "";
       return `<button type="button" class="lesson-node${p ? " is-done" : ""}${isNext ? " is-next" : ""}" data-lesson="${lesson.id}">
-        <span class="lesson-num" aria-hidden="true">${p ? "✓" : number}</span>
-        <span class="lesson-text"><strong>${escapeHtml(lesson.title)}</strong><small>${lesson.tasks.length} task${lesson.tasks.length === 1 ? "" : "s"}</small></span>
+        ${lessonArt(lesson.id)}
+        <span class="lesson-text"><strong>${escapeHtml(lesson.title)}</strong><small>Lesson ${number} · ${lesson.tasks.length} task${lesson.tasks.length === 1 ? "" : "s"}</small></span>
         ${stars}
       </button>`;
     }).join("");
+    const size = unit.lessons.length;
     const doneHere = unit.lessons.filter((l) => progress[l.id]).length;
-    return `<section class="unit"><h3 class="unit-title"><span aria-hidden="true">${unit.emoji}</span> ${escapeHtml(unit.title)}${unit.tier ? ` <span class="tier-tag">${unit.tier}</span>` : ""} <small>${doneHere}/${unit.lessons.length}</small></h3><div class="lesson-path">${lessons}</div></section>`;
+    const open = unitOpen.get(unit.id) ?? unit.lessons.some((l) => l.id === next?.id);
+    const count = doneHere === size ? '<span aria-hidden="true">✓</span> Done' : doneHere ? `${doneHere} of ${size}` : `${size} lessons`;
+    return `<details class="unit${doneHere === size ? " is-done" : ""}" data-unit="${unit.id}"${open ? " open" : ""}>
+      <summary class="unit-title"><span aria-hidden="true">${unit.emoji}</span><h3>${escapeHtml(unit.title)}</h3>${unit.tier ? `<span class="tier-tag">${unit.tier}</span>` : ""}<small>${count}</small></summary>
+      <div class="lesson-path">${lessons}</div></details>`;
   }).join("");
 }
 byId("unit-list").addEventListener("click", (e) => {
   const id = e.target.closest("[data-lesson]")?.dataset.lesson;
-  if (id) startLesson(id);
+  if (id) { startLesson(id); return; }
+  const unit = e.target.closest("summary")?.parentElement;
+  if (unit) unitOpen.set(unit.dataset.unit, !unit.open); // the click is about to flip it
 });
 
 // ---------- Challenges ----------

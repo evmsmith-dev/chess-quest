@@ -1,6 +1,6 @@
 // Every pop-up must be dismissable four ways: its ✕, a tap outside it, Escape, and Back.
 import { test, expect } from "@playwright/test";
-import { openApp, tapMove } from "./helpers.js";
+import { openApp, tapMove, pickLesson } from "./helpers.js";
 
 const OPENERS = {
   "settings-overlay": async (page) => page.locator("#settings-btn").click(),
@@ -57,7 +57,7 @@ const OPENERS = {
   },
   "tip-overlay": async (page) => {
     await page.locator("#learn-btn").click();
-    await page.locator('[data-lesson="rook"]').click();
+    await pickLesson(page, "rook");
   },
   "menu-overlay": async (page) => {
     await page.locator("#new-game-btn").click();

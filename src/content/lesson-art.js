@@ -1,0 +1,70 @@
+// A tiny board picture for each lesson, so lessons are easy to tell apart at a glance. Each one
+// shows the lesson's idea in as few squares as possible, read row by row from the top:
+//   "wr"              one big piece (or a sign, like "½")
+//   "a b / c d"       2 × 2 squares
+//   "a b c / … / …"   3 × 3 squares
+// "." is an empty square. The positions are real ones: the mates are mates, the pins are pins.
+export const LESSON_ART = {
+  board: ". . . / . . . / . . .",
+  rook: "wr", bishop: "wb", queen: "wq", king: "wk", knight: "wn", pawn: "wp",
+
+  values: "wq wr / wn wp",
+  "free-pieces": ". bn / wb .",
+  protect: ". wn / wp .",
+
+  check: "bk . / . wb",
+  escape: "bk . wr / . bb . / . . .",
+  checkmate: "bk . . / wq . . / . wk .",
+  "mate-in-one": "wr . bk / wr . . / . . .",
+
+  castling: ". . / wr wk",
+  promotion: "wq . / wp .",
+  "en-passant": ". . / wp bp",
+
+  stalemate: "bk . . / . . . / . wq .",
+  draws: "½",
+
+  opening: "wp . / . wn",
+  forks: "bk . br / . . . / . wn .",
+  "queen-mate": "bk . . / . wq . / . . wk",
+  "rook-mate": "bk . wr / . . . / wk . .",
+
+  center: "bp bp / wp wp",
+  develop: ". . / wb wn",
+  "castle-early": ". . . / wp wp wp / wr wk .",
+  traps: "bk bb / bp wq",
+
+  italian: "bn . . / . . bp / wb . wp",
+  "black-e4": "bp . / wp .",
+  "queens-gambit": ". bp / wp wp",
+  "traps-2": ". bp . / . . bp / . wb .",
+  "opening-checklist": "✓",
+
+  "black-d4": ". bp / . wp",
+  london: "wp . wb / . wp . / . . .",
+  scandinavian: "bp . / . wp",
+  sicilian: ". . . / bp . . / . . wp",
+  "odd-openings": "?",
+
+  "back-rank": "wr . bk / . bp bp / . . .",
+  smothered: ". br bk / wn bp bp / . . .",
+  "teamwork-mates": ". . bk / . wq . / wb . .",
+
+  pins: "bk . . / . bn . / . . wb",
+  skewers: "bq . . / . bk . / . . wb",
+  discovered: "bk . . / . wn . / . . wb",
+  "remove-defender": "bp . . / . bn . / . . wb",
+
+  "square-rule": ". . bk / . . . / wp . .",
+  opposition: ". bk . / . . . / . wk .",
+  "king-in-front": ". . . / . wk . / . wp .",
+  breakthrough: "bp bp bp / . . . / wp wp wp",
+
+  sacrifices: "br bk . / bp bp wb / . . .",
+  "quiet-moves": ". bk . / . . . / wq . wb",
+  combinations: "bk . bq / . bp . / wr wn wb",
+
+  lucena: ". wk . / . wp . / . . wr",
+  philidor: ". bk . / br . . / . wp wk",
+  "outside-passer": "wp . . / . . bp / . . wp",
+};

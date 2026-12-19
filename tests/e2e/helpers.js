@@ -23,6 +23,14 @@ export async function openApp(page, { storage = {}, online = true, clock = true,
 
 export const square = (page, name) => page.locator(`#board [data-square="${name}"]`);
 
+/** Starts a lesson from the Learn page, opening its unit first if it's folded. */
+export async function pickLesson(page, id) {
+  const lesson = page.locator(`[data-lesson="${id}"]`);
+  await expect(lesson).toBeAttached();
+  if (!(await lesson.isVisible())) await page.locator(`.unit:has([data-lesson="${id}"]) > summary`).click();
+  await lesson.click();
+}
+
 /** Tap a piece, then a square. */
 export async function tapMove(page, from, to) {
   await square(page, from).click();

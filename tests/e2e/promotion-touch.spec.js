@@ -1,6 +1,6 @@
 // On touch screens the tap that opens a pop-up ends on the pop-up's backdrop: that mustn't close it.
 import { test, expect } from "@playwright/test";
-import { openApp, square } from "./helpers.js";
+import { openApp, square, pickLesson } from "./helpers.js";
 
 async function touchTap(page, name) {
   const box = await square(page, name).boundingBox();
@@ -11,7 +11,7 @@ test("tapping the promotion square on a touch screen keeps the promotion choice 
   test.skip(!info.project.use.hasTouch, "touch screens only");
   await openApp(page);
   await page.locator("#learn-btn").click();
-  await page.locator('[data-lesson="promotion"]').click();
+  await pickLesson(page, "promotion");
   await page.locator("#tip-overlay .primary").click();
   await touchTap(page, "e7");
   await touchTap(page, "e8");
