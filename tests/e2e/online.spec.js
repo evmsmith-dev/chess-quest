@@ -682,3 +682,21 @@ test("with a large phone font, the game-over buttons keep their text inside and 
     expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
   }
 });
+
+test("the avatars are drawings: all twelve load, and each player sees the other's", async ({ context }) => {
+  const host = await context.newPage();
+  await openApp(host, { clock: false });
+  await host.locator("#online-btn").click();
+  await expect.poll(() => host.evaluate(() => [...document.querySelectorAll("#avatar-options img")].filter((i) => i.naturalWidth > 0).length)).toBe(12);
+  const small = await host.evaluate(() => [...document.querySelectorAll("#avatar-options button")].filter((b) => b.getBoundingClientRect().height < 44 || b.scrollWidth > b.clientWidth).length);
+  expect(small).toBe(0);
+  await host.getByRole("button", { name: "Octopus" }).click();
+  await expect(host.getByRole("button", { name: "Octopus" })).toHaveAttribute("aria-pressed", "true");
+  await host.locator("#online-create").click();
+  const code = (await host.locator(".game-code").textContent()).trim();
+  const guest = await context.newPage();
+  await openApp(guest, { clock: false });
+  await joinGame(guest, code);
+  await expect(guest.locator("#bar-top .bar-avatar img")).toHaveAttribute("src", /avatar-octopus\.svg$/);
+  await expect(host.locator("#bar-bottom .bar-avatar img")).toHaveAttribute("src", /avatar-octopus\.svg$/);
+});

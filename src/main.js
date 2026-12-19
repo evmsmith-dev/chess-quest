@@ -3,7 +3,7 @@
 import { initOverlays, openOverlay, openScreen, onScreenShown, closeTopThen, currentScreen, backToHome } from "./ui/overlays.js";
 import { BADGES, BADGE_GROUPS, checkBadges, earnedBadges, best } from "./lib/achievements.js";
 import { coachLine } from "./ui/coach.js";
-import { botFace, coachFace } from "./ui/faces.js";
+import { avatarFace, botFace, coachFace } from "./ui/faces.js";
 import { registerServiceWorker } from "./ui/update.js";
 import { initInstall, refreshInstall } from "./ui/install.js";
 import { hapticsAvailable } from "./ui/haptics.js";
@@ -26,7 +26,7 @@ import { savedRating, ensureRating, ratingText, recentChange, goodMatch, PROVISI
 import { openOnlineGame, savedOnlineGame, setOnlineHooks, friends, saveFriends, toast, friendRecords, forgetFriendRecord } from "./screens/online.js";
 import { getBackend, onlineConfigured } from "./online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "./online/connection.js";
-import { AVATARS, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
+import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { secondStatus } from "./lib/second.js";
@@ -472,7 +472,7 @@ byId("start-friend-btn").addEventListener("click", () => {
 let onlineColor = readJson("onlineColor", "random");
 let onlineMinutes = readJson("onlineClock", 0);
 let onlineAvatar = readJson("onlineAvatar", AVATARS[0]);
-byId("avatar-options").innerHTML = AVATARS.map((a) => `<button type="button" data-avatar="${a}" aria-label="Avatar ${a}">${a}</button>`).join("");
+byId("avatar-options").innerHTML = AVATARS.map((a, i) => `<button type="button" data-avatar="${a}" aria-label="${AVATAR_NAMES[i]}">${avatarFace(a)}</button>`).join("");
 
 /** "You 3 – 2 · 1 draw" for a friend's card, or "No games yet". */
 function recordLine(record) {
@@ -487,7 +487,7 @@ function renderOnline() {
   const list = friends();
   byId("friends-section").hidden = !list.length;
   const records = friendRecords();
-  byId("friend-list").innerHTML = list.map((f) => `<li><span class="friend-avatar" aria-hidden="true">${AVATARS[f.avatar] || "🙂"}</span><span class="friend-name">${escapeHtml(f.name)}<small class="friend-record">${recordLine(records[f.id])}</small></span><button type="button" class="primary" data-challenge="${f.id}">Challenge</button><button type="button" class="friend-remove" data-unfriend="${f.id}" aria-label="Remove ${escapeHtml(f.name)}">✕</button></li>`).join("");
+  byId("friend-list").innerHTML = list.map((f) => `<li><span class="friend-avatar" aria-hidden="true">${avatarFace(AVATARS[f.avatar] || "🙂")}</span><span class="friend-name">${escapeHtml(f.name)}<small class="friend-record">${recordLine(records[f.id])}</small></span><button type="button" class="primary" data-challenge="${f.id}">Challenge</button><button type="button" class="friend-remove" data-unfriend="${f.id}" aria-label="Remove ${escapeHtml(f.name)}">✕</button></li>`).join("");
 }
 byId("online-clock").addEventListener("click", (e) => {
   const minutes = e.target.closest("[data-clock-minutes]")?.dataset.clockMinutes;
@@ -590,7 +590,7 @@ function renderInvite() {
   const inv = currentInvite();
   byId("invite-card").hidden = !inv;
   if (!inv) return;
-  byId("invite-avatar").textContent = AVATARS[inv.friend.avatar] || "🙂";
+  byId("invite-avatar").innerHTML = avatarFace(AVATARS[inv.friend.avatar] || "🙂");
   byId("invite-text").textContent = `${inv.friend.name} challenged you to a game!`;
   if (byId("invite-card").dataset.code !== inv.code) alertPlayer("A friend challenged you", `${inv.friend.name} wants to play. Tap to open Chess Quest.`);
   byId("invite-card").dataset.code = inv.code;
@@ -632,7 +632,7 @@ function popInvite(inv) {
   if (currentScreen() === "play") {
     poppedInvites.add(inv.code);
     pushBanner({
-      html: `<strong>${AVATARS[inv.friend.avatar] || "🙂"} ${escapeHtml(inv.friend.name)} challenged you!</strong><small>Tap to see the challenge.</small>`,
+      html: `<strong>${avatarFace(AVATARS[inv.friend.avatar] || "🙂")} ${escapeHtml(inv.friend.name)} challenged you!</strong><small>Tap to see the challenge.</small>`,
       onTap: () => backToHome(() => showChallengePopup()),
       ms: 20000,
       coach: false,
@@ -646,7 +646,7 @@ function popInvite(inv) {
 function showChallengePopup() {
   const inv = currentInvite();
   if (!inv || !byId("challenge-overlay").hidden) return;
-  byId("challenge-avatar").textContent = AVATARS[inv.friend.avatar] || "🙂";
+  byId("challenge-avatar").innerHTML = avatarFace(AVATARS[inv.friend.avatar] || "🙂");
   byId("challenge-text").textContent = `${inv.friend.name} challenged you to a game!`;
   openOverlay("challenge-overlay", { focus: "#challenge-join" });
 }

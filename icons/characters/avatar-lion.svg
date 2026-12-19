@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: lion, an online avatar. Original drawing. -->
+<defs><radialGradient id="rb8652a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d3a07b"/><stop offset=".5" stop-color="#b8652a"/><stop offset="1" stop-color="#84491e"/></radialGradient><radialGradient id="rf0b84e" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f6d391"/><stop offset=".5" stop-color="#f0b84e"/><stop offset="1" stop-color="#ad8438"/></radialGradient><radialGradient id="rfbe7bb" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fdf0d5"/><stop offset=".5" stop-color="#fbe7bb"/><stop offset="1" stop-color="#b5a687"/></radialGradient><radialGradient id="rfdf0d2" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fef6e3"/><stop offset=".5" stop-color="#fdf0d2"/><stop offset="1" stop-color="#b6ad97"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M136 174 C166 182 182 164 178 142" fill="none" stroke="#f0b84e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M178 148 C166 140 168 122 180 114 C192 122 194 140 184 150 Z" fill="url(#rb8652a)" />
+<path d="M66 112 C52 136 52 166 62 178 C78 188 122 188 138 178 C148 166 148 136 134 112 Z" fill="url(#rf0b84e)" />
+<ellipse cx="100" cy="154" rx="25" ry="28" fill="url(#rfbe7bb)" />
+<ellipse cx="74" cy="180" rx="19" ry="9" fill="url(#rf0b84e)" />
+<ellipse cx="126" cy="180" rx="19" ry="9" fill="url(#rf0b84e)" />
+<path d="M66 118 C50 128 48 152 60 160 C70 164 76 152 76 136 Z" fill="url(#rf0b84e)" />
+<path d="M134 118 C150 128 152 152 140 160 C130 164 124 152 124 136 Z" fill="url(#rf0b84e)" />
+<path d="M172 74 Q182 91 161 101 Q166 122 142 122 Q136 143 115 134 Q100 151 85 134 Q64 143 58 122 Q34 122 39 101 Q18 91 32 74 Q18 57 39 47 Q34 26 58 26 Q64 5 85 14 Q100 -3 115 14 Q136 5 142 26 Q166 26 161 47 Q182 57 168 74 Z" fill="url(#rb8652a)" />
+<ellipse cx="63" cy="38" rx="14" ry="14" fill="url(#rf0b84e)" />
+<circle cx="63" cy="40" r="8.1" fill="#f3cf8e"/>
+<ellipse cx="137" cy="38" rx="14" ry="14" fill="url(#rf0b84e)" />
+<circle cx="137" cy="40" r="8.1" fill="#f3cf8e"/>
+<ellipse cx="100" cy="78" rx="47" ry="43" fill="url(#rf0b84e)" />
+<ellipse cx="100" cy="99" rx="25" ry="17" fill="url(#rfdf0d2)" />
+<ellipse cx="80" cy="74" rx="7.5" ry="9" fill="#2b2420"/>
+<circle cx="77.7" cy="70.5" r="2.9" fill="#fff"/>
+<ellipse cx="120" cy="74" rx="7.5" ry="9" fill="#2b2420"/>
+<circle cx="117.7" cy="70.5" r="2.9" fill="#fff"/>
+<ellipse cx="100" cy="91" rx="9" ry="6" fill="#7a4426"/>
+<path d="M100 97 V102 M86 100 Q92 109 100 102 Q108 109 114 100" fill="none" stroke="#5a3a22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="67" cy="92" rx="7.5" ry="5" fill="#f08f7d" opacity=".5"/>
+<ellipse cx="133" cy="92" rx="7.5" ry="5" fill="#f08f7d" opacity=".5"/>
+</svg>

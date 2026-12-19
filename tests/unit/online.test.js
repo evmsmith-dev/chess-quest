@@ -126,3 +126,9 @@ test("reactions: the first six never move, the picker shows each once, and the r
   const rules = readFileSync(new URL("../../database.rules.json", import.meta.url), "utf8");
   assert.match(rules, new RegExp(`newData.val\\(\\) >= 0 && newData.val\\(\\) <= ${REACTIONS.length - 1}"`));
 });
+
+test("only avatars on the list are drawn; nothing stored in a game can become a picture's address", async () => {
+  const { avatarFace } = await import("../../src/ui/faces.js");
+  assert.match(avatarFace("🐢"), /src="icons\/characters\/avatar-turtle\.svg"/);
+  assert.equal(avatarFace(avatarOf({ avatars: { w: '"><img src=x>' } }, "w")), "❔");
+});

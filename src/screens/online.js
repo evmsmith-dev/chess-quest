@@ -1,7 +1,7 @@
 // Online play against someone on another device. One player creates a game and shares its code
 // (or a link); the other joins with it. Moves go through the backend (Firebase, or the local
 // test backend), and both phones check every move with the same rules, so a tampered app can't
-// sneak in an illegal one. There are no names and no chat: players pick an emoji avatar.
+// sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
@@ -14,7 +14,8 @@ import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
 import { getBackend } from "../online/backend.js";
 import { isOffline, onConnectionChange } from "../online/connection.js";
-import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
+import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
+import { avatarFace } from "../ui/faces.js";
 import { openOverlay, closeTopThen } from "../ui/overlays.js";
 import { confirm } from "./game.js";
 
@@ -329,8 +330,8 @@ function render() {
   const oppStatus = rec.status === "waiting" ? "not joined yet" : away ? "offline" : !time && rec.status === "playing" && game.turn() === opp ? '<span class="thinking">thinking</span>' : "";
   const oppName = opponentName();
   setBars(
-    { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: rec.players?.[opp] ? avatarOf(rec, opp) : "❔", captured: caps[opp], color: opp, plus: plus(opp), status: oppStatus + clock(opp) },
-    { name: "You", emoji: avatarOf(rec, O.color), captured: caps[O.color], color: O.color, plus: plus(O.color), status: (O.sending ? "sending… " : "") + clock(O.color) },
+    { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: avatarFace(rec.players?.[opp] ? avatarOf(rec, opp) : "❔"), captured: caps[opp], color: opp, plus: plus(opp), status: oppStatus + clock(opp) },
+    { name: "You", emoji: avatarFace(avatarOf(rec, O.color)), captured: caps[O.color], color: O.color, plus: plus(O.color), status: (O.sending ? "sending… " : "") + clock(O.color) },
   );
   const history = game.history({ verbose: true });
   const last = history[history.length - 1];
@@ -648,11 +649,11 @@ async function addFriend() {
   const avatar = Math.max(0, AVATARS.indexOf(avatarOf(mine.rec, opponent())));
   pendingFriend = { id, avatar };
   byId("friend-name").value = "";
-  byId("friend-name").placeholder = `Friend ${AVATARS[avatar]}`;
-  byId("addfriend-avatar").textContent = AVATARS[avatar];
+  byId("friend-name").placeholder = `${AVATAR_NAMES[avatar]} friend`;
+  byId("addfriend-avatar").innerHTML = avatarFace(AVATARS[avatar]);
   const others = friends().filter((f) => f.id !== id);
   byId("existing-friends").hidden = !others.length;
-  byId("existing-friend-list").innerHTML = others.map((f) => `<button type="button" class="secondary" data-same-friend="${f.id}">${AVATARS[f.avatar] || "🙂"} This is ${escapeHtml(f.name)}</button>`).join("");
+  byId("existing-friend-list").innerHTML = others.map((f) => `<button type="button" class="secondary" data-same-friend="${f.id}">${avatarFace(AVATARS[f.avatar] || "🙂")} This is ${escapeHtml(f.name)}</button>`).join("");
   openOverlay("addfriend-overlay", { focus: "#friend-name" });
 }
 
@@ -677,7 +678,7 @@ byId("save-friend").addEventListener("click", () => {
   if (!pendingFriend) return;
   const typed = byId("friend-name").value.replace(/[<>&"'`]/g, "").trim().slice(0, 16);
   const uid = O?.rec?.players?.[opponent()];
-  const friend = { ...pendingFriend, name: typed || `Friend ${AVATARS[pendingFriend.avatar]}`, added: Date.now(), ...(uid && uid !== O?.backend.uid ? { uid } : {}) };
+  const friend = { ...pendingFriend, name: typed || `${AVATAR_NAMES[pendingFriend.avatar]} friend`, added: Date.now(), ...(uid && uid !== O?.backend.uid ? { uid } : {}) };
   saveFriends([...friends().filter((f) => f.id !== friend.id), friend]);
   pendingFriend = null;
   if (O?.rec?.friendPair === friend.id || !O?.friendId) { if (O) O.friendId = friend.id; countForFriend(); }

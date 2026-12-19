@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: owl, an online avatar. Original drawing. -->
+<defs><linearGradient id="le88a1a" x1=".3" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f1b671"/><stop offset=".5" stop-color="#e88a1a"/><stop offset="1" stop-color="#a76313"/></linearGradient><radialGradient id="r8d9ab5" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#b8c0d1"/><stop offset=".5" stop-color="#8d9ab5"/><stop offset="1" stop-color="#666f82"/></radialGradient><radialGradient id="rb9c3d6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d4dae6"/><stop offset=".5" stop-color="#b9c3d6"/><stop offset="1" stop-color="#858c9a"/></radialGradient><radialGradient id="rf7f6f2" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#faf9f7"/><stop offset=".5" stop-color="#f7f6f2"/><stop offset="1" stop-color="#b2b1ae"/></radialGradient><radialGradient id="rfbfaf6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fdfcf9"/><stop offset=".5" stop-color="#fbfaf6"/><stop offset="1" stop-color="#b5b4b1"/></radialGradient><radialGradient id="rffb71f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffd274"/><stop offset=".5" stop-color="#ffb71f"/><stop offset="1" stop-color="#b88416"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M50 60 C42 40 44 26 50 16 C60 30 76 34 100 34 C124 34 140 30 150 16 C156 26 158 40 150 60 C170 96 168 176 100 178 C32 176 30 96 50 60 Z" fill="url(#rb9c3d6)" />
+<path d="M100 92 C128 92 138 120 134 144 C130 166 116 174 100 174 C84 174 70 166 66 144 C62 120 72 92 100 92 Z" fill="url(#rf7f6f2)" />
+<path d="M82 122 q6 7 12 0 M106 122 q6 7 12 0 M94 136 q6 7 12 0 M80 150 q6 7 12 0 M108 150 q6 7 12 0" fill="none" stroke="#9aa6bd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46 86 C28 110 30 150 56 164 C68 140 64 108 46 86 Z" fill="url(#r8d9ab5)" />
+<path d="M154 86 C172 110 170 150 144 164 C132 140 136 108 154 86 Z" fill="url(#r8d9ab5)" />
+<ellipse cx="74" cy="72" rx="29" ry="29" fill="url(#rfbfaf6)" />
+<ellipse cx="126" cy="72" rx="29" ry="29" fill="url(#rfbfaf6)" />
+<ellipse cx="75" cy="72" rx="19" ry="19" fill="url(#rffb71f)" />
+<ellipse cx="125" cy="72" rx="19" ry="19" fill="url(#rffb71f)" />
+<circle cx="76" cy="72" r="11" fill="#2b2420"/>
+<circle cx="72.7" cy="68.2" r="4.0" fill="#fff"/>
+<circle cx="124" cy="72" r="11" fill="#2b2420"/>
+<circle cx="120.7" cy="68.2" r="4.0" fill="#fff"/>
+<path d="M91 82 Q100 76 109 82 L100 104 Z" fill="url(#le88a1a)" />
+<path d="M78 176 v8 M86 176 v8 M114 176 v8 M122 176 v8" fill="none" stroke="#e88a1a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: frog, an online avatar. Original drawing. -->
+<defs><radialGradient id="r579a3c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#97c086"/><stop offset=".5" stop-color="#579a3c"/><stop offset="1" stop-color="#3f6f2b"/></radialGradient><radialGradient id="r6db64c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a4d290"/><stop offset=".5" stop-color="#6db64c"/><stop offset="1" stop-color="#4e8337"/></radialGradient><radialGradient id="re4efb0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#eef5ce"/><stop offset=".5" stop-color="#e4efb0"/><stop offset="1" stop-color="#a4ac7f"/></radialGradient></defs>
+<ellipse cx="100" cy="184" rx="66" ry="8" fill="#000" opacity=".13"/>
+<path d="M44 132 C16 138 14 176 40 182 H74 L70 140 Z" fill="url(#r579a3c)" />
+<path d="M156 132 C184 138 186 176 160 182 H126 L130 140 Z" fill="url(#r579a3c)" />
+<path d="M62 104 C48 132 52 168 66 180 C84 188 116 188 134 180 C148 168 152 132 138 104 Z" fill="url(#r6db64c)" />
+<ellipse cx="100" cy="152" rx="30" ry="28" fill="url(#re4efb0)" />
+<ellipse cx="72" cy="181" rx="22" ry="8" fill="url(#r6db64c)" />
+<ellipse cx="128" cy="181" rx="22" ry="8" fill="url(#r6db64c)" />
+<ellipse cx="64" cy="44" rx="23" ry="23" fill="url(#r6db64c)" />
+<ellipse cx="136" cy="44" rx="23" ry="23" fill="url(#r6db64c)" />
+<path d="M100 46 C146 46 168 68 168 92 C168 118 138 130 100 130 C62 130 32 118 32 92 C32 68 54 46 100 46 Z" fill="url(#r6db64c)" />
+<circle cx="64" cy="42" r="15" fill="#fff"/>
+<circle cx="64" cy="43" r="9" fill="#2b2420"/>
+<circle cx="61" cy="39" r="3.4" fill="#fff"/>
+<circle cx="136" cy="42" r="15" fill="#fff"/>
+<circle cx="136" cy="43" r="9" fill="#2b2420"/>
+<circle cx="133" cy="39" r="3.4" fill="#fff"/>
+<path d="M54 94 Q100 124 146 94" fill="none" stroke="#35692a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="92" cy="78" r="2.5" fill="#35692a"/>
+<circle cx="108" cy="78" r="2.5" fill="#35692a"/>
+<ellipse cx="44" cy="96" rx="7.5" ry="5" fill="#f08f7d" opacity=".5"/>
+<ellipse cx="156" cy="96" rx="7.5" ry="5" fill="#f08f7d" opacity=".5"/>
+</svg>
