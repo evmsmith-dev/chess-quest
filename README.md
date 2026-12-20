@@ -39,7 +39,7 @@ Learn chess, solve puzzles and play the computer, in an app you install on a pho
 
 **Moving pieces:** tap a piece and then a square, or drag it (dragging can be turned off in Settings, for players who find it causes slips). Dots show where the piece can go. When you drag on a touch screen, the piece rides above your finger so you can see it. Illegal moves are explained ("That bishop is pinned: moving it would put your own king in check"). The board also works with a keyboard and a screen reader.
 
-**Board looks (⚙️ Settings or a game's menu → 🎨 Board and pieces, saved on the device):** a small board at the top shows each choice at once (`src/ui/look.js`). eight board colors (Green, Blue, Wood, Slate, Evening, Purple, Candy, High contrast), three piece styles (Classic, Soft 3D, Bold: big, simple shapes for small screens) and two views (Overhead, Tilted). Every choice works on every device and in games, lessons, puzzles and online play. In the tilted view the pieces stand on a board that leans back; `src/lib/tilt.js` holds its geometry, including which square a tap belongs to when one piece stands in front of another.
+**Board looks (⚙️ Settings or a game's menu → 🎨 Board and pieces, saved on the device):** a small board at the top shows each choice at once (`src/ui/look.js`). nine boards (Green, Blue, Wood, Slate, Evening, Purple, Candy, High contrast, Real wood), nine piece styles (Classic, Shapes, Bold, Tokens, Paper cut, Clay, Soft 3D, Polished stone, Silver & bronze) and two views (Overhead, Tilted). Every choice works on every device and in games, lessons, puzzles and online play. In the tilted view the pieces stand on a board that leans back; `src/lib/tilt.js` holds its geometry, including which square a tap belongs to when one piece stands in front of another.
 
 **Big screens:** on a computer or an iPad, Home sits in the middle of the screen, and the panel (title, text and buttons) is a block beside the middle of the board. What to do now in a lesson or puzzle has a yellow outline (`setMessage(text, "task")`).
 
@@ -88,6 +88,6 @@ Pushes to `main` are tested and deployed to GitHub Pages by `.github/workflows/d
 
 ## Credits
 
-- Classic chess pieces by Colin M.L. Burnett and Rfc1394, from Wikimedia Commons (CC BY-SA 3.0), in the sprite from cm-chessboard. The Soft 3D and Bold pieces (`soft.svg`, `bold.svg`) were drawn for Chess Quest. See `vendor/pieces/LICENSE.txt`.
+- Classic chess pieces by Colin M.L. Burnett and Rfc1394, from Wikimedia Commons (CC BY-SA 3.0), in the sprite from cm-chessboard. All the other piece styles and the Real wood board were made for Chess Quest; `scripts/pieces/` renders the stone and metal pieces and the wood. A piece style is downloaded the first time it's used. See `vendor/pieces/LICENSE.txt`.
 - The Fredoka font (SIL Open Font License) and canvas-confetti (ISC license) are bundled in `vendor/`.
 - chess.js is under the BSD 2-Clause license.

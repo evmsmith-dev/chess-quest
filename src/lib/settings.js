@@ -14,8 +14,8 @@ export const DEFAULT_SETTINGS = {
   autoQueen: false, // skip the promotion choice
   dragMoves: true, // pieces can be dragged as well as tapped
   largeText: false,
-  board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy" or "contrast"
-  pieces: "classic", // "classic", "soft" (Soft 3D) or "bold"
+  board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast" or "realwood"
+  pieces: "classic", // "classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone" or "metal" (STYLE_FILES in src/ui/board.js)
   boardView: "overhead", // "overhead" or "tilted"
 };
 

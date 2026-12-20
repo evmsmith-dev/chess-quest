@@ -1,0 +1,5 @@
+/* The Real wood board: one picture of a whole board (made by scripts/pieces/make.py), behind
+   see-through squares. Its plain colors, for the small pictures, are in src/styles.css. */
+html[data-board="realwood"] :is(.squares, .mini-board) { background: url("realwood.webp") 0 0 / 100% 100%; }
+html[data-board="realwood"] :is(.sq, .mini-sq):is(.light, .dark) { background-color: transparent; }
+.swatch[data-board="realwood"] { background: url("realwood.webp") 0 0 / 96px 96px; }
