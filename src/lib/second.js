@@ -42,11 +42,14 @@ export function addCard(moment, today = dateKey()) {
 /** The cards ready today, longest waiting first. */
 export const dueCards = (today = dateKey()) => load().cards.filter((c) => c.due <= today).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
 
-/** { total, due, next }: how many are saved, how many are ready, and the next date one is. */
+/**
+ * { total, due, next, started }: how many are saved, how many are ready, the next date one is, and
+ * whether this player has ever saved one.
+ */
 export function secondStatus(today = dateKey()) {
-  const { cards } = load();
+  const { cards, done } = load();
   const later = cards.map((c) => c.due).filter((d) => d > today).sort();
-  return { total: cards.length, due: cards.length - later.length, next: later[0] || null };
+  return { total: cards.length, due: cards.length - later.length, next: later[0] || null, started: cards.length + done.length > 0 };
 }
 
 /** Records how a card went: `clean` means found on the first try without help. */

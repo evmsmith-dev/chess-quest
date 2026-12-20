@@ -177,15 +177,30 @@ byId("unit-list").addEventListener("click", (e) => {
 
 // ---------- Challenges ----------
 
-/** The Second chances card: a button when positions are ready, otherwise a note. */
+/**
+ * The Second chances card always says what it is, then how things stand. It starts a round when
+ * positions are ready (with a "?" beside it); otherwise it opens "How it works".
+ */
 function secondCard() {
-  const { total, due, next } = secondStatus();
-  const note = due ? "Find the better move in positions from your own games" : total ? `All caught up. The next one comes back ${inDays(daysUntil(next))}.` : "Review a game, and moves you missed come back here to try again.";
-  const inside = `<span class="set-emoji" aria-hidden="true">🔁</span>
-      <span class="set-text"><strong>Second chances</strong><small>${note}</small></span>`;
-  return due ? `<button type="button" class="set-card" id="second-btn">${inside}<span class="set-count">${due} ready</span></button>`
-    : `<div class="set-card" id="second-card">${inside}</div>`;
+  const { total, due, next, started } = secondStatus();
+  const status = due ? "" : total ? ` Next one ${inDays(daysUntil(next))}.` : started ? " All done! Review a game to find more." : " Tap to see how.";
+  const card = (id, end) => `<button type="button" class="set-card" id="${id}"><span class="set-emoji" aria-hidden="true">🔁</span>
+      <span class="set-text"><strong>Second chances</strong><small>Fix mistakes from your own games.${status}</small></span>
+      <span class="set-count"${due ? "" : ' aria-hidden="true"'}>${end}</span></button>`;
+  return due ? `<div class="second-row">${card("second-btn", `${due} ready`)}<button type="button" class="icon-button" id="second-help" aria-label="How Second chances works">?</button></div>`
+    : card("second-card", "?");
 }
+
+/** "How it works". New players can start a game from here. */
+function openSecondHelp() {
+  const isNew = !secondStatus().started;
+  byId("second-play").hidden = !isNew;
+  byId("second-ok").textContent = isNew ? "Not now" : "Got it";
+  byId("second-ok").className = isNew ? "secondary" : "primary";
+  openOverlay("second-overlay", { focus: isNew ? "#second-play" : "#second-ok" });
+}
+byId("second-step-bot").innerHTML = botFace("pip");
+byId("second-play").addEventListener("click", () => closeTopThen(() => openNewGame()));
 
 function renderChallenges() {
   const tiers = ["Beginner", "Intermediate", "Advanced"];
@@ -194,7 +209,7 @@ function renderChallenges() {
       <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
       <span class="set-count" aria-hidden="true">➜</span>
     </button>`;
-  byId("set-list").innerHTML = secondCard() + drill + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
+  byId("set-list").innerHTML = (secondStatus().started ? secondCard() + drill : drill + secondCard()) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
     const status = setStatus(set.id);
     const { total, solved: count } = status;
     const badge = status.perfect ? "👑 " : status.complete ? "✓ " : "";
@@ -224,6 +239,7 @@ function renderBosses() {
     + `<h3 class="tier-title">Advanced bosses</h3>` + ADVANCED_BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("");
 }
 byId("set-list").addEventListener("click", (e) => {
+  if (e.target.closest("#second-card, #second-help")) { openSecondHelp(); return; }
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
   const boss = e.target.closest("[data-boss]")?.dataset.boss;

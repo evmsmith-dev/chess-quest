@@ -16,7 +16,7 @@ test("a reviewed bot game saves the mistake, and it waits until tomorrow", async
   // 2...Qg5 hangs the queen, and White plays a3 instead of taking it.
   await openApp(page, { storage: { current: { level: "beginner", color: "w", coach: false, undo: false, hints: false, moves: ["e2e4", "e7e5", "g1f3", "d8g5", "a2a3"] } } });
   await page.locator("#challenges-btn").click();
-  await expect(page.locator("#second-card")).toContainText("Review a game");
+  await expect(page.locator("#second-card")).toContainText("Fix mistakes from your own games");
   await page.goBack();
   await page.locator("#continue-btn").click();
   await page.clock.runFor(3000);
@@ -56,7 +56,7 @@ test("a round: a miss comes back tomorrow, a first-try find moves on, and the en
   await expect(page.locator("#result-stats")).toContainText("1 of 2");
   await page.locator("#result-primary").click();
   await page.clock.runFor(500);
-  await expect(page.locator("#second-card")).toContainText("comes back tomorrow");
+  await expect(page.locator("#second-card")).toContainText("Next one tomorrow");
   const state = await saved(page);
   expect(state.cards.map((c) => [c.id, c.step, c.due])).toEqual([["q", 0, "2026-11-23"]]);
   expect(state.done).toEqual(["m"]);
@@ -95,4 +95,34 @@ test("it fits at 130% text, and Back leaves the round", async ({ page }) => {
   expect(bad).toEqual([]);
   await page.goBack();
   await expect(page.locator("#second-btn")).toBeVisible(); // not tried, so still ready
+});
+
+test("a new player can find out what it is, and start a game from there", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  // Something they can do right away comes first.
+  expect(await page.locator("#set-list button").evaluateAll((all) => all.slice(0, 2).map((b) => b.id))).toEqual(["drill-btn", "second-card"]);
+  await page.locator("#second-card").click();
+  await expect(page.locator("#second-overlay .how-steps li")).toHaveCount(3);
+  await expect(page.locator("#second-play")).toBeInViewport({ ratio: 0.9 });
+  await page.locator("#second-ok").click();
+  await expect(page.locator("#second-overlay")).toBeHidden();
+  await page.locator("#second-card").click();
+  await page.locator("#second-play").click();
+  await expect(page.locator("#newgame-overlay")).toBeVisible();
+  await expect(page.locator("#second-overlay")).toBeHidden();
+});
+
+test("with positions ready, the card starts a round and the ? explains", async ({ page }) => {
+  await openApp(page, withCards(FREE_QUEEN));
+  await page.locator("#challenges-btn").click();
+  await expect(page.locator("#set-list button").first()).toHaveAttribute("id", "second-btn");
+  await expect(page.locator("#second-btn")).toContainText("Fix mistakes from your own games");
+  const help = await page.locator("#second-help").boundingBox();
+  expect(Math.min(help.width, help.height)).toBeGreaterThanOrEqual(44);
+  await page.locator("#second-help").click();
+  await expect(page.locator("#second-play")).toBeHidden();
+  await page.locator("#second-ok").click();
+  await page.locator("#second-btn").click();
+  await expect(page.locator("#play-sub")).toContainText("1 of 1");
 });

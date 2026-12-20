@@ -91,6 +91,10 @@ const OPENERS = {
     await page.locator("#challenges-btn").click();
     await page.locator('[data-set="mate1"]').click();
   },
+  "second-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#second-card").click();
+  },
   "drill-overlay": async (page) => {
     await page.locator("#challenges-btn").click();
     await page.locator("#drill-btn").click();
