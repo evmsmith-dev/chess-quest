@@ -158,6 +158,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.15;
 }
 .play-choice span { font-size: 1.5rem; line-height: 1; }
+/* Three drawn bots (Sunny, Pip, Ember), so Bots looks the same on every device (emoji differ). */
+.play-choice .play-choice-faces { display: inline-flex; align-items: flex-end; height: 2rem; font-size: 1rem; }
+.play-choice-faces img { width: 1.6rem; height: 1.6rem; position: relative; }
+.play-choice-faces img + img { margin-left: -0.7rem; }
+.play-choice-faces img:nth-child(2) { z-index: 1; transform: scale(1.15) translateY(-2px); }
 .play-choice:active { transform: scale(0.97); }
 /* The Rulebook: a quiet row, not another big card. */
 .link-row {
