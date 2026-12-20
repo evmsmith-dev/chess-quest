@@ -3,16 +3,19 @@
 // tick, so the lighter events use that. It's an undocumented side effect, so nothing relies on it.
 import { setting } from "../lib/settings.js";
 
-// Milliseconds, or [on, off, on, …].
-const PATTERNS = {
-  tap: 8, // picking up a piece
-  land: 12, // a move lands
-  capture: 20,
-  wrong: [15, 50, 15],
-  win: [20, 60, 40],
-  lose: 70,
-  check: [10, 40, 10],
-  turn: [30, 80, 30], // "your move" while the app is in the background
+// Milliseconds, or [on, off, on, …]. A web page can't set how strong a vibration is, only how long,
+// and a phone's motor needs a moment to get going: pulses of 8 to 20 ms couldn't be felt on a Galaxy
+// S26, while the 40 ms ones in the owner's Bible trivia game can. So none is shorter than 40 ms (a
+// test checks this).
+export const PATTERNS = {
+  tap: 40, // picking up a piece
+  land: 50, // a move lands
+  capture: 75,
+  wrong: [70, 60, 70],
+  win: [50, 60, 110],
+  lose: 150,
+  check: [40, 50, 75],
+  turn: [80, 80, 80], // "your move" while the app is in the background
 };
 const IPHONE_TICKS = new Set(["tap", "land", "capture", "win"]);
 

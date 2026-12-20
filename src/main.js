@@ -6,7 +6,7 @@ import { coachLine } from "./ui/coach.js";
 import { avatarFace, botFace, coachFace } from "./ui/faces.js";
 import { registerServiceWorker } from "./ui/update.js";
 import { initInstall, refreshInstall } from "./ui/install.js";
-import { hapticsAvailable } from "./ui/haptics.js";
+import { buzz, hapticsAvailable } from "./ui/haptics.js";
 import { alertPlayer, notificationPermission, enableNotifications } from "./ui/turnalert.js";
 import { unlockAudio, play } from "./ui/audio.js";
 import { loadPieceSprite, pieceSvg } from "./ui/board.js";
@@ -773,7 +773,7 @@ function applyTheme() {
 }
 
 for (const input of document.querySelectorAll("[data-setting]")) {
-  input.addEventListener("change", () => { updateSettings({ [input.dataset.setting]: input.checked }); renderNotifyButton(); });
+  input.addEventListener("change", () => { updateSettings({ [input.dataset.setting]: input.checked }); renderNotifyButton(); if (input.dataset.setting === "vibration") buzz("win"); }); // switching it on gives a sample
 }
 // Board colors, piece style and board view.
 for (const b of document.querySelectorAll("[data-look]")) {
