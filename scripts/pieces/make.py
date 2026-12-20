@@ -11,7 +11,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 SIZE = 192
 KINDS = {"k": 0, "n": 1, "r": 2, "p": 3, "q": 4, "b": 5}
 # How tall each piece is, as a part of its square. The small ones are larger than life, for phones.
-TALL = {"k": 0.93, "q": 0.89, "b": 0.85, "n": 0.84, "r": 0.8, "p": 0.7}
+TALL = {"k": 0.93, "q": 0.89, "b": 0.89, "n": 0.84, "r": 0.78, "p": 0.6}
 
 
 def pieces(tmp):

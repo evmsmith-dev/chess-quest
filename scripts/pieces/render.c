@@ -15,19 +15,22 @@ static float poly(const float*p,int n,float x,float y){float d=1e9,s=1;for(int i
 F sph(V p,V c,float r){V q=add(p,mul(c,-1));return sqrtf(dot(q,q))-r;}
 F box(V p,V c,V b,float r){float x=fabsf(p.x-c.x)-b.x+r,y=fabsf(p.y-c.y)-b.y+r,z=fabsf(p.z-c.z)-b.z+r;float ox=fmaxf(x,0),oy=fmaxf(y,0),oz=fmaxf(z,0);return sqrtf(ox*ox+oy*oy+oz*oz)+fminf(fmaxf(x,fmaxf(y,z)),0)-r;}
 static const float PK[]={0,0,.3,0,.31,.05,.27,.1,.25,.13,.19,.17,.14,.28,.115,.45,.12,.56,.19,.59,.19,.625,.13,.65,.17,.82,.185,.85,.1,.895,0,.91};
-static const float PP[]={0,0,.25,0,.255,.045,.22,.09,.2,.115,.14,.16,.1,.26,.085,.38,.15,.405,.15,.435,0,.45};
+static const float PP[]={0,0,.25,0,.255,.045,.225,.09,.2,.11,.15,.15,.115,.22,.105,.29,.165,.31,.165,.34,0,.355};
 static const float PR[]={0,0,.29,0,.3,.05,.26,.1,.235,.13,.185,.18,.16,.3,.15,.48,.16,.52,.225,.55,.225,.74,0,.74};
 static const float PB[]={0,0,.29,0,.3,.05,.26,.1,.24,.14,.2,.18,0,.2};
 static const float KN[]={-.17,.14,.2,.14,.215,.3,.21,.46,.15,.62,.05,.71,-.015,.735,-.045,.8,-.085,.72,-.15,.66,-.2,.57,-.265,.485,-.28,.435,-.245,.385,-.19,.39,-.14,.43,-.055,.44,-.04,.41,-.09,.33,-.16,.24};
 static const float PQ[]={0,0,.3,0,.31,.05,.27,.1,.25,.13,.19,.17,.14,.28,.11,.44,.115,.54,.185,.57,.185,.605,.12,.63,.15,.74,.225,.86,.19,.87,.1,.85,0,.88};
-static const float PBI[]={0,0,.28,0,.29,.05,.25,.1,.23,.13,.175,.17,.125,.28,.095,.42,.1,.48,.17,.505,.17,.54,.1,.56,.15,.63,.155,.68,.12,.76,.05,.84,0,.86};
+static const float PBI[]={0,0,.28,0,.29,.05,.25,.1,.23,.13,.165,.17,.105,.27,.08,.4,.085,.43,.165,.455,.165,.49,.1,.51,.185,.57,.222,.635,.212,.71,.165,.79,.1,.87,.04,.93,0,.95};
 int kind,matl,blk;
+/* The cut in the bishop's hat: a slanted slot from the top right edge to the middle, facing the player. */
+static float cut(V p){float x=p.x-.0f,y=p.y-.63f,ca=.6f,sa=.8f,al=x*ca+y*sa,ac=-x*sa+y*ca;return fmaxf(fabsf(ac)-.03f,fmaxf(-al,-p.z));}
 static float map(V p){float r=sqrtf(p.x*p.x+p.z*p.z),R=matl==2?.028f:.008f,d;
  #define L(P) (poly(P,sizeof(P)/8,r,p.y)-R)
  if(kind==0){d=L(PK);d=smin(d,box(p,v(0,.985,0),v(.032,.085,.028),.012),.012);d=fminf(d,box(p,v(0,.995,0),v(.078,.03,.028),.012));if(matl==2)d-=.006;}
  else if(kind==4){d=L(PQ);float a=atan2f(p.z,p.x)+.39f,s=6.2831853f/8;a=a-s*roundf(a/s);float qx=r*cosf(a)-.235f,qz=r*sinf(a);d=fmaxf(d,-(sqrtf(qx*qx+qz*qz+(p.y-.885f)*(p.y-.885f))-.058f))*.9f;d=smin(d,sph(p,v(0,.91,0),.05),.012);}
- else if(kind==5){d=L(PBI);d=smin(d,sph(p,v(0,.875,0),.04),.01);float x=p.x-.085f,y=p.y-.74f,ca=.82f,sa=.57f;float a=fabsf(x*ca+y*sa)-.0f,b=fabsf(-x*sa+y*ca);(void)b;float s=fmaxf(fabsf(x*ca-y*sa)-.014f,fmaxf(-(x*sa+y*ca)-.06f,fabsf(p.z)-.5f));(void)a;d=fmaxf(d,-s)*.9f;}
- else if(kind==3){d=L(PP);d=smin(d,sph(p,v(0,.545,0),matl==2?.15:.135),.015);}
+ else if(kind==5){d=L(PBI);d=smin(d,sph(p,v(0,.965,0),.042),.01);
+  d=fmaxf(d,-cut(p))*.85f;}
+ else if(kind==3){d=L(PP);d=smin(d,sph(p,v(0,.475,0),.155),.015);}
  else if(kind==2){d=L(PR);float in=fmaxf(r-.145f,.64f-p.y);d=fmaxf(d,-in);float a=atan2f(p.z,p.x)+.35f,s=6.2831853f/6;a=a-s*roundf(a/s);float c=fmaxf(fabsf(r*sinf(a))-.036f,.655f-p.y);d=fmaxf(d,-c)*.9f;}
  else{d=L(PB);float ca=.93f,sa=.36f;float x=p.x*ca-p.z*sa,z=p.x*sa+p.z*ca;float e=poly(KN,sizeof(KN)/8,x,p.y);float th=.085f+.05f*cl((.5f-p.y)/.35f,0,1)-.03f*cl((-x-.12f)/.15f,0,1);float rr=matl==2?.06f:.045f;float a=e+rr,b=fabsf(z)-th+rr;float k=sqrtf(powf(fmaxf(a,0),2)+powf(fmaxf(b,0),2))+fminf(fmaxf(a,b),0)-rr;
   /* mane groove, eye, nostril */ float g=fabsf(sqrtf(powf(x+.06f,2)+powf(p.y-.42f,2))-.2f);if(x>.0f)k+= .010f*expf(-g*g/.00012f);
@@ -50,8 +53,9 @@ int main(int c,char**a){int S=atoi(a[1]),AA=3;kind=atoi(a[2]);matl=atoi(a[3]);bl
   else if(matl==1){float w=fabsf(fbm(v(p.x*4+3*blk,p.y*4,p.z*4))-.47f);float vn=expf(-w*w/.0009f);float cloud=fbm(mul(p,3));base=blk?mix(mix(v(.035,.07,.06),v(.07,.14,.115),cloud),v(.55,.66,.6),vn*.6f):mix(mix(v(.86,.86,.86),v(.97,.96,.94),cloud*1.2f),v(.42,.44,.48),vn*.6f);gl=.7f;refl=.07f;}
   else if(matl==2){base=blk?v(.09,.16,.42):v(.97,.86,.62);gl=.9f;refl=.06f;}
   else{base=blk?v(.40,.18,.075):v(.9,.91,.94);gl=.5f;refl=.75f;}
+  if(kind==5&&cut(p)<.006f&&p.y>.52f){base=blk?v(.93,.9,.82):v(.1,.12,.17);gl=.1f;refl=0;ao=fmaxf(ao,.75f);if(blk)sh=fmaxf(sh,.7f);}
   float nl=fmaxf(dot(n,light),0)*sh;V rd=add(fw,mul(n,-2*dot(fw,n)));float fr=powf(1-fmaxf(-dot(fw,n),0),5);float sp=powf(fmaxf(dot(rd,light),0),matl==0?28:90)*sh;
-  float amb=(.38f+.22f*n.y+.12f*cl(-n.x,0,1))*ao;V cc;if(matl==3){V en=sky(rd);cc=add(mul(had(base,en),.95f*(.45f+.55f*ao)),mul(had(base,v(1,1,1)),.25f*nl));}else{cc=mul(base,amb+.85f*nl);cc=add(cc,mul(sky(rd),(refl*.6f+fr*.35f)*ao));}
+  float amb=(.38f+.22f*n.y+.12f*cl(-n.x,0,1))*ao;V cc;if(matl==3&&refl>0){V en=sky(rd);cc=add(mul(had(base,en),.95f*(.45f+.55f*ao)),mul(had(base,v(1,1,1)),.25f*nl));}else{cc=mul(base,amb+.85f*nl);cc=add(cc,mul(sky(rd),(refl*.6f+fr*.35f)*ao));}
   cc=add(cc,mul(v(1,1,1),sp*gl));col=add(col,v(powf(cl(cc.x,0,1),1/1.25f),powf(cl(cc.y,0,1),1/1.25f),powf(cl(cc.z,0,1),1/1.25f)));al+=1;}
   float n=AA*AA;unsigned char*q=im+4*(j*S+i);float A=al/n;if(A>0){q[0]=255*cl(col.x/al,0,1);q[1]=255*cl(col.y/al,0,1);q[2]=255*cl(col.z/al,0,1);}q[3]=255*cl(A,0,1);}
  fwrite(im,1,S*S*4,stdout);}
