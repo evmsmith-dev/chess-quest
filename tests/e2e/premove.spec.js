@@ -27,7 +27,7 @@ test("premoves are off until they're switched on in Settings", async ({ context 
   expect(await premoveSquares(guest)).toEqual([]);
   expect(await pieceOn(guest, "e7")).toBe("bp");
   await guest.goBack();
-  await openSettings(guest, "moving");
+  await openSettings(guest, "online");
   const toggle = guest.locator('[data-setting="premoves"]');
   await expect(toggle).not.toBeChecked();
   await toggle.check();
