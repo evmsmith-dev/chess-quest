@@ -23,7 +23,7 @@ const colorsOf = (board) => {
 };
 
 test("every look can be backed up and restored", () => {
-  assert.equal(choices("board").length, 9);
+  assert.equal(choices("board").length, 10);
   for (const look of ["board", "pieces", "boardView"]) {
     for (const value of choices(look)) {
       const { data } = readBackup(JSON.stringify({ app: "chess-quest", version: 1, data: { settings: { [look]: value } } }));
