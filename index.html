@@ -568,6 +568,24 @@
     </div>
   </div>
 
+  <div id="second-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="second-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="second-heading">🔁 Second chances</h2>
+      <p class="overlay-note">Everyone misses good moves. Here you get to try yours again!</p>
+      <ol class="how-steps">
+        <li><span class="how-picture" id="second-step-bot" aria-hidden="true"></span><span><strong>Play a game</strong><small>Against a bot, or a friend online.</small></span></li>
+        <li><span class="how-picture" aria-hidden="true">🔍</span><span><strong>Tap 🔍 Review when it ends</strong><small>Moves you could do better are saved here.</small></span></li>
+        <li><span class="how-picture" aria-hidden="true">🌟</span><span><strong>Find the better move</strong><small>It comes back the next day, then 3 and 7 days later. Find it each time and you've learned it!</small></span></li>
+      </ol>
+      <div class="result-actions">
+        <button type="button" id="second-ok" class="primary" data-close>Got it</button>
+        <button type="button" id="second-play" class="primary">Play a game</button>
+      </div>
+    </div>
+  </div>
+
   <div id="react-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="react-heading" hidden>
     <div class="overlay-backdrop" data-close></div>
     <div class="overlay-card">

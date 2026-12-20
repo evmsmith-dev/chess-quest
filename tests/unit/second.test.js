@@ -20,7 +20,7 @@ beforeEach(() => store.clear());
 
 test("a position comes back after 1, 3 and 7 days, then it's learned", () => {
   assert.equal(addCard(card(), "2026-12-30"), true);
-  assert.deepEqual(secondStatus("2026-12-30"), { total: 1, due: 0, next: "2026-12-31" });
+  assert.deepEqual(secondStatus("2026-12-30"), { total: 1, due: 0, next: "2026-12-31", started: true });
   const { id } = dueCards("2026-12-31")[0];
   assert.deepEqual(settleCard(id, true, "2026-12-31"), { learned: false, days: 3 });
   assert.equal(dueCards("2027-01-02").length, 0);
