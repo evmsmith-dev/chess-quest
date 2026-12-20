@@ -46,7 +46,7 @@ beforeEach(() => { full = false; store.clear(); });
 test("a backup brings everything to an empty device", () => {
   put(PLAYER);
   const backup = makeBackup(NOW);
-  assert.equal(backup.name, "chess-quest-backup-2026-12-20.json");
+  assert.equal(backup.name, "chess-quest-backup-2026-12-20.txt");
   store.clear();
   restoreBackup(readBackup(backup.text, TODAY), TODAY);
   for (const [key, value] of Object.entries(PLAYER)) assert.deepEqual(get(key), value, key);

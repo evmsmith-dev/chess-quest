@@ -19,12 +19,12 @@ const pick = (page, text) => page.locator("#backup-file").setInputFiles({ name: 
 const backupOf = (data) => JSON.stringify({ app: "chess-quest", version: 1, saved: "2026-11-20", data });
 
 test("a downloaded backup restores on another device, and can be undone", async ({ page, browser }) => {
-  // An iPad shares the file instead; that has its own test.
+  // Phones and tablets share the file instead; that has its own test.
   await page.addInitScript(() => { Object.defineProperty(navigator, "canShare", { value: undefined }); });
   await openApp(page, { storage: PROGRESS });
   await openBackup(page);
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#backup-save").click()]);
-  expect(download.suggestedFilename()).toBe("chess-quest-backup-2026-11-22.json");
+  expect(download.suggestedFilename()).toBe("chess-quest-backup-2026-11-22.txt");
   await expect(page.locator("#backup-status")).toContainText("Backup made");
   const text = await readFile(await download.path(), "utf8");
   expect(text).not.toContain("Micah");
@@ -51,19 +51,42 @@ test("a downloaded backup restores on another device, and can be undone", async 
   await context.close();
 });
 
-test("on iPhone and iPad the backup opens the share sheet", async ({ page }) => {
+test("phones and tablets open the share sheet, or download if the player prefers", async ({ page }, info) => {
+  test.skip(!info.project.use.hasTouch, "touch screens only");
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, "userAgent", { value: "iPhone" });
-    Object.defineProperty(navigator, "canShare", { value: () => true });
-    Object.defineProperty(navigator, "share", { value: async ({ files }) => { window.__shared = { name: files[0].name, text: await files[0].text() }; } });
+    // Like Android: .json files can't be shared.
+    Object.defineProperty(navigator, "canShare", { value: ({ files }) => files.every((f) => f.name.endsWith(".txt") && f.type === "text/plain") });
+    Object.defineProperty(navigator, "share", { value: async ({ files }) => {
+      if (window.__close) throw new DOMException("closed", "AbortError");
+      window.__shared = { name: files[0].name, text: await files[0].text() };
+    } });
   });
   await openApp(page, { storage: PROGRESS });
   await openBackup(page);
+  // Closing the share sheet doesn't claim a backup was made.
+  await page.evaluate(() => { window.__close = true; });
   await page.locator("#backup-save").click();
-  await expect(page.locator("#backup-status")).toContainText("Backup made");
+  await expect(page.locator("#backup-status")).toBeEmpty();
+  await page.evaluate(() => { window.__close = false; });
+  await page.locator("#backup-save").click();
+  await expect(page.locator("#backup-status")).toContainText("Backup shared");
   const shared = await page.evaluate(() => window.__shared);
-  expect(shared.name).toBe("chess-quest-backup-2026-11-22.json");
+  expect(shared.name).toBe("chess-quest-backup-2026-11-22.txt");
   expect(JSON.parse(shared.text).data.lessons.rook.stars).toBe(3);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#backup-download").click()]);
+  expect(download.suggestedFilename()).toBe("chess-quest-backup-2026-11-22.txt");
+});
+
+test("a computer downloads the backup, with no share sheet", async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), "computers only");
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", { value: async () => { throw new Error("should not share"); } });
+  });
+  await openApp(page);
+  await openBackup(page);
+  await expect(page.locator("#backup-download")).toBeHidden();
+  await Promise.all([page.waitForEvent("download"), page.locator("#backup-save").click()]);
 });
 
 test("a wrong file is explained, and Cancel changes nothing", async ({ page }) => {
