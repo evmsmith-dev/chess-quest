@@ -63,6 +63,7 @@ export const BOSSES = [
       "Start with the middle pawn. If Black's h-pawn takes it, push your f-pawn next. If Black's f-pawn takes it, push your h-pawn.",
     ],
     failText: "Your king is too far away to help here. Start with the middle pawn (g6), then tap 💡 Hint to see the next step.",
+    tellWhenLost: true, // say so right after a move that spoils the win (owner's decision, this boss only)
     // Hints for the two moves that need an idea, by position: which move, a question and why it works.
     clues: {
       "8/5ppp/8/5PPP/8/8/8/K6k": { move: "g5g6", ask: "Black's pawns block all three of yours. Which pawn could you give up to make a hole?", why: "If Black takes it, push the pawn on the other side next. If Black leaves it, it takes a pawn and runs." },
