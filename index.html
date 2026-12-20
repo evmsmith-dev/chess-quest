@@ -25,6 +25,7 @@
   <script type="importmap">{ "imports": { "chess.js": "./node_modules/chess.js/dist/esm/chess.js" } }</script>
   <link rel="stylesheet" href="vendor/fonts/fredoka.css">
   <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="vendor/boards/boards.css">
   <script src="vendor/confetti.browser.js" defer></script>
   <script type="module" src="src/main.js"></script>
 </head>
@@ -261,12 +262,19 @@
           <button type="button" data-look="board" value="purple"><span class="swatch" data-board="purple" aria-hidden="true"></span><span>Purple</span></button>
           <button type="button" data-look="board" value="candy"><span class="swatch" data-board="candy" aria-hidden="true"></span><span>Candy</span></button>
           <button type="button" data-look="board" value="contrast"><span class="swatch" data-board="contrast" aria-hidden="true"></span><span>High contrast</span></button>
+          <button type="button" data-look="board" value="realwood"><span class="swatch" data-board="realwood" aria-hidden="true"></span><span>Real wood</span></button>
         </div>
         <p class="setting-label">Pieces</p>
         <div id="piece-options" class="look-tiles is-pieces" role="group" aria-label="Piece style">
           <button type="button" data-look="pieces" value="classic"><span class="piece-picture" data-piece-picture="classic" aria-hidden="true"></span><span>Classic</span></button>
-          <button type="button" data-look="pieces" value="soft"><span class="piece-picture" data-piece-picture="soft" aria-hidden="true"></span><span>Soft 3D</span></button>
+          <button type="button" data-look="pieces" value="shapes"><span class="piece-picture" data-piece-picture="shapes" aria-hidden="true"></span><span>Shapes</span></button>
           <button type="button" data-look="pieces" value="bold"><span class="piece-picture" data-piece-picture="bold" aria-hidden="true"></span><span>Bold</span></button>
+          <button type="button" data-look="pieces" value="tokens"><span class="piece-picture" data-piece-picture="tokens" aria-hidden="true"></span><span>Tokens</span></button>
+          <button type="button" data-look="pieces" value="paper"><span class="piece-picture" data-piece-picture="paper" aria-hidden="true"></span><span>Paper cut</span></button>
+          <button type="button" data-look="pieces" value="clay"><span class="piece-picture" data-piece-picture="clay" aria-hidden="true"></span><span>Clay</span></button>
+          <button type="button" data-look="pieces" value="soft"><span class="piece-picture" data-piece-picture="soft" aria-hidden="true"></span><span>Soft 3D</span></button>
+          <button type="button" data-look="pieces" value="stone"><span class="piece-picture" data-piece-picture="stone" aria-hidden="true"></span><span>Polished stone</span></button>
+          <button type="button" data-look="pieces" value="metal"><span class="piece-picture" data-piece-picture="metal" aria-hidden="true"></span><span>Silver &amp; bronze</span></button>
         </div>
         <p class="setting-label">View</p>
         <div id="view-options" class="look-tiles" role="group" aria-label="Board view">

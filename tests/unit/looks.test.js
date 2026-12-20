@@ -23,7 +23,7 @@ const colorsOf = (board) => {
 };
 
 test("every look can be backed up and restored", () => {
-  assert.equal(choices("board").length, 8);
+  assert.equal(choices("board").length, 9);
   for (const look of ["board", "pieces", "boardView"]) {
     for (const value of choices(look)) {
       const { data } = readBackup(JSON.stringify({ app: "chess-quest", version: 1, data: { settings: { [look]: value } } }));
@@ -40,5 +40,17 @@ test("High contrast: squares, pieces and coordinates all stand out (4.5 to 1)", 
   const c = colorsOf("contrast");
   for (const [a, b] of [[c["sq-light"], c["sq-dark"]], ["#000000", c["sq-dark"]], ["#ffffff", c["sq-dark"]], [c["coord-on-light"], c["sq-light"]], [c["coord-on-dark"], c["sq-dark"]]]) {
     assert.ok(contrast(a, b) >= 4.5, `${a} on ${b}: ${contrast(a, b).toFixed(2)}`);
+  }
+});
+
+test("every piece style has all twelve drawings in its file", () => {
+  const files = Object.fromEntries([...read("src/ui/board.js").match(/STYLE_FILES = \{(.*)\}/)[1].matchAll(/(\w+): "(\w+)"/g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(Object.keys(files).sort(), choices("pieces").sort());
+  const ids = new Set();
+  for (const [style, file] of Object.entries(files)) {
+    const svg = read(`vendor/pieces/${file}.svg`);
+    for (const c of "wb") for (const k of "kqrbnp") assert.ok(svg.includes(`id="${style === "classic" ? "" : `${style}-`}${c}${k}"`), `${style} ${c}${k}`);
+    // Every file shares one page, so each style's ids start with its own name.
+    if (style !== "classic") for (const [, id] of svg.matchAll(/ id="([^"]+)"/g)) { assert.ok(id.startsWith(`${style}-`) && !ids.has(id), id); ids.add(id); }
   }
 });

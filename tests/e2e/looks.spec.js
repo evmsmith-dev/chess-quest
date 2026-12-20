@@ -17,8 +17,8 @@ test("every look can be picked in Board and pieces, is saved, and fits with big 
   await page.locator("#settings-btn").click();
   await page.locator("#look-btn").click();
   for (const [group, setting, values] of [
-    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "green"]],
-    ["#piece-options", "pieces", ["soft", "bold", "classic"]],
+    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "green"]],
+    ["#piece-options", "pieces", ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "classic"]],
     ["#view-options", "boardView", ["tilted", "overhead"]],
   ]) {
     for (const value of values) {
@@ -43,7 +43,7 @@ for (const [board, color] of [["slate", "rgb(123, 133, 146)"], ["evening", "rgb(
   });
 }
 
-for (const style of ["soft", "bold"]) {
+for (const style of ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal"]) {
   test(`the ${style} pieces show everywhere, and every drawing exists`, async ({ page }) => {
     await openApp(page, { storage: { settings: { pieces: style } } });
     await openLesson(page);
@@ -120,7 +120,7 @@ test("the preview shows each choice at once, and stays in view while scrolling",
   await expect(preview.locator('[data-square="a1"]')).toHaveCSS("background-color", "rgb(123, 133, 146)");
   // Each color's button keeps its own colors, whichever is chosen.
   const swatches = await page.locator("#board-options .swatch").evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundImage));
-  expect(new Set(swatches).size).toBe(8);
+  expect(new Set(swatches).size).toBe(9);
   await page.locator('#piece-options [value="soft"]').click();
   await expect(preview.locator('[data-on="g1"] use')).toHaveAttribute("href", "#soft-wk");
   await page.locator('#view-options [value="tilted"]').click();
@@ -128,13 +128,15 @@ test("the preview shows each choice at once, and stays in view while scrolling",
   await expect(preview.locator(".coord").first()).toBeVisible();
   await page.locator('[data-setting="coordinates"]').uncheck();
   await expect(preview.locator(".coord").first()).toBeHidden();
-  // Scrolled to the last choice, the whole preview still shows.
-  await page.locator("#look-overlay .overlay-card").evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  expect(await page.evaluate(() => {
-    const card = document.querySelector("#look-overlay .overlay-card").getBoundingClientRect();
-    const board = document.querySelector("#look-preview").getBoundingClientRect();
-    return board.top >= card.top - 1 && board.bottom <= card.bottom;
-  })).toBe(true);
+  // Scrolling to the last choice moves only the choices: the title, ✕ and preview stay put.
+  const fixed = () => page.evaluate(() => ["#look-heading", "#look-overlay .overlay-close", "#look-preview"].map((s) => document.querySelector(s).getBoundingClientRect().top));
+  const before = await fixed();
+  await page.locator(".look-choices").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(page.locator(".look-coords")).toBeInViewport({ ratio: 0.9 });
+  expect(await fixed()).toEqual(before);
+  for (const id of ["#look-heading", "#look-preview"]) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  // At least two rows of choices fit under it.
+  expect(await page.locator(".look-choices").evaluate((el) => el.clientHeight)).toBeGreaterThan(180);
 });
 
 test("the look can be changed during a game, and closing returns to it", async ({ page }) => {
@@ -166,4 +168,45 @@ test("Settings opens short, with Larger text near the top and every group folded
   }
   const small = await page.locator("#settings-overlay .setting-row, #settings-overlay summary, #settings-overlay .toggle:visible").evaluateAll((all) => all.filter((el) => el.offsetHeight < 44).length);
   expect(small).toBe(0);
+});
+
+test("the Real wood board shows its picture on every kind of board", async ({ page }) => {
+  await openApp(page, { storage: { settings: { board: "realwood" } } });
+  await openLesson(page);
+  await expect(page.locator("#board .squares")).toHaveCSS("background-image", /realwood\.webp/);
+  await expect(square(page, "a1")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  expect(await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "vendor/boards/realwood.webp";
+    await image.decode();
+    return image.naturalWidth;
+  })).toBeGreaterThan(500);
+  // Marks still show on top of it.
+  await tapMove(page, "g1", "f3");
+  await expect(square(page, "f3")).toHaveClass(/is-good|is-last/);
+});
+
+test("only the chosen piece style is loaded at first; the rest load with the pop-up", async ({ page }) => {
+  await openApp(page);
+  const has = (id) => page.evaluate((id) => Boolean(document.getElementById(id)), id);
+  expect(await has("wk")).toBe(true);
+  expect(await has("stone-wk")).toBe(false);
+  await page.locator("#settings-btn").click();
+  await page.locator("#look-btn").click();
+  await expect.poll(() => has("stone-wk")).toBe(true);
+  // A rendered piece is a real picture that can be drawn.
+  expect(await page.evaluate(async () => {
+    const image = new Image();
+    image.src = document.getElementById("stone-wk").getAttribute("href");
+    await image.decode();
+    return image.naturalWidth;
+  })).toBe(192);
+});
+
+test("the tilted board: a tap high on a pawn's token means the pawn", async ({ page }) => {
+  await openApp(page, { clock: false, storage: { settings: { boardView: "tilted", pieces: "tokens" } } });
+  await openLesson(page);
+  const pawn = await standing(page, "d2").boundingBox();
+  await page.mouse.click(pawn.x + pawn.width / 2, pawn.y + pawn.height * 0.12);
+  await expect(square(page, "d2")).toHaveClass(/is-selected/);
 });

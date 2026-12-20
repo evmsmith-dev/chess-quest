@@ -741,6 +741,7 @@ function applySettings() {
   const s = getSettings();
   document.documentElement.classList.toggle("large-text", s.largeText);
   document.documentElement.dataset.board = s.board;
+  document.documentElement.dataset.pieces = s.pieces;
   document.documentElement.classList.toggle("no-coords", !s.coordinates);
   for (const input of document.querySelectorAll("[data-setting]")) input.checked = Boolean(s[input.dataset.setting]);
   for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", String(b.value === s[b.dataset.look]));

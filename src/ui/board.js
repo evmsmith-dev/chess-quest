@@ -13,21 +13,26 @@ const FILES = "abcdefgh";
 const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const DRAG_START_PX = 6;
 
-let spriteLoaded = null;
+// Every piece style and its file. Each file is fetched the first time its style is needed.
+const STYLE_FILES = { classic: "standard", soft: "soft", bold: "bold", clay: "clay", paper: "paper", shapes: "shapes", tokens: "tokens", stone: "stone", metal: "metal" };
+export const PIECE_STYLES = Object.keys(STYLE_FILES);
+const sprites = new Map();
 
-/** Puts the piece drawings (every style) into the page once, so every piece can <use> them. */
-export function loadPieceSprite(urls = ["vendor/pieces/standard.svg", "vendor/pieces/soft.svg", "vendor/pieces/bold.svg"]) {
-  spriteLoaded ||= Promise.all(urls.map((url) => fetch(url)
-    .then((r) => r.text())
-    .then((text) => {
-      const holder = document.createElement("div");
-      holder.setAttribute("aria-hidden", "true");
-      holder.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
-      holder.innerHTML = text.replace(/<\?xml[^>]*\?>/, "");
-      document.body.prepend(holder);
-    })
-    .catch(() => {})));
-  return spriteLoaded;
+/** Puts a style's drawings into the page (once), so every piece can <use> them. */
+export function loadPieceSprite(style = setting("pieces")) {
+  if (!sprites.has(style)) {
+    sprites.set(style, fetch(`vendor/pieces/${STYLE_FILES[style]}.svg`)
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((text) => {
+        const holder = document.createElement("div");
+        holder.setAttribute("aria-hidden", "true");
+        holder.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+        holder.innerHTML = text.replace(/<\?xml[^>]*\?>/, "");
+        document.body.prepend(holder);
+      })
+      .catch(() => { sprites.delete(style); })); // try again the next time it's needed
+  }
+  return sprites.get(style);
 }
 
 /** Where a piece's drawing is: "#wk" (Classic), "#soft-wk", "#bold-wk". */
@@ -42,6 +47,7 @@ export function pieceSvg(code) {
 // A new piece style shows at once on every board and captured piece already on the page.
 onSettingsChange((settings, changes) => {
   if (!("pieces" in changes)) return;
+  loadPieceSprite();
   for (const use of document.querySelectorAll("use[data-drawing]")) use.setAttribute("href", pieceHref(use.dataset.drawing));
 });
 
@@ -324,7 +330,9 @@ export class Board {
   squareAt(clientX, clientY, { pieces = false } = {}) {
     const rect = this.el.getBoundingClientRect();
     if (this.tilted) {
-      const pieceAt = pieces ? (c, r) => this.pieces[this.squareOf(c, r)]?.[1].toLowerCase() : undefined;
+      // A token is as tall as a king, whichever piece it shows.
+      const tall = setting("pieces") === "tokens" ? () => "k" : (code) => code[1].toLowerCase();
+      const pieceAt = pieces ? (c, r) => { const code = this.pieces[this.squareOf(c, r)]; return code && tall(code); } : undefined;
       const cell = cellAt((clientX - rect.left) / rect.width, (clientY - rect.top) / rect.width, pieceAt);
       return cell && this.squareOf(...cell);
     }

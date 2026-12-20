@@ -33,6 +33,8 @@
 [data-board="candy"] { --sq-light: #fff3e8; --sq-dark: #ea9db8; --coord-on-light: #a34468; --coord-on-dark: #64213c; }
 /* High contrast: the blue is as far from black as from white, so both colors of pieces stand out on it. */
 [data-board="contrast"] { --sq-light: #ffffff; --sq-dark: #3278bd; --coord-on-light: #1d5288; --coord-on-dark: #ffffff; }
+/* The wood itself is a picture: vendor/boards/boards.css. */
+[data-board="realwood"] { --sq-light: #ddba8a; --sq-dark: #764a2f; --coord-on-light: #5a3820; --coord-on-dark: #f7e6c9; }
 :root[data-theme="dark"] {
   --bg: #0f1f19;
   --card: #1a2f27;
@@ -573,11 +575,16 @@ html.no-coords .coord { display: none; }
 .sq-light { background: var(--sq-light); }
 .sq-dark { background: var(--sq-dark); }
 
-/* Board and pieces: the preview stays in view while the choices scroll under it. */
-.look-stage { position: sticky; top: -22px; z-index: 2; isolation: isolate; display: grid; place-items: center; background: var(--card); padding: 6px 0 10px; }
-#look-preview { width: min(56vw, 26dvh, 240px); }
+/* Board and pieces: the title, ✕ and preview stay put, and only the choices under them scroll. */
+.look-card { display: flex; flex-direction: column; overflow: hidden; }
+.look-card > h2, .look-stage { flex: none; }
 /* Both views take the same room, so the buttons don't move when the view changes. */
-.look-stage { min-height: calc(min(56vw, 26dvh, 240px) + 16px); }
+.look-stage { display: grid; place-items: center; min-height: calc(min(56vw, 26dvh, 240px) + 12px); padding-bottom: 12px; }
+#look-preview { width: min(56vw, 26dvh, 240px); }
+.look-choices {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -20px -18px; padding: 12px 20px 18px; border-top: 1px solid color-mix(in srgb, var(--muted) 25%, transparent);
+}
 .look-choices .setting-label:first-child { margin-top: 0; }
 .look-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .look-tiles.is-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -593,12 +600,15 @@ html.no-coords .coord { display: none; }
 .piece-picture { display: flex; }
 .piece-picture svg { width: 38px; height: 38px; display: block; }
 .view-picture svg { width: 48px; height: 48px; display: block; }
+/* Paper cut pieces have their own shadow. */
+html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .look-coords { margin-top: 12px; }
 @media (orientation: landscape) and (max-height: 500px) {
-  .look-card { width: min(100%, 720px); display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 20px; align-items: start; }
-  .look-card h2 { grid-column: 1 / -1; }
-  .look-stage { top: 0; }
+  .look-card { width: min(100%, 720px); height: calc(100dvh - 32px); display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 20px; }
+  .look-card > h2 { grid-column: 1 / -1; }
+  .look-stage { align-self: start; min-height: 0; padding: 0; }
   #look-preview { width: min(54dvh, 34vw); }
+  .look-choices { margin: 0 -16px -14px 0; padding: 0 16px 14px 4px; border-top: 0; }
 }
 
 .backup-actions { display: grid; gap: 10px; }

@@ -1,7 +1,7 @@
 // The "Board and pieces" pop-up: a small board that shows every change at once, over picture
 // buttons for the colors, pieces and view. It opens from Settings and from a game's menu.
 // The buttons carry data-look and data-setting, which src/main.js saves and keeps in step.
-import { Board, pieceHref, pieceSvg } from "./board.js";
+import { Board, PIECE_STYLES, loadPieceSprite, pieceHref, pieceSvg } from "./board.js";
 import { openOverlay } from "./overlays.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 
@@ -33,12 +33,14 @@ function viewPicture(tilted) {
 
 /** Opens the pop-up. The preview board is made the first time. */
 export function openLook() {
+  PIECE_STYLES.forEach((style) => loadPieceSprite(style)); // for the pictures on the buttons
   if (!preview) {
     preview = new Board(byId("look-preview"));
     preview.setMovable(null);
     preview.setPieces(PIECES, { animate: false });
     applyView();
   }
+  document.querySelector(".look-choices").scrollTop = 0;
   openOverlay("look-overlay", { focus: '#board-options [aria-pressed="true"]' });
 }
 
