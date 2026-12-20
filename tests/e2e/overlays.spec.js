@@ -72,6 +72,12 @@ const OPENERS = {
     await page.locator("#start-game-btn").click();
     await page.getByRole("button", { name: "Game menu" }).click();
   },
+  "moving-overlay": async (page) => {
+    await page.locator("#new-game-btn").click();
+    await page.locator("#start-game-btn").click();
+    await page.getByRole("button", { name: "Game menu" }).click();
+    await page.locator("#menu-moving").click();
+  },
   "confirm-overlay": async (page) => {
     await page.locator("#new-game-btn").click();
     await page.locator("#start-game-btn").click();
