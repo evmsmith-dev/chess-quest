@@ -158,6 +158,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.15;
 }
 .play-choice span { font-size: 1.5rem; line-height: 1; }
+/* A drawn bot face, so Computer looks the same on every device (emoji differ). */
+.play-choice-face { width: 2rem; height: 2rem; margin: -0.25rem 0; }
 .play-choice:active { transform: scale(0.97); }
 /* The Rulebook: a quiet row, not another big card. */
 .link-row {
