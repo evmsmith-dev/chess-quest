@@ -8,6 +8,10 @@ const OPENERS = {
     await page.locator("#settings-btn").click();
     await page.locator("#privacy-btn").click();
   },
+  "look-overlay": async (page) => {
+    await page.locator("#settings-btn").click();
+    await page.locator("#look-btn").click();
+  },
   "backup-overlay": async (page) => {
     await page.locator("#settings-btn").click();
     await page.locator("#backup-btn").click();

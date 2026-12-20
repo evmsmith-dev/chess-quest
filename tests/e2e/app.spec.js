@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, dragMove, pieceOn, pickLesson, hintedMove } from "./helpers.js";
+import { openApp, square, tapMove, dragMove, pieceOn, pickLesson, hintedMove, openSettings } from "./helpers.js";
 
 async function startGame(page, { level = "pip", color = "w" } = {}) {
   await page.locator("#new-game-btn").click();
@@ -52,7 +52,7 @@ test("with Drag to move off, a drag doesn't move but taps still do", async ({ pa
 
 test("Drag to move can be switched off in Settings", async ({ page }) => {
   await openApp(page);
-  await page.locator("#settings-btn").click();
+  await openSettings(page, "moving");
   const toggle = page.locator('[data-setting="dragMoves"]');
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
@@ -1069,7 +1069,7 @@ test("with Coach Knightly off in Settings, the help stays but he isn't mentioned
   await page.locator("#coach-undo").click();
   await page.goBack();
   // Switching him back on brings his name back, without a reload.
-  await page.locator("#settings-btn").click();
+  await openSettings(page, "coach");
   await page.locator('[data-setting="coach"]').check();
   await page.locator("#settings-overlay .overlay-close").click();
   await page.locator("#new-game-btn").click();
