@@ -3,7 +3,7 @@
 import { initOverlays, openOverlay, openScreen, onScreenShown, closeTopThen, currentScreen, backToHome } from "./ui/overlays.js";
 import { BADGES, BADGE_GROUPS, checkBadges, earnedBadges, best } from "./lib/achievements.js";
 import { coachLine } from "./ui/coach.js";
-import { avatarFace, botFace, coachFace } from "./ui/faces.js";
+import { avatarFace, botFace, coachFace, playIcon } from "./ui/faces.js";
 import { registerServiceWorker } from "./ui/update.js";
 import { initInstall, refreshInstall } from "./ui/install.js";
 import { buzz, hapticsAvailable } from "./ui/haptics.js";
@@ -55,13 +55,13 @@ function renderHome() {
   contFriend.hidden = !friend;
   if (friend) {
     const moves = Math.ceil(friend.moves.length / 2);
-    contFriend.innerHTML = `<span class="continue-emoji" aria-hidden="true">👥</span><span class="continue-text"><strong>Continue the two-player game</strong><br>${escapeHtml(friend.names?.w || "White")} vs ${escapeHtml(friend.names?.b || "Black")} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
+    contFriend.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("friend")}</span><span class="continue-text"><strong>Continue the two-player game</strong><br>${escapeHtml(friend.names?.w || "White")} vs ${escapeHtml(friend.names?.b || "Black")} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
   }
 
   const online = savedOnlineGame();
   const contOnline = byId("continue-online-btn");
   contOnline.hidden = !online;
-  if (online) contOnline.innerHTML = `<span class="continue-emoji" aria-hidden="true">🌐</span><span class="continue-text"><strong>Continue your online game</strong><br>Game code ${escapeHtml(online.code)}</span><span class="continue-go" aria-hidden="true">➜</span>`;
+  if (online) contOnline.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("online")}</span><span class="continue-text"><strong>Continue your online game</strong><br>Game code ${escapeHtml(online.code)}</span><span class="continue-go" aria-hidden="true">➜</span>`;
 
   // Daily puzzle.
   const today = dateKey();

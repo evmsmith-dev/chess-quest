@@ -1,5 +1,5 @@
 // The drawn characters (original art, in icons/characters): the nine bots, Coach
-// Knightly and the 12 online avatars.
+// Knightly and the 12 online avatars. Also the Friend here and Online icons (icons/play).
 // They're image files rather than inline SVG, so each drawing's gradients stay its own. The name
 // is always written beside the picture, so the picture itself is hidden from screen readers.
 import { AVATARS, AVATAR_NAMES } from "../online/common.js";
@@ -17,3 +17,6 @@ export function avatarFace(avatar) {
   const i = AVATARS.indexOf(avatar);
   return i < 0 ? avatar : face(`avatar-${AVATAR_NAMES[i].toLowerCase()}`, "bot-img");
 }
+
+/** The Friend here ("friend") or Online ("online") icon, sized like a bot's picture. */
+export const playIcon = (name) => `<img class="bot-img" src="icons/play/${name}.svg" alt="" decoding="sync" draggable="false">`;
