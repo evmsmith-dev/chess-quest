@@ -544,6 +544,14 @@ html.no-coords .coord { display: none; }
   background: var(--bg); color: var(--text); padding: 8px 12px; font: inherit; font-size: 1rem;
 }
 #swap-names { margin: 0 0 8px auto; display: block; }
+.backup-actions { display: grid; gap: 10px; }
+.backup-actions .link-button { min-height: 44px; }
+.backup-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
+.backup-table th, .backup-table td { padding: 6px 4px; text-align: center; font-variant-numeric: tabular-nums; }
+.backup-table tbody th { text-align: left; font-weight: 600; }
+.backup-table tbody tr { border-top: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); }
+.backup-status { font-weight: 600; margin: 12px 0; line-height: 1.4; }
+.backup-status:empty { display: none; }
 .install-setting-btn { width: 100%; min-height: 48px; border: 0; border-radius: 14px; font-weight: 700; background: var(--primary-soft); color: var(--primary-dark); }
 
 .result-card { text-align: center; }
