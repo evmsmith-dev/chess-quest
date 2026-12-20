@@ -1174,3 +1174,38 @@ test("an opening from Learn is named when it's played, but not with help off", a
   await expect(page.locator("#message")).toContainText("Your move", { timeout: 15000 });
   await expect(page.locator("#message")).not.toContainText("Gambit");
 });
+
+const FOUR_HUNDRED = { value: 400, games: 2, best: 400, history: [{ t: 1, r: 400, start: true }] };
+const askClues = async (page, count) => {
+  for (let i = 1; i <= count; i++) {
+    await page.locator("#ctl-help").click();
+    await expect(page.locator("#message")).toContainText(`Clue ${i} of 4`, { timeout: 15000 });
+  }
+};
+const savedValue = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`chessQuest_${k}`)), key);
+
+test("a third move shown by the coach makes it a practice game: the rating stays, the record counts", async ({ page }) => {
+  // Two moves were shown earlier in this saved game.
+  await openApp(page, { storage: { current: { ...FORK_READY, shown: [0, 2] }, rating: FOUR_HUNDRED } });
+  await page.locator("#continue-btn").click();
+  await askClues(page, 3);
+  expect((await savedValue(page, "current")).shown).toEqual([0, 2, 4]); // kept if the app is closed
+  await resign(page);
+  await expect(page.locator("#result-text")).toContainText("Practice game: your rating stays the same.");
+  await expect(page.locator("#result-stats")).not.toContainText("Rating");
+  expect((await savedValue(page, "rating")).value).toBe(400);
+  expect((await savedValue(page, "games")).bramble.l).toBe(1);
+  // The rematch starts from zero.
+  await page.locator("#result-primary").click();
+  await expect.poll(async () => (await savedValue(page, "current"))?.shown).toEqual([]);
+});
+
+test("clues 1 and 2, and one or two moves shown, still count for the rating", async ({ page }) => {
+  await openApp(page, { storage: { current: { ...FORK_READY, shown: [0, 2] }, rating: FOUR_HUNDRED } });
+  await page.locator("#continue-btn").click();
+  await askClues(page, 2);
+  await resign(page);
+  await expect(page.locator("#result-stats")).toContainText("Rating (est.)");
+  await expect(page.locator("#result-text")).not.toContainText("Practice");
+  expect((await savedValue(page, "rating")).value).toBeLessThan(400);
+});

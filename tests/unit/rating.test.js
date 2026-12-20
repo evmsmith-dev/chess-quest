@@ -10,7 +10,7 @@ globalThis.localStorage = {
 };
 globalThis.dispatchEvent ||= () => true;
 globalThis.navigator ||= {};
-const { ensureRating, recordRatedGame, ratingChange, ratingText, goodMatch, startingRating, HISTORY_MAX } = await import("../../src/lib/rating.js");
+const { ensureRating, recordRatedGame, ratingChange, ratingText, isPracticeGame, goodMatch, startingRating, HISTORY_MAX } = await import("../../src/lib/rating.js");
 const set = (key, value) => localStorage.setItem(`chessQuest_${key}`, JSON.stringify(value));
 const get = (key) => JSON.parse(localStorage.getItem(`chessQuest_${key}`));
 
@@ -61,4 +61,8 @@ test("history is capped, and the rating never drops below 100", () => {
 test("a good match is the bot just above the player's rating", () => {
   assert.equal(goodMatch({ value: 520, games: 12 }).id, "beginner");
   assert.equal(goodMatch({ value: 1400, games: 12 }).id, "intermediate");
+});
+
+test("three moves shown by the coach make it a practice game", () => {
+  assert.deepEqual([0, 1, 2, 3, 10].map(isPracticeGame), [false, false, false, true, true]);
 });
