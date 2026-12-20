@@ -179,7 +179,12 @@
           <button type="button" id="offer-decline" class="secondary">Keep playing</button>
         </div>
       </div>
-      <ol id="move-list" class="move-list" aria-label="Moves"></ol>
+      <div id="view-bar" class="view-bar" role="status" hidden><span id="view-text"></span><button type="button" id="view-back" class="secondary">Back to the game</button></div>
+      <div class="move-row">
+        <button type="button" id="move-prev" class="move-step" aria-label="Previous move" hidden>◀</button>
+        <ol id="move-list" class="move-list" aria-label="Moves"></ol>
+        <button type="button" id="move-next" class="move-step" aria-label="Next move" hidden>▶</button>
+      </div>
       <div id="controls" class="game-controls"></div>
     </div>
   </main>
@@ -203,11 +208,12 @@
       <div class="setting-rows">
         <button type="button" id="look-btn" class="setting-row"><span id="look-btn-picture" class="look-btn-picture" aria-hidden="true"></span><span class="fold-text"><strong>Board and pieces</strong><small>Colors, piece style, view</small></span></button>
         <details id="fold-moving" class="setting-fold">
-          <summary><span class="fold-emoji" aria-hidden="true">👆</span><span class="fold-text"><strong>Moving pieces</strong><small>Dragging, dots, promotion</small></span></summary>
+          <summary><span class="fold-emoji" aria-hidden="true">👆</span><span class="fold-text"><strong>Moving pieces</strong><small>Dragging, dots, promotion, confirming</small></span></summary>
           <div class="toggles">
             <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" data-setting="dragMoves"></label>
             <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" data-setting="legalDots"></label>
             <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
+            <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" data-setting="confirmMoves"></label>
           </div>
         </details>
         <details id="fold-sound" class="setting-fold">
@@ -350,6 +356,14 @@
             <div class="toggles">
               <label class="toggle"><span>Take-backs<small>Undo a move you regret</small></span><input type="checkbox" id="opt-undo"></label>
             </div>
+            <p class="setting-label" id="bot-clock-label">Clock</p>
+            <div id="bot-clock" class="segmented" role="group" aria-labelledby="bot-clock-label">
+              <button type="button" data-bot-minutes="0">No clock</button>
+              <button type="button" data-bot-minutes="5">5 min</button>
+              <button type="button" data-bot-minutes="10">10 min</button>
+              <button type="button" data-bot-minutes="15">15 min</button>
+            </div>
+            <p class="help-about">Each side gets this much time. If yours runs out, the bot wins, but your rating stays the same.</p>
           </details>
         </div>
       </div>
@@ -604,10 +618,27 @@
       <div class="menu-list">
         <button type="button" id="menu-flip" class="menu-item">⇅ Flip the board</button>
         <button type="button" id="menu-look" class="menu-item">🎨 Board and pieces</button>
+        <button type="button" id="menu-moving" class="menu-item">✋ Moving pieces</button>
         <button type="button" id="menu-draw" class="menu-item">🤝 Offer a draw</button>
         <button type="button" id="menu-resign" class="menu-item">🏳️ Resign</button>
         <button type="button" id="menu-new" class="menu-item">✨ New game</button>
       </div>
+    </div>
+  </div>
+
+  <div id="moving-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="moving-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="moving-heading">Moving pieces</h2>
+      <div class="toggles">
+        <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" data-setting="dragMoves"></label>
+        <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" data-setting="legalDots"></label>
+        <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
+        <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" data-setting="confirmMoves"></label>
+        <label class="toggle" id="moving-premoves"><span>Premoves<small>Set up your next moves while you wait. They play by themselves if they’re legal</small></span><input type="checkbox" data-setting="premoves"></label>
+      </div>
+      <p class="overlay-note">Changes work right away, and stay for your next games.</p>
     </div>
   </div>
 

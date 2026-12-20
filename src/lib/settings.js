@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   coordinates: true,
   autoQueen: false, // skip the promotion choice
   dragMoves: true, // pieces can be dragged as well as tapped
+  confirmMoves: false, // games: a move waits for ✓ before it's played
   premoves: false, // online games: set up the next moves while the opponent thinks
   largeText: false,
   board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood" or "greenmarble"

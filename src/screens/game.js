@@ -4,7 +4,8 @@
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
@@ -43,7 +44,7 @@ export function newGame(options) {
   // The picker opens on the bot played last (a "Play … next" from the result counts too).
   writeJson("gamePrefs", { ...readJson("gamePrefs", {}), level: options.level });
   const color = options.color === "random" ? (Math.random() < 0.5 ? "w" : "b") : options.color;
-  begin({ ...options, color, moves: [], topics: [], shown: [] });
+  begin({ ...options, color, moves: [], topics: [], shown: [], time: null });
 }
 
 /** Starts a two-player game: { names: { w, b }, autoFlip, undo }. */
@@ -72,9 +73,11 @@ function turnMessage(lastMove) {
 }
 
 function begin(saved) {
+  if (g?.ticker) clearInterval(g.ticker);
   const game = new Chess();
   for (const uci of saved.moves) game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [], shown: saved.shown || [] };
+  startClock(saved);
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   if (isFriend()) {
@@ -96,7 +99,11 @@ function begin(saved) {
 }
 
 function leave() {
-  if (g) g.token++; // ignore a reply still on its way
+  if (g) {
+    g.token++; // ignore a reply still on its way
+    clearInterval(g.ticker);
+    save(); // with the time used so far: the clock stops while you're away
+  }
   g = null;
   hooks.onChange();
 }
@@ -104,8 +111,9 @@ function leave() {
 function save() {
   if (!g) return;
   if (g.over) { writeJson(slot(), null); hooks.onChange(); return; }
-  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown } = g;
-  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
+  chargeClock();
+  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time } = g;
+  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
   hooks.onChange();
 }
 
@@ -116,13 +124,23 @@ const mode = {
   },
   async onMove(from, to) {
     if (!g) return;
+    const mine = g;
+    const fen = g.game.fen();
     let promotion;
     if (isPromotionMove(board.pieces, from, to)) {
       promotion = await choosePromotion(moverColor());
+      if (g !== mine || g.over) return;
       if (!promotion) { render(false); return; } // dismissed: the pawn goes back
     }
-    playerMove({ from, to, promotion });
+    // With "Confirm moves" on, the move waits for ✓.
+    const trial = new Chess(fen);
+    const move = trial.move({ from, to, promotion });
+    const yes = await confirmMove(piecesFromFen(trial.fen()), move);
+    if (g !== mine || g.over || g.game.fen() !== fen) return;
+    if (!yes) { render(false); return; }
+    playerMove({ from, to, promotion }, { shown: setting("confirmMoves") });
   },
+  refresh() { if (g) render(false); },
   onIllegal(from, to) {
     if (!g) return;
     const reason = explainIllegal(g.game.fen(), from, to);
@@ -155,7 +173,7 @@ function render(animate = true, lastMove = null) {
     const bar = (color) => ({ name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", captured: caps[color], color, plus: plus(color), status: !g.over && game.turn() === color ? "to move" : "" });
     const bottom = board.orientation;
     setBars(bar(bottom === "w" ? "b" : "w"), bar(bottom));
-    setMoveList(game.history());
+    setMoveList(game.history(), false, 1, history);
     board.setMovable(!g.over && !g.flipping ? game.turn() : null);
     controls();
     return;
@@ -163,10 +181,10 @@ function render(animate = true, lastMove = null) {
   const bot = BOT[g.level];
   const botColor = g.color === "w" ? "b" : "w";
   setBars(
-    { name: bot.name, emoji: botFace(bot.id), captured: caps[botColor], color: botColor, plus: plus(botColor), status: g.thinking ? '<span class="thinking">thinking</span>' : "" },
-    { name: "You", emoji: "🙂", captured: caps[g.color], color: g.color, plus: plus(g.color) },
+    { name: bot.name, emoji: botFace(bot.id), captured: caps[botColor], color: botColor, plus: plus(botColor), status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + clock(botColor) },
+    { name: "You", emoji: "🙂", captured: caps[g.color], color: g.color, plus: plus(g.color), status: clock(g.color) },
   );
-  setMoveList(game.history());
+  setMoveList(game.history(), false, 1, history);
   board.setMovable(!g.over && !g.thinking && !g.coachPending && game.turn() === g.color ? g.color : null);
   controls();
 }
@@ -185,7 +203,7 @@ function controls() {
     setControls([
       ...(g.undo ? [{ label: "↶ Undo", id: "ctl-undo", onClick: undo, disabled: !g.game.history().length }] : []),
       { label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => { board.setOrientation(board.orientation === "w" ? "b" : "w"); render(false); } },
-      { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openOverlay("menu-overlay") },
+      { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu() },
     ]);
     return;
   }
@@ -195,15 +213,17 @@ function controls() {
     ...(g.undo ? [{ label: "↶ Undo", id: "ctl-undo", onClick: undo, disabled: g.thinking || !yourMoves }] : []),
     // With the help button there, flipping the board moves to the game menu (⋯ More).
     ...(g.hints ? [] : [{ label: "⇅ Flip", ariaLabel: "Flip the board", onClick: flip }]),
-    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openOverlay("menu-overlay") },
+    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu() },
   ]);
 }
 
-function applyMove(moveSpec) {
+function applyMove(moveSpec, { animate = true } = {}) {
+  chargeClock();
+  cancelConfirm();
   g.clue = null;
   const move = g.game.move(moveSpec);
   feelMove(move, g.game.inCheck());
-  render(true, move);
+  render(animate, move);
   save();
   return move;
 }
@@ -257,15 +277,16 @@ function friendMoved(move) {
   }, 700);
 }
 
-function playerMove(spec) {
+function playerMove(spec, { shown = false } = {}) {
+  const animate = !shown; // a confirmed move already stands on its square
   if (isFriend()) {
-    const move = applyMove(spec);
+    const move = applyMove(spec, { animate });
     if (!finishIfOver()) friendMoved(move);
     return;
   }
   const fen = g.game.fen();
   const clue = g.clue;
-  const move = applyMove(spec);
+  const move = applyMove(spec, { animate });
   const uci = move.from + move.to + (move.promotion || "");
   // Found with the coach's clues (not when he had to show the move).
   g.praise = clue?.step && clue.step < CLUE_COUNT && (uci === clue.uci || foundIt(clue.scores, uci)) ? `You found it with ${clue.step} ${clue.step === 1 ? "clue" : "clues"}!` : "";
@@ -282,13 +303,14 @@ function playerMove(spec) {
 /** The coach's warning: shown once the engine agrees it's a mistake (a fair sacrifice is left alone). */
 async function warn(worry, fen, uci, move) {
   const token = g.token;
-  g.coachPending = true;
+  chargeClock();
+  g.coachPending = true; // the clocks stop while he's talking
   board.setMovable(null);
   controls();
   if (!worry.sure) {
     const [scores] = await scorePositions([fen]);
     if (!g || token !== g.token || !g.coachPending) return; // left, or took the move back
-    if (!reallyLoses(scores, uci)) { g.coachPending = null; botTurn(); return; }
+    if (!reallyLoses(scores, uci)) { chargeClock(); g.coachPending = null; botTurn(); return; }
   }
   g.praise = "";
   byId("coach-text").innerHTML = coached(`<strong>Wait a moment!</strong> ${worry.say} Want to take your move back?`);
@@ -299,6 +321,7 @@ async function warn(worry, fen, uci, move) {
 
 function coachDone(takeBack) {
   if (!g?.coachPending) return;
+  chargeClock();
   g.coachPending = null;
   byId("coach").hidden = true;
   if (takeBack) {
@@ -355,6 +378,9 @@ function positionsSinceReset(game) {
 function finishIfOver(forced) {
   const outcome = forced || gameOutcome(g.game);
   if (!outcome) return false;
+  chargeClock();
+  clearInterval(g.ticker);
+  cancelConfirm();
   g.over = outcome;
   g.thinking = false;
   g.flipping = false;
@@ -368,7 +394,8 @@ function finishIfOver(forced) {
   entry[won ? "w" : draw ? "d" : "l"]++;
   stats[g.level] = entry;
   writeJson("games", stats);
-  const practice = isPracticeGame(g.shown.length);
+  const onTime = outcome.reason === "timeout" || outcome.reason === "timeoutDraw";
+  const practice = onTime || isPracticeGame(g.shown.length); // owner's decision: the clock never changes the rating
   const rated = practice ? null : recordRatedGame(g.level, won ? "win" : draw ? "draw" : "loss");
   hooks.onFinish(won ? "win" : draw ? "draw" : "loss");
   setTimeout(() => {
@@ -383,8 +410,8 @@ function finishIfOver(forced) {
     showResult({
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
-      text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
-        + (practice ? " Practice game: your rating stays the same." : "")
+      text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
+        + (onTime ? " Games decided by the clock don't change your rating." : practice ? " Practice game: your rating stays the same." : "")
         + (next ? ` Next up: ${next.name} the ${next.kind}.` : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
@@ -395,9 +422,55 @@ function finishIfOver(forced) {
       lesson: lessonLink(),
       primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
     });
-    setMessage(won ? "You won! 🎉" : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
+    setMessage(won ? "You won! 🎉" : outcome.reason === "timeoutDraw" ? "Time ran out: it's a draw." : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
   }, 700);
   return true;
+}
+
+// ---------- The clock (bot games, if chosen in the picker) ----------
+
+const hasClock = () => Boolean(g?.minutes) && !isFriend();
+
+function startClock(saved) {
+  if (!hasClock()) return;
+  g.time = saved.time || { w: g.minutes * 60000, b: g.minutes * 60000 };
+  g.clockAt = Date.now(); // time away from the game isn't counted
+  g.lowTime = lowTimeWarning();
+  g.ticker = setInterval(tickClock, 250);
+}
+
+/** Takes the time since the last check off the clock of the player to move. */
+function chargeClock() {
+  if (!hasClock() || !g.time) return;
+  const now = Date.now();
+  if (!g.over && !g.coachPending) {
+    const turn = g.game.turn();
+    g.time[turn] = Math.max(0, g.time[turn] - (now - g.clockAt));
+  }
+  g.clockAt = now;
+}
+
+const clock = (color) => (hasClock() && g.time ? clockHtml(color, g.time[color], !g.over && !g.coachPending && g.game.turn() === color) : "");
+
+function tickClock() {
+  if (!g || !hasClock() || g.over) return;
+  chargeClock();
+  const turn = g.game.turn();
+  showClocks(g.time, g.coachPending ? null : turn);
+  if (g.lowTime(g.time[g.color])) { play("lowtime"); buzz("low"); }
+  if (g.time[turn] > 0) return;
+  // Out of time: the other side wins, if it could still checkmate; otherwise it's a draw.
+  const winner = turn === "w" ? "b" : "w";
+  g.token++; // a bot reply on its way is too late
+  finishIfOver(canStillMate(g.game, winner) ? { result: winner, reason: "timeout" } : { result: "draw", reason: "timeoutDraw" });
+}
+
+function timeText(outcome, bot) {
+  if (outcome.reason === "timeoutDraw") {
+    const flagged = g.time[g.color] <= 0 ? "Your time ran out" : `${bot.name}'s time ran out`;
+    return `${flagged}, but the other side doesn't have enough pieces left to checkmate, so it's a draw.`;
+  }
+  return outcome.result === g.color ? `${bot.name}'s time ran out, so you win!` : "Your time ran out, so the bot wins this one.";
 }
 
 /** The result of a two-player game. */
@@ -430,6 +503,8 @@ function friendResult(outcome) {
 
 function undo() {
   if (!g || g.thinking || g.over) return;
+  chargeClock();
+  cancelConfirm();
   g.token++;
   if (isFriend()) {
     // Two players: take back just the last move.
@@ -541,7 +616,8 @@ const flip = () => board.setOrientation(board.orientation === "w" ? "b" : "w");
 
 // ---------- Game menu ----------
 
-byId("menu-flip").addEventListener("click", () => closeTopThen(() => { if (!g) return; flip(); if (isFriend()) render(false); }));
+// The menu also opens from online games (src/screens/online.js), where there's no `g`.
+byId("menu-flip").addEventListener("click", () => closeTopThen(() => { flip(); if (g && isFriend()) render(false); }));
 byId("menu-resign").addEventListener("click", () => {
   closeTopThen(() => {
     if (!g || g.over) return;

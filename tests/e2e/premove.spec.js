@@ -28,7 +28,7 @@ test("premoves are off until they're switched on in Settings", async ({ context 
   expect(await pieceOn(guest, "e7")).toBe("bp");
   await guest.goBack();
   await openSettings(guest, "online");
-  const toggle = guest.locator('[data-setting="premoves"]');
+  const toggle = guest.locator('#settings-overlay [data-setting="premoves"]');
   await expect(toggle).not.toBeChecked();
   await toggle.check();
   expect(await guest.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_settings")).premoves)).toBe(true);

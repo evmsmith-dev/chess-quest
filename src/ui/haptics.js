@@ -15,6 +15,7 @@ export const PATTERNS = {
   win: [50, 60, 110],
   lose: 150,
   check: [40, 50, 75],
+  low: [60, 80, 60], // a clock drops under 20 seconds
   turn: [80, 80, 80], // "your move" while the app is in the background
 };
 const IPHONE_TICKS = new Set(["tap", "land", "capture", "win"]);

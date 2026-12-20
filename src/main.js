@@ -334,7 +334,7 @@ window.addEventListener("cq:open-rule", (e) => {
 
 // ---------- New game ----------
 
-const DEFAULT_GAME = { level: "pip", color: "w", coach: true, undo: true, hints: true };
+const DEFAULT_GAME = { level: "pip", color: "w", coach: true, undo: true, hints: true, minutes: 0 };
 let gameChoice = { ...DEFAULT_GAME, ...readJson("gamePrefs", {}) };
 
 // The opponent picker: all the bots at once, one row per tier (Beginner, Intermediate, …), easiest
@@ -370,6 +370,7 @@ function renderNewGame() {
   byId("help-label").textContent = setting("coach") ? "Help from Coach Knightly" : "Help during the game";
   byId("help-about").textContent = HELP_ABOUT[help]();
   byId("opt-undo").checked = gameChoice.undo;
+  for (const b of document.querySelectorAll("[data-bot-minutes]")) b.setAttribute("aria-pressed", String(Number(b.dataset.botMinutes) === (gameChoice.minutes || 0)));
 }
 // "Help from Coach Knightly" is one choice, saved as the two switches it replaced, so older saved
 // games and choices still work: coach (he warns before a big mistake) and hints (Help me think).
@@ -422,6 +423,10 @@ byId("color-options").addEventListener("click", (e) => {
   if (color) { gameChoice.color = color; renderNewGame(); }
 });
 byId("opt-undo").addEventListener("change", (e) => { gameChoice.undo = e.target.checked; });
+byId("bot-clock").addEventListener("click", (e) => {
+  const minutes = e.target.closest("[data-bot-minutes]")?.dataset.botMinutes;
+  if (minutes !== undefined) { gameChoice.minutes = Number(minutes); renderNewGame(); }
+});
 byId("start-game-btn").addEventListener("click", () => {
   gameChoice = { ...gameChoice, ...HELP[helpLevel(gameChoice)] };
   writeJson("gamePrefs", gameChoice);
@@ -799,6 +804,11 @@ byId("settings-btn").addEventListener("click", () => {
 });
 // From a game's menu, closing it returns to the game.
 byId("menu-look").addEventListener("click", () => closeTopThen(openLook));
+// Moving pieces during a game: the same switches as in Settings (premoves only in online games).
+byId("menu-moving").addEventListener("click", () => closeTopThen(() => {
+  byId("moving-premoves").hidden = byId("menu-overlay").dataset.kind !== "online";
+  openOverlay("moving-overlay");
+}));
 
 /** The Settings button for "Your move" notifications, which shows whether they're allowed. */
 function renderNotifyButton() {

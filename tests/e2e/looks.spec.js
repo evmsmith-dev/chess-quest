@@ -157,7 +157,7 @@ test("the look can be changed during a game, and closing returns to it", async (
 test("Settings opens short, with Larger text near the top and every group folded", async ({ page }) => {
   await openApp(page);
   await openSettings(page, "moving");
-  await expect(page.locator('[data-setting="dragMoves"]')).toBeVisible();
+  await expect(page.locator('#settings-overlay [data-setting="dragMoves"]')).toBeVisible();
   await page.locator("#settings-overlay .overlay-close").click();
   await openSettings(page);
   await expect(page.locator(".setting-fold[open]")).toHaveCount(0);

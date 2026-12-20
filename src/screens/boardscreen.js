@@ -7,23 +7,39 @@ import { setting, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { coachFace } from "../ui/faces.js";
+import { Chess, piecesFromFen, checkSquare } from "../chess/rules.js";
 
 const byId = (id) => document.getElementById(id);
 let mode = null;
 
 export const board = new Board(byId("board"), {
-  getTargets: (from) => mode?.getTargets?.(from) || [],
+  getTargets: (from) => {
+    // Looking back at an earlier move, or waiting for ✓: touching a piece goes back to the game.
+    if (view !== null || confirming) { queueMicrotask(() => { board.deselect(); cancelConfirm(); stopViewing(true); }); return []; }
+    return mode?.getTargets?.(from) || [];
+  },
   onMove: (from, to) => mode?.onMove?.(from, to),
   onIllegal: (from, to, how) => mode?.onIllegal?.(from, to, how),
-  onTap: (square) => mode?.onTap?.(square),
+  onTap: (square) => {
+    if (view !== null || confirming) { cancelConfirm(); stopViewing(true); return; }
+    mode?.onTap?.(square);
+  },
   canDrag: () => setting("dragMoves"),
 });
 const applyView = () => board.setTilted(setting("boardView") === "tilted");
 applyView();
 onSettingsChange(applyView);
 
-/** Makes `handlers` the active mode: { getTargets, onMove, onIllegal, onTap, leave }. */
+/**
+ * Makes `handlers` the active mode: { getTargets, onMove, onIllegal, onTap, leave, refresh }.
+ * `refresh()` draws the game as it is now again, after looking back at an earlier move.
+ */
 export function useMode(handlers) {
+  cancelConfirm();
+  stopViewing(false);
+  live = null;
+  byId("move-prev").hidden = true;
+  byId("move-next").hidden = true;
   if (mode && mode !== handlers) mode.leave?.();
   mode = handlers;
   const screen = byId("play");
@@ -61,6 +77,10 @@ export function setMessage(html, tone = "") {
 
 /** Buttons below the message: [{ label, id?, onClick, kind?, disabled? }]. */
 export function setControls(buttons) {
+  if (confirming) { savedControls = buttons; return; } // ✓ and ✕ stay until answered
+  showControls(buttons);
+}
+function showControls(buttons) {
   const el = byId("controls");
   el.replaceChildren(...buttons.map((b) => {
     const button = document.createElement("button");
@@ -71,6 +91,7 @@ export function setControls(buttons) {
     if (b.ariaLabel) button.setAttribute("aria-label", b.ariaLabel);
     button.disabled = Boolean(b.disabled);
     button.addEventListener("click", b.onClick);
+    button._onClick = b.onClick; // so the buttons can be put back after a move is confirmed
     return button;
   }));
 }
@@ -95,21 +116,129 @@ export function setBars(top, bottom) {
   }
 }
 
-/** Shows the moves so far (SAN), numbered, scrolled to the end. */
-export function setMoveList(sans, startsWithBlack = false, firstNumber = 1) {
+/**
+ * Shows the moves so far (SAN), numbered, scrolled to the end. With `history` (chess.js's verbose
+ * history) the moves can be tapped, and ◀ ▶ step through them, to look back at earlier positions.
+ */
+export function setMoveList(sans, startsWithBlack = false, firstNumber = 1, history = null) {
   const el = byId("move-list");
   el.hidden = false;
   const items = [];
   let n = firstNumber;
   let i = 0;
-  if (startsWithBlack && sans.length) { items.push(`<li><span class="mv-n">${n}.</span><span class="mv">…</span><span class="mv">${sans[0]}</span></li>`); i = 1; n++; }
+  // A move: a button with the number of moves played after it, if it can be looked back at.
+  const mv = (k) => (history
+    ? `<button type="button" class="mv${k === sans.length - 1 ? " is-last" : ""}" data-ply="${k + 1}">${sans[k]}</button>`
+    : `<span class="mv${k === sans.length - 1 ? " is-last" : ""}">${sans[k]}</span>`);
+  if (startsWithBlack && sans.length) { items.push(`<li><span class="mv-n">${n}.</span><span class="mv">…</span>${mv(0)}</li>`); i = 1; n++; }
   for (; i < sans.length; i += 2, n++) {
-    const last = i + 1 >= sans.length ? i : i + 1;
-    items.push(`<li><span class="mv-n">${n}.</span><span class="mv${i === sans.length - 1 ? " is-last" : ""}">${sans[i]}</span>${sans[i + 1] ? `<span class="mv${last === sans.length - 1 ? " is-last" : ""}">${sans[i + 1]}</span>` : ""}</li>`);
+    items.push(`<li><span class="mv-n">${n}.</span>${mv(i)}${sans[i + 1] ? mv(i + 1) : ""}</li>`);
   }
   el.innerHTML = items.join("") || '<li class="mv-empty">No moves yet</li>';
   el.scrollLeft = el.scrollWidth;
   el.scrollTop = el.scrollHeight;
+  const before = live?.history.length;
+  live = history ? { history } : null;
+  byId("move-prev").hidden = !history;
+  byId("move-next").hidden = !history;
+  if (history) byId("move-prev").disabled = !history.length;
+  if (view === null) return;
+  // A new move (or a take-back) brings you back to the game, which the screen has just drawn.
+  if (!history || history.length !== before) { cancelConfirm(); stopViewing(false); } else showView();
+}
+
+// ---------- Looking back at earlier moves during a game ----------
+
+let live = null; // { history } of the game on screen
+let view = null; // how many moves in the position being looked at, or null for the game as it is
+
+function lookAt(ply) {
+  if (!live) return;
+  const total = live.history.length;
+  if (ply >= total || ply < 0) { stopViewing(true); return; }
+  cancelConfirm();
+  board.deselect();
+  view = ply;
+  showView();
+}
+
+function showView() {
+  const { history } = live;
+  const fen = view === 0 ? history[0].before : history[view - 1].after;
+  const last = history[view - 1];
+  board.setPieces(piecesFromFen(fen), { animate: false });
+  board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(new Chess(fen)) });
+  byId("play").classList.add("is-viewing");
+  for (const el of document.querySelectorAll("#move-list .mv[data-ply]")) el.classList.toggle("is-viewed", Number(el.dataset.ply) === view);
+  const number = Math.ceil(view / 2);
+  byId("view-text").textContent = last ? `Looking back: ${number}.${last.color === "b" ? ".." : ""} ${last.san}` : "Looking back: the start";
+  byId("view-bar").hidden = false;
+  byId("move-next").disabled = false;
+  byId("move-prev").disabled = view === 0;
+  document.querySelector("#move-list .is-viewed")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/** Back to the game as it is now; `refresh` asks the screen to draw it again. */
+function stopViewing(refresh) {
+  if (view === null) return;
+  view = null;
+  byId("play").classList.remove("is-viewing");
+  byId("view-bar").hidden = true;
+  for (const el of document.querySelectorAll("#move-list .is-viewed")) el.classList.remove("is-viewed");
+  if (live) byId("move-prev").disabled = !live.history.length;
+  if (refresh) mode?.refresh?.();
+}
+
+export const isViewing = () => view !== null;
+
+byId("move-list").addEventListener("click", (e) => {
+  const ply = e.target.closest(".mv[data-ply]")?.dataset.ply;
+  if (ply) lookAt(Number(ply));
+});
+byId("move-prev").addEventListener("click", () => { if (live?.history.length) lookAt((view ?? live.history.length) - 1); });
+byId("move-next").addEventListener("click", () => { if (view !== null) lookAt(view + 1); });
+byId("view-back").addEventListener("click", () => stopViewing(true));
+
+// ---------- Confirming a move (Settings → Moving pieces) ----------
+
+let confirming = null; // resolves the question that's showing
+let savedControls = []; // the game's buttons, back after ✓ or ✕
+
+/**
+ * With "Confirm moves" on, shows the move on the board and waits for ✓ (true) or ✕ (false).
+ * `pieces` is the position after it, `move` chess.js's move. Without the setting: true at once.
+ */
+export function confirmMove(pieces, move) {
+  if (!setting("confirmMoves")) return Promise.resolve(true);
+  cancelConfirm();
+  board.deselect();
+  board.setMovable(null);
+  board.setPieces(pieces, { moves: [[move.from, move.to]] });
+  board.setHighlights({ lastMove: [move.from, move.to] });
+  // ✓ and ✕ take the place of the buttons pinned under the board, so they're always in view.
+  savedControls = [...byId("controls").children].map((b) => ({ label: b.innerHTML, id: b.id || undefined, ariaLabel: b.getAttribute("aria-label") || undefined, kind: [...b.classList].find((c) => c.startsWith("is-"))?.slice(3), disabled: b.disabled, onClick: b._onClick }));
+  showControls([
+    { label: `✓ Play ${move.san}`, id: "move-confirm-ok", kind: "primary", onClick: () => answerConfirm(true) },
+    { label: "✕ Cancel", id: "move-confirm-no", onClick: () => answerConfirm(false) },
+  ]);
+  byId("move-confirm-ok").focus({ preventScroll: true });
+  return new Promise((resolve) => { confirming = resolve; });
+}
+
+function answerConfirm(yes) {
+  const resolve = confirming;
+  confirming = null;
+  showControls(savedControls);
+  resolve?.(yes);
+}
+/** Takes back a move waiting for ✓ (the game changed, or the player tapped the board). */
+export function cancelConfirm() { if (confirming) answerConfirm(false); }
+
+/** The game menu (⋯ More). Online games show only what applies to them. */
+export function openGameMenu({ online = false } = {}) {
+  byId("menu-overlay").dataset.kind = online ? "online" : "game";
+  for (const id of ["menu-draw", "menu-resign", "menu-new"]) byId(id).hidden = online;
+  openOverlay("menu-overlay");
 }
 
 export function hideBoard(hidden = true) {

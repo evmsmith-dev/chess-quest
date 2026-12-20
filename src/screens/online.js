@@ -3,7 +3,8 @@
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { formatClock, clockHtml, showClocks, lowTimeWarning } from "../lib/clock.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
@@ -123,10 +124,6 @@ function countForFriend() {
   hooks.onChange();
 }
 
-const formatClock = (ms) => {
-  const total = Math.ceil(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-};
 
 /** Opens the game `code`, where this device plays `color`. `friendName` when it's a challenge. */
 export async function openOnlineGame(code, color, { friendName = null, inviteId = null, friendId = null } = {}) {
@@ -137,7 +134,7 @@ export async function openOnlineGame(code, color, { friendName = null, inviteId 
   writeJson("onlineGame", { code, color, friendId });
   hooks.onChange();
   if (O) leave();
-  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], notice: "" };
+  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], notice: "", lowTime: lowTimeWarning() };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   setTitle("Online game", `Game code ${code}`);
@@ -158,12 +155,8 @@ function tick() {
   if (!rec?.clock || rec.status !== "playing") return;
   const now = O.backend.serverNow();
   const time = clockAt(rec, now);
-  for (const el of document.querySelectorAll("[data-clock]")) {
-    const ms = time[el.dataset.clock];
-    el.textContent = formatClock(ms);
-    el.classList.toggle("is-low", ms < 30000);
-    el.classList.toggle("is-running", turnOf(rec) === el.dataset.clock);
-  }
+  showClocks(time, turnOf(rec));
+  if (O.lowTime(time[O.color])) { play("lowtime"); buzz("low"); }
   if (outOfTime(rec, now) && !O.claimedTimeout) {
     O.claimedTimeout = true;
     board.setMovable(null);
@@ -282,13 +275,23 @@ const mode = {
     }
     if (!O || !myTurn()) return;
     if (O.rec?.clock && clockAt(O.rec, O.backend.serverNow())[O.color] <= 0) return; // flag has fallen
+    const mine = O;
+    const fen = O.game.fen();
     let promotion;
     if (isPromotionMove(board.pieces, from, to)) {
       promotion = await choosePromotion(O.color);
+      if (O !== mine) return;
       if (!promotion) { render(); return; }
     }
-    sendMove({ from, to, promotion });
+    // With "Confirm moves" on, the move waits for ✓ (the clock keeps running).
+    const trial = new Chess(fen);
+    const move = trial.move({ from, to, promotion });
+    const yes = await confirmMove(piecesFromFen(trial.fen()), move);
+    if (O !== mine || O.game.fen() !== fen || O.sending || !myTurn()) { if (O === mine) render(); return; }
+    if (!yes) { showPieces(); render(); return; }
+    sendMove({ from, to, promotion }, { placed: setting("confirmMoves") });
   },
+  refresh() { if (O?.rec) { showPieces(); render(); } },
   onIllegal(from, to, { dragged = false } = {}) {
     if (!O) return;
     if (premoving()) {
@@ -343,7 +346,7 @@ function update(rec) {
   }
   const before = O.seen;
   syncMoves(moveList(rec));
-  if (rec.status !== "playing") clearPremoves();
+  if (rec.status !== "playing") { clearPremoves(); cancelConfirm(); }
   playPremove(); // before the alert below: a premove means it isn't your move after all
   render();
   O.seen = { myTurn: myTurn(), status: rec.status, rematch: rec.rematch || null };
@@ -390,13 +393,13 @@ function syncMoves(serverMoves) {
   }
 }
 
-async function sendMove(spec, { premove = false } = {}) {
+async function sendMove(spec, { premove = false, placed = false } = {}) {
   O.notice = "";
   const ply = O.game.history().length;
   const move = O.game.move(spec);
   const uci = move.from + move.to + (move.promotion || "");
   feelMove(move, O.game.inCheck());
-  if (premove) showPieces(); // it's already standing on its new square
+  if (premove || placed) showPieces(); // it's already standing on its new square
   else showPieces({ move });
   const outcome = gameOutcome(O.game);
   O.sending = true;
@@ -430,7 +433,7 @@ function render() {
   const plus = (color) => { const v = color === "w" ? balance : -balance; return v > 0 ? v : 0; };
   const away = rec.status === "playing" && rec.presence?.[opp] === false;
   const time = clockAt(rec, O.backend.serverNow());
-  const clock = (color) => (time ? `<span class="bar-clock${time[color] < 30000 ? " is-low" : ""}${rec.status === "playing" && turnOf(rec) === color ? " is-running" : ""}" data-clock="${color}" aria-label="Time left">${formatClock(time[color])}</span>` : "");
+  const clock = (color) => (time ? clockHtml(color, time[color], rec.status === "playing" && turnOf(rec) === color) : "");
   const oppStatus = rec.status === "waiting" ? "not joined yet" : away ? "offline" : !time && rec.status === "playing" && game.turn() === opp ? '<span class="thinking">thinking</span>' : "";
   const oppName = opponentName();
   setBars(
@@ -440,7 +443,7 @@ function render() {
   const history = game.history({ verbose: true });
   const last = history[history.length - 1];
   board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(game), premoves: O.premoves });
-  setMoveList(game.history());
+  setMoveList(game.history(), false, 1, history);
   board.setMovable((!O.broken && !O.sending && myTurn()) || (premoving() && O.premoves.length < MAX_PREMOVES) ? O.color : null);
   board.refreshSelection();
   byId("offer").hidden = !(rec.status === "playing" && rec.drawOffer === opp);
@@ -481,7 +484,7 @@ function render() {
     else setMessage(waitingMessage(away));
   }
   setControls([
-    { label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => board.setOrientation(board.orientation === "w" ? "b" : "w") },
+    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ online: true }) },
     { label: "🤝 Draw", id: "ctl-draw", onClick: offerDraw, disabled: rec.drawOffer === O.color },
     { label: "🏳️ Resign", onClick: resign },
     ...reactButton(),

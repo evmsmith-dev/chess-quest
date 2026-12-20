@@ -53,7 +53,7 @@ test("with Drag to move off, a drag doesn't move but taps still do", async ({ pa
 test("Drag to move can be switched off in Settings", async ({ page }) => {
   await openApp(page);
   await openSettings(page, "moving");
-  const toggle = page.locator('[data-setting="dragMoves"]');
+  const toggle = page.locator('#settings-overlay [data-setting="dragMoves"]');
   await expect(toggle).toBeChecked();
   await toggle.uncheck();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_settings")).dragMoves)).toBe(false);
