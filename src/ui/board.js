@@ -60,7 +60,7 @@ export class Board {
    * @param {object} options
    *   getTargets(from) → squares the piece on `from` may move to (or [] if it can't move)
    *   onMove(from, to) → called for a legal move
-   *   onIllegal(from, to) → a piece was dropped or tapped onto a square it can't go to
+   *   onIllegal(from, to, { dragged }) → a piece was dropped or tapped onto a square it can't go to
    *   onTap(square) → a tap that isn't part of a move (an empty square, the other side's piece)
    */
   constructor(el, { getTargets, onMove, onIllegal, onTap, canDrag } = {}) {
@@ -78,6 +78,7 @@ export class Board {
     this.selected = null;
     this.targets = [];
     this.marks = {};
+    this.numberEls = []; // the little numbers on premoves
     this.drag = null;
     this.tilted = false;
 
@@ -140,6 +141,7 @@ export class Board {
     for (const b of Object.values(this.squareEls)) b.tabIndex = b === focusable ? 0 : -1;
     this.focusSquare = focusable.dataset.square;
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
+    for (const el of this.numberEls) this.placeEl(el, el.dataset.on);
   }
 
   setOrientation(color) {
@@ -155,6 +157,7 @@ export class Board {
     this.tilted = tilted;
     this.el.classList.toggle("is-tilted", tilted);
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
+    for (const el of this.numberEls) this.placeEl(el, el.dataset.on);
   }
 
   /** Grid position of a square for this orientation: [col, row] from the top left. */
@@ -246,9 +249,9 @@ export class Board {
 
   /**
    * Highlights: { lastMove: [from, to], check: square, hint: [squares], stars: [squares],
-   * good: square(s), bad: square(s) }. Anything left out is cleared.
+   * good: square(s), bad: square(s), premoves: [{ from, to }] }. Anything left out is cleared.
    */
-  setHighlights({ lastMove = [], check = null, hint = [], stars = [], good = null, bad = null } = {}) {
+  setHighlights({ lastMove = [], check = null, hint = [], stars = [], good = null, bad = null, premoves = [] } = {}) {
     for (const [square, button] of Object.entries(this.squareEls)) {
       button.classList.toggle("is-last", lastMove.includes(square));
       button.classList.toggle("is-check", square === check);
@@ -256,9 +259,27 @@ export class Board {
       button.classList.toggle("has-star", stars.includes(square));
       button.classList.toggle("is-good", [].concat(good).includes(square));
       button.classList.toggle("is-bad", [].concat(bad).includes(square));
+      button.classList.toggle("is-premove", premoves.some((m) => m.from === square || m.to === square));
     }
     this.marks = Object.fromEntries(stars.map((s) => [s, { label: "star" }]));
+    this.showNumbers(premoves);
     this.updateLabels();
+  }
+
+  /** Numbers each premove on the square it goes to ("1", or "1, 3" if two of them go there). */
+  showNumbers(premoves) {
+    for (const el of this.numberEls) el.remove();
+    const numbers = new Map();
+    premoves.forEach((m, i) => numbers.set(m.to, [...(numbers.get(m.to) || []), i + 1]));
+    this.numberEls = [...numbers].map(([square, list]) => {
+      const el = document.createElement("div");
+      el.className = "premove-number";
+      el.innerHTML = `<span>${list.join(", ")}</span>`;
+      this.placeEl(el, square);
+      this.layer.append(el);
+      this.marks[square] = { label: `premove ${list.join(" and ")}` };
+      return el;
+    });
   }
 
   // ---------- Selecting and moving ----------
@@ -268,7 +289,7 @@ export class Board {
     return Boolean(this.movable && code && code[0] === this.movable);
   }
 
-  select(square) {
+  select(square, { quiet = false } = {}) {
     this.deselect();
     this.selected = square;
     this.targets = this.getTargets(square) || [];
@@ -279,7 +300,14 @@ export class Board {
       button.classList.add(this.pieces[t] ? "is-capture" : "is-target");
       button.classList.toggle("dots-off", !dots);
     }
-    buzz("tap");
+    if (!quiet) buzz("tap");
+  }
+
+  /** Works out again where the picked-up piece may go, after the position or the turn changed. */
+  refreshSelection() {
+    if (!this.selected) return;
+    if (this.canPick(this.selected)) this.select(this.selected, { quiet: true });
+    else this.deselect();
   }
 
   deselect() {
@@ -350,8 +378,8 @@ export class Board {
     this.squareEls[square].focus({ preventScroll: true });
     this.setFocus(square);
     const wasSelected = this.selected === square;
-    if (this.selected && !wasSelected && !this.canPick(square)) {
-      this.tap(square); // a move to a target, or an illegal tap
+    if (this.selected && !wasSelected && (!this.canPick(square) || this.targets.includes(square))) {
+      this.tap(square); // a move to a target (a premove's can hold your own piece), or an illegal tap
       return;
     }
     if (!this.canPick(square)) {
@@ -426,7 +454,7 @@ export class Board {
     if (this.tryMove(drag.from, to)) return;
     const from = drag.from;
     this.deselect();
-    this.onIllegal(from, to);
+    this.onIllegal(from, to, { dragged: true });
   }
 
   endDragVisuals(drag) {
