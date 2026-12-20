@@ -169,3 +169,69 @@ test("online: the game menu has Moving pieces with premoves, and confirmed moves
   await host.locator("#view-back").click();
   expect(await pieceOn(host, "e5")).toBe("bp");
 });
+
+// ---------- Confirming and taking back ----------
+
+// After 1.e4 d5, Qg4 puts the queen where the c8 bishop can take it.
+const HANGING = { level: "beginner", color: "w", coach: true, undo: true, hints: true, moves: ["e2e4", "d7d5"] };
+
+test("Confirm moves and the coach: his take-back offer comes only after ✓", async ({ page }) => {
+  await openApp(page, { clock: false, storage: { current: HANGING, settings: { confirmMoves: true } } });
+  await page.locator("#continue-btn").click();
+  await tapMove(page, "d1", "g4");
+  await expect(page.locator("#move-confirm-ok")).toHaveText("✓ Play Qg4");
+  await page.waitForTimeout(800);
+  await expect(page.locator("#coach")).toBeHidden(); // not yet: the move isn't played
+  await page.locator("#move-confirm-ok").click();
+  await expect(page.locator("#coach")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#coach-text")).toContainText("queen on g4");
+  await page.locator("#coach-undo").click();
+  await expect.poll(() => pieceOn(page, "d1")).toBe("wq");
+  await expect(page.locator("#move-list .mv[data-ply]")).toHaveCount(2);
+  // ✕ instead: nothing is played, so there's nothing for him to warn about.
+  await tapMove(page, "d1", "g4");
+  await page.locator("#move-confirm-no").click();
+  await page.waitForTimeout(800);
+  await expect(page.locator("#coach")).toBeHidden();
+  await expect.poll(() => pieceOn(page, "d1")).toBe("wq");
+});
+
+test("Confirm moves and Undo: no Undo while a move waits, ✕ uses no take-back, and Undo takes back a confirmed move", async ({ page }) => {
+  await openApp(page, { clock: false, storage: { settings: { confirmMoves: true } } });
+  await startGame(page);
+  await page.locator("#newgame-overlay").waitFor({ state: "hidden" });
+  const undo = page.locator("#ctl-undo");
+  await expect(undo).toBeDisabled(); // nothing played yet
+  await tapMove(page, "e2", "e4");
+  await expect(page.locator("#move-confirm-ok")).toBeVisible();
+  await expect(undo).toHaveCount(0); // ✓ and ✕ take the buttons' place
+  await page.locator("#move-confirm-no").click();
+  await expect(undo).toBeDisabled(); // ✕ played nothing, so there's still nothing to take back
+  await tapMove(page, "e2", "e4");
+  await page.locator("#move-confirm-ok").click();
+  await expect(moves(page)).toHaveCount(2, { timeout: 15000 });
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(page.locator("#message")).toContainText("Moves taken back");
+  await expect(moves(page)).toHaveCount(0);
+  expect(await pieceOn(page, "e2")).toBe("wp");
+  // Undo doesn't ask for ✓, and the next move asks again.
+  await expect(page.locator("#move-confirm-ok")).toHaveCount(0);
+  await tapMove(page, "d2", "d4");
+  await expect(page.locator("#move-confirm-ok")).toHaveText("✓ Play d4");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_current")).undosUsed);
+  expect(saved).toBe(1); // one take-back counted, not two
+});
+
+test("two players: Undo takes back the last confirmed move", async ({ page }) => {
+  await openApp(page, { clock: false, storage: { settings: { confirmMoves: true } } });
+  await page.locator("#friend-btn").click();
+  await page.locator("#start-friend-btn").click();
+  await tapMove(page, "e2", "e4");
+  await expect(page.locator("#ctl-undo")).toHaveCount(0);
+  await page.locator("#move-confirm-ok").click();
+  await expect(page.locator("#ctl-undo")).toBeEnabled();
+  await page.locator("#ctl-undo").click();
+  await expect.poll(() => pieceOn(page, "e2")).toBe("wp");
+  await expect(page.locator("#move-list .mv[data-ply]")).toHaveCount(0);
+});
