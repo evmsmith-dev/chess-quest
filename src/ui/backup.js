@@ -29,23 +29,34 @@ function reset() {
   show("start");
 }
 
-async function save() {
-  const { name, text } = makeBackup();
-  // iPhone and iPad: the share sheet has "Save to Files" (downloads don't work well in installed
-  // apps there). Other devices download it.
-  if (isIos() && navigator.canShare) {
-    const file = new File([text], name, { type: "application/json" });
-    if (navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        show("start", "✅ Backup made. Keep the file somewhere safe.");
-        return;
-      } catch (error) {
-        if (error?.name === "AbortError") return; // closed the share sheet
-      }
-    }
+const asFile = ({ name, text }) => new File([text], name, { type: "text/plain" });
+
+/**
+ * Phones and tablets open the share sheet, where the player can pick Google Drive, OneDrive, Files
+ * and so on. Computers download the file, which is simpler there.
+ */
+function canShareFiles() {
+  try {
+    const touch = isIos() || navigator.maxTouchPoints > 0 || matchMedia("(any-pointer: coarse)").matches;
+    return touch && Boolean(navigator.share) && navigator.canShare({ files: [asFile({ name: "test.txt", text: "test" })] });
+  } catch {
+    return false;
   }
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+}
+
+async function save() {
+  if (!canShareFiles()) { download(); return; }
+  try {
+    await navigator.share({ files: [asFile(makeBackup())] });
+    show("start", "✅ Backup shared. Check that it's where you want it.");
+  } catch (error) {
+    if (error?.name !== "AbortError") download(); // AbortError: closed the share sheet
+  }
+}
+
+function download() {
+  const { name, text } = makeBackup();
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
@@ -78,8 +89,9 @@ async function pick(file) {
 
 /** `onChange` runs after a restore or its undo, to draw everything again. */
 export function initBackup(onChange) {
-  byId("backup-btn").addEventListener("click", () => { reset(); openOverlay("backup-overlay", { onClose: reset }); });
+  byId("backup-btn").addEventListener("click", () => { reset(); byId("backup-download").hidden = !canShareFiles(); openOverlay("backup-overlay", { onClose: reset }); });
   byId("backup-save").addEventListener("click", save);
+  byId("backup-download").addEventListener("click", download);
   byId("backup-pick").addEventListener("click", () => byId("backup-file").click());
   byId("backup-file").addEventListener("change", (e) => {
     const [file] = e.target.files;
