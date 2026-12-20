@@ -4,7 +4,7 @@
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
@@ -17,7 +17,7 @@ import { openingAt } from "../lib/openings.js";
 import { setting } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
-import { botFace, coachFace } from "../ui/faces.js";
+import { botFace } from "../ui/faces.js";
 import { recordRatedGame, isPracticeGame, SHOWING_CLUE } from "../lib/rating.js";
 
 const byId = (id) => document.getElementById(id);
@@ -498,10 +498,6 @@ function lessonLink() {
 // What the button offers next, by how many clues are showing.
 const HELP_LABEL = ["💡 Help me think", "💡 Another clue", "💡 Where to look", "💡 Show the move", "💡 Show me again"];
 
-/** Coach Knightly beside a message, unless he's switched off in Settings. */
-const coached = (html, mood = "happy") => (setting("coach")
-  ? `<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>` : html);
-
 /** One more clue each tap: something to think about, a fact, where to look, then the move and why. */
 async function helpMe() {
   if (!g || g.over || g.thinking || g.coachPending || g.clue?.loading || g.game.turn() !== g.color) return;
@@ -529,19 +525,9 @@ async function helpMe() {
   const { say, note, bad, hint } = clue.steps[clue.step - 1];
   board.deselect();
   board.setHighlights({ bad, hint, check: checkSquare(g.game) });
-  const dots = Array.from({ length: CLUE_COUNT }, (_, i) => `<i${i < clue.step ? ' class="is-on"' : ""}></i>`).join("");
-  setMessage(coached(`<span class="clue-count">Clue ${clue.step} of ${CLUE_COUNT}<span class="clue-dots" aria-hidden="true">${dots}</span></span>${say}${note ? ` <strong class="tactic">${note}</strong>${clue.remember || ""}` : ""}`));
+  setMessage(coached(`${clueCount("Clue", clue.step, CLUE_COUNT)}${say}${note ? ` <strong class="tactic">${note}</strong>${clue.remember || ""}` : ""}`));
   refreshHelp();
   showWholeMessage();
-}
-
-/** With very large text the panel scrolls: bring all of the clue above the pinned buttons. */
-function showWholeMessage() {
-  const message = byId("message").getBoundingClientRect();
-  const panel = byId("message").closest(".side-col");
-  const hidden = message.bottom + 4 - byId("controls").getBoundingClientRect().top;
-  const by = Math.min(hidden, message.top - panel.getBoundingClientRect().top);
-  if (by > 0) panel.scrollTop += by;
 }
 
 /** Redraws the buttons, keeping keyboard focus on the help button. */

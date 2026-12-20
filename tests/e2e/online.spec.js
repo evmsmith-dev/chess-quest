@@ -1,6 +1,6 @@
 // Online play, with two tabs in one browser standing in for two phones (the local backend).
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, pieceOn } from "./helpers.js";
+import { openApp, square, tapMove, pieceOn, hintedMove } from "./helpers.js";
 
 async function createGame(page, color = "w") {
   await page.locator("#online-btn").click();
@@ -232,11 +232,9 @@ test("the daily puzzle shows today's anonymous stats", async ({ page }) => {
   await page.locator("#daily-btn").click();
   for (let step = 0; step < 3; step++) {
     if (await page.locator("#result-overlay").isVisible()) break;
-    await page.locator("#ctl-hint").click();
-    await page.locator("#ctl-hint").click();
-    const m = (await page.locator("#message").textContent()).match(/from (\w\d) to (\w\d)/);
-    await tapMove(page, m[1], m[2]);
-    if (await page.locator("#promotion-overlay").isVisible()) await page.locator('[data-promo="q"]').click();
+    const [from, to, promotion] = await hintedMove(page);
+    await tapMove(page, from, to);
+    if (promotion) await page.locator(`[data-promo="${promotion}"]`).click();
     await page.clock.runFor(1500);
   }
   await expect(page.locator("#result-text")).toContainText("You're the first to solve it today!");

@@ -71,7 +71,10 @@ test("Show plays the whole answer, a hint counts as a miss, and Remove asks firs
   await expect(page.locator("#message")).toContainText("Better: Qh4+");
   await page.locator("#ctl-next").click();
   await page.locator("#ctl-hint").click();
+  await expect(page.locator("#message")).toContainText("Hint 1 of 3");
+  await page.locator("#ctl-hint").click();
   await expect(page.locator("#message")).toContainText("Look at your rook on d2");
+  await expect(page.locator("#message .coach-avatar img")).toBeVisible();
   expect((await saved(page)).cards.every((c) => c.step === 0 && c.due === "2026-11-23")).toBe(true);
   await page.locator("#ctl-remove").click();
   await page.locator("#confirm-ok").click();

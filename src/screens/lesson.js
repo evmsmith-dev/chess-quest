@@ -8,6 +8,8 @@ import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
+import { createHinter } from "./hints.js";
+import { TACTIC_LESSON } from "../lib/tactics.js";
 import { openOverlay, openScreen, currentScreen, backTo, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
@@ -293,12 +295,10 @@ function moveTask(task) {
       setMessage(task.text, "task");
     }, 700);
   } else ready();
+  const hinter = createHinter({ tactics: Object.values(TACTIC_LESSON).includes(L.lesson.id) });
   const showHint = () => {
-    const sols = solutionsFor(task, startFen);
-    if (!sols.length) return;
-    const from = sols[0].slice(0, 2);
-    board.setHighlights({ hint: [from], check: checkSquare(game) });
-    setMessage(`💡 Try moving the ${PIECE_WORD[game.get(from).type]} on ${from}. ${task.text}`, "info");
+    if (locked || game.fen() !== startFen) return; // a wrong move is being shown, or it's solved
+    hinter(game, solutionsFor(task, startFen), { after: task.text, last: task.pre ? { uci: task.pre } : null });
   };
   taskControls([{ label: "💡 Hint", onClick: showHint }]);
   return {
@@ -405,12 +405,14 @@ function playTask(task) {
     miss(text);
     taskControls([{ label: "↺ Try again", kind: "primary", onClick: restart }]);
   };
+  const hinter = createHinter();
+  let best = { fen: null, move: null }; // the move being hinted at, so each step is about the same one
   const hint = async () => {
     if (thinking || game.turn() !== color) return;
-    const { move } = await bestMove(game.fen(), []);
-    if (!L || L.token !== token || !move) return;
-    board.setHighlights({ hint: [move.slice(0, 2), move.slice(2, 4)], check: checkSquare(game) });
-    setMessage(`💡 Try ${PIECE_WORD[game.get(move.slice(0, 2)).type]} ${move.slice(0, 2)} to ${move.slice(2, 4)}.`, "info");
+    const fen = game.fen();
+    if (best.fen !== fen) best = { fen, move: (await bestMove(fen, [])).move };
+    if (!L || L.token !== token || !best.move || game.fen() !== fen) return;
+    hinter(game, [best.move]);
   };
   taskControls([{ label: "💡 Hint", onClick: hint }, { label: "↺ Restart", onClick: restart }]);
   return {

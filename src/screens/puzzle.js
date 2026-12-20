@@ -1,7 +1,8 @@
 // Challenges and the daily puzzle: find the best move, then the next one, until the line ends.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
 import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { createHinter } from "./hints.js";
 import { openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { recordDaily, streakInfo } from "../lib/progress.js";
@@ -158,7 +159,7 @@ export function startPuzzle(kind, index, { daily = null, round = null, drill = n
   const puzzle = puzzleList(kind)[index];
   if (!puzzle) return;
   const set = SETS.find((s) => s.id === kind);
-  P = { kind, index, puzzle, set, daily, round, drill, step: 0, mistakes: 0, hints: 0, token: 0, game: new Chess(puzzle.fen), locked: false };
+  P = { kind, index, puzzle, set, daily, round, drill, step: 0, mistakes: 0, hints: 0, token: 0, game: new Chess(puzzle.fen), locked: false, hinter: createHinter({ tactics: ["fork", "pin", "discovered"].includes(kind) }) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (P) P.token++; P = null; stopDrillTimer(); } });
   useMode(mode);
   const color = P.game.turn();
@@ -245,18 +246,7 @@ function finishRound(round) {
 function hint() {
   if (!P || P.locked || P.drill) return;
   P.hints++;
-  const expected = P.puzzle.line[P.step];
-  const from = expected.slice(0, 2), to = expected.slice(2, 4);
-  const piece = P.game.get(from);
-  // First hint: which piece. Second: where it goes.
-  if (P.hintStep !== P.step) {
-    P.hintStep = P.step;
-    board.setHighlights({ hint: [from], check: checkSquare(P.game) });
-    setMessage(`💡 Look at your ${PIECE_WORD[piece.type]} on ${from}.`, "info");
-  } else {
-    board.setHighlights({ hint: [from, to], check: checkSquare(P.game) });
-    setMessage(`💡 Move the ${PIECE_WORD[piece.type]} from ${from} to ${to}.`, "info");
-  }
+  P.hinter(P.game, [P.puzzle.line[P.step]]);
 }
 
 /** What to look for, after a wrong move: depends on the set and on how far into the line it is. */

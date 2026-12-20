@@ -55,3 +55,16 @@ export const pieceOn = (page, name) => page.locator(`#board .piece`).evaluateAll
   void board;
   return el?.dataset.piece || null;
 }, name);
+
+/** Asks for all three hints in a puzzle and returns the move: [from, to, promotion letter or undefined]. */
+export async function hintedMove(page) {
+  const hint = page.locator("#ctl-hint");
+  const marked = () => page.evaluate(() => [...document.querySelectorAll("#board .sq.is-hint")].map((s) => s.dataset.square));
+  await hint.click();
+  await hint.click();
+  const [from] = await marked();
+  await hint.click();
+  const to = (await marked()).find((s) => s !== from);
+  const text = await page.locator("#message").textContent();
+  return [from, to, text.match(/=([QRBN])/)?.[1].toLowerCase()];
+}
