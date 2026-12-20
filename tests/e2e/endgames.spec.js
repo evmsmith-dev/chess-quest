@@ -152,6 +152,59 @@ test("pawn breakthrough: b6, the second push, then play it out", async ({ page }
   await expect(page.locator("#message")).toContainText("Promoted!");
 });
 
+/** Taps Hint three times, plays the move it shows, and returns the three texts. */
+async function followHint(page) {
+  const message = page.locator("#message");
+  const hint = page.locator("#controls").getByRole("button", { name: /Hint/ });
+  const says = [];
+  for (let n = 1; n <= 3; n++) {
+    await hint.click();
+    await expect(message).toContainText(`Hint ${n} of 3`);
+    says.push(await message.textContent());
+  }
+  const [from, to] = says[2].match(/from ([a-h][1-8]) to ([a-h][1-8])/)?.slice(1)
+    || await page.locator("#board .sq.is-hint").evaluateAll((els) => els.map((e) => e.dataset.square).sort((a, b) => a[1] - b[1]));
+  await tapMove(page, from, to);
+  if (to[1] === "8") await page.locator('[data-promo="q"]').click();
+  return says;
+}
+
+test("boss: Breakthrough can be won with three stars by following only the hints", async ({ page }) => {
+  await openApp(page, { clock: false });
+  await page.locator("#challenges-btn").click();
+  await page.locator('[data-boss="boss-breakthrough"]').click();
+  await expect(page.locator("#tip-body")).toContainText("Start with the middle pawn");
+  await page.locator("#tip-overlay .primary").click();
+  const message = page.locator("#message");
+  await expect(message).toContainText("Get one of your pawns to the last row");
+  await expect(message).toContainText("Moves used: 0 of 8 · ⭐⭐⭐ in 5");
+  const first = await followHint(page);
+  expect(first[0]).toContain("Which pawn could you give up");
+  expect(first[2]).toContain("from g5 to g6");
+  for (let used = 1; used < 5; used++) {
+    await expect(message).toContainText(`Moves used: ${used} of 8`);
+    await expect(page.locator("#board")).not.toHaveClass(/is-locked/);
+    await followHint(page);
+    if (await page.locator("#result-overlay").isVisible()) break;
+  }
+  await expect(page.locator("#result-title")).toHaveText("Boss beaten!");
+  await expect(page.locator("#result-text")).toContainText("⭐⭐⭐");
+});
+
+test("boss: after a wrong start in Breakthrough, the hint says to restart", async ({ page }) => {
+  await openApp(page, { clock: false });
+  await page.locator("#challenges-btn").click();
+  await page.locator('[data-boss="boss-breakthrough"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await tapMove(page, "f5", "f6");
+  await expect(page.locator("#message")).toContainText("Moves used: 1 of 8");
+  await expect(page.locator("#board")).not.toHaveClass(/is-locked/);
+  await page.locator("#controls").getByRole("button", { name: /Hint/ }).click();
+  await expect(page.locator("#message")).toContainText("no sure way to promote from here");
+  await page.locator("#controls").getByRole("button", { name: /Restart/ }).click();
+  await expect(page.locator("#message")).toContainText("Moves used: 0 of 8");
+});
+
 test("Lucena: check, build the bridge, block the checks", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#learn-btn").click();

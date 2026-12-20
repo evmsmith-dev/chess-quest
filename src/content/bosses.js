@@ -1,6 +1,8 @@
 // Endgame bosses (in Challenges): win from a position against the bot. Stars for doing it in few
 // moves: 3 within `par`, 2 within par and a half, 1 within the limit (`moves`). Every position was
 // checked with a deep engine search (each is a win for the side to move with good play).
+// For "promote", `par` can't be lower than the fewest moves against the best defense (a unit test
+// checks it with src/lib/promote.js).
 // goal: "mate" (checkmate the king) or "promote" (make a new queen that can't be taken).
 export const BOSSES = [
   {
@@ -53,10 +55,20 @@ export const BOSSES = [
     emoji: "💥",
     goal: "promote",
     moves: 8,
-    par: 4,
+    par: 5, // the fewest against the best defense
     fen: "8/5ppp/8/5PPP/8/8/8/K6k w - - 0 1",
-    text: "Three pawns against three. Break through and promote!",
-    tip: ["The kings are too far away to help.", "Sacrifice the middle pawn first, then push the pawn that gets free."],
+    text: "Get one of your pawns to the last row. The kings are too far away to help, so the pawns must do it alone.",
+    tip: [
+      "Black's pawns block yours, so you have to make a hole: give up two pawns, and the third one runs through.",
+      "Start with the middle pawn. If Black's h-pawn takes it, push your f-pawn next. If Black's f-pawn takes it, push your h-pawn.",
+    ],
+    failText: "Your king is too far away to help here. Start with the middle pawn (g6), then tap 💡 Hint to see the next step.",
+    // Hints for the two moves that need an idea, by position: which move, a question and why it works.
+    clues: {
+      "8/5ppp/8/5PPP/8/8/8/K6k": { move: "g5g6", ask: "Black's pawns block all three of yours. Which pawn could you give up to make a hole?", why: "If Black takes it, push the pawn on the other side next. If Black leaves it, it takes a pawn and runs." },
+      "8/5pp1/6p1/5P1P/8/8/8/K6k": { move: "f5f6", ask: "Only the g7 pawn still stops your h-pawn. How can you pull it away?", why: "If the g7 pawn takes it, your h-pawn runs through and nothing can stop it." },
+      "8/6pp/6p1/5P1P/8/8/8/K6k": { move: "h5h6", ask: "Only the g7 pawn still stops your f-pawn. How can you pull it away?", why: "If the g7 pawn takes it, your f-pawn runs through and nothing can stop it." },
+    },
   },
   {
     id: "boss-king-leads",

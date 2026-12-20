@@ -8,6 +8,7 @@ import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
+import { forcedPromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
 import { TACTIC_LESSON } from "../lib/tactics.js";
 import { openOverlay, openScreen, currentScreen, backTo, goBack } from "../ui/overlays.js";
@@ -54,11 +55,11 @@ export function startBoss(id) {
   if (!boss) return;
   const opening = boss.goal === "opening";
   const advanced = id.startsWith("boss-") && ADVANCED_BOSSES.some((b) => b.id === id);
-  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text }] };
+  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, clues: boss.clues }] };
   L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
-  setTitle(`${boss.emoji} ${boss.title}`, opening ? `Opening boss · ${"⭐".repeat(3)} for all 4 checks` : `${advanced ? "Advanced" : "Endgame"} boss · ${"⭐".repeat(3)} in ${boss.par} moves`);
+  setTitle(`${boss.emoji} ${boss.title}`, opening ? `Opening boss · ${"⭐".repeat(3)} for all 4 checks` : `${advanced ? "Advanced" : "Endgame"} boss`);
   showTip(() => startTask(0));
 }
 
@@ -390,7 +391,7 @@ function playTask(task) {
   const token = L.token;
   board.setOrientation(color);
   const used = () => Math.ceil(game.history().length / 2); // the player moves first
-  const status = () => `${task.text}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}</span>`;
+  const status = () => `${task.text}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}${task.par ? ` · ⭐⭐⭐ in ${task.par}` : ""}</span>`;
   const won = (text) => (L.onPlayWon ? L.onPlayWon(used(), text) : succeed(text));
   const show = (move) => {
     board.setPieces(piecesFromFen(game.fen()), { moves: move ? animationFor(move) : [], animate: Boolean(move) });
@@ -410,9 +411,18 @@ function playTask(task) {
   const hint = async () => {
     if (thinking || game.turn() !== color) return;
     const fen = game.fen();
-    if (best.fen !== fen) best = { fen, move: (await bestMove(fen, [])).move };
+    const clue = task.clues?.[fen.split(" ")[0]];
+    if (best.fen !== fen) {
+      // The bot's engine doesn't look far enough ahead for a pawn breakthrough, so check that exactly.
+      const sure = task.goal === "promote" && !clue ? forcedPromotion(fen, task.moves - used()) : null;
+      if (sure?.sure) { // no way to force it any more: a hint would only lead nowhere
+        setMessage(`There's no sure way to promote from here in the moves you have left. Tap ↺ Restart, then 💡 Hint for a clue to the first move.<span class="task-meta">Moves used: ${used()} of ${task.moves}</span>`, "info");
+        return;
+      }
+      best = { fen, move: clue?.move || sure?.moves[0] || (await bestMove(fen, [])).move };
+    }
     if (!L || L.token !== token || !best.move || game.fen() !== fen) return;
-    hinter(game, [best.move]);
+    hinter(game, [best.move], { clue });
   };
   taskControls([{ label: "💡 Hint", onClick: hint }, { label: "↺ Restart", onClick: restart }]);
   return {
