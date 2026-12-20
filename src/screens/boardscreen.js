@@ -14,7 +14,7 @@ let mode = null;
 export const board = new Board(byId("board"), {
   getTargets: (from) => mode?.getTargets?.(from) || [],
   onMove: (from, to) => mode?.onMove?.(from, to),
-  onIllegal: (from, to) => mode?.onIllegal?.(from, to),
+  onIllegal: (from, to, how) => mode?.onIllegal?.(from, to, how),
   onTap: (square) => mode?.onTap?.(square),
   canDrag: () => setting("dragMoves"),
 });

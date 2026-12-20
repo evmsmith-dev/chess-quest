@@ -12,6 +12,7 @@ import { alertPlayer, clearAlert, notificationPermission, enableNotifications } 
 import { startReview } from "./review.js";
 import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
+import { MAX_PREMOVES, plannedPieces, premoveTargets, withPieceLeft } from "../lib/premove.js";
 import { getBackend } from "../online/backend.js";
 import { isOffline, onConnectionChange } from "../online/connection.js";
 import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
@@ -136,7 +137,7 @@ export async function openOnlineGame(code, color, { friendName = null, inviteId 
   writeJson("onlineGame", { code, color, friendId });
   hooks.onChange();
   if (O) leave();
-  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId };
+  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], notice: "" };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   setTitle("Online game", `Game code ${code}`);
@@ -189,12 +190,96 @@ const opponent = () => (O.color === "w" ? "b" : "w");
 const myTurn = () => O.rec?.status === "playing" && O.game.turn() === O.color && !O.game.isGameOver()
   && !(O.rec.clock && clockAt(O.rec, O.backend.serverNow())[O.color] <= 0); // not after your flag falls
 
+// ---------- Premoves (moves set up while the opponent thinks; only this device knows them) ----------
+
+/** True while premoves can be set up: switched on, and it's the opponent's turn. */
+const premoving = () => Boolean(setting("premoves") && O?.rec?.status === "playing" && !O.broken && !O.reclaiming
+  && O.game.turn() !== O.color && !O.game.isGameOver());
+
+/** The pieces to show: the real position, with any premoves already played out. */
+const shownPieces = () => plannedPieces(piecesFromFen(O.game.fen()), O.premoves, O.color);
+
+/** Shows the position; `move` (a chess.js move that just happened) slides. */
+function showPieces({ move = null, animate = true } = {}) {
+  // A premove may already stand on a square the move left from: don't slide that piece instead.
+  const moves = move ? animationFor(move).filter(([from]) => board.pieces[from]?.[0] === move.color) : [];
+  board.setPieces(shownPieces(), { moves, animate });
+}
+
+/** Forgets every premove and shows the real position again. */
+function clearPremoves(notice = "") {
+  if (!O.premoves.length) return;
+  O.premoves = [];
+  O.notice = notice;
+  showPieces();
+}
+
+function cancelPremoves() {
+  if (!O?.premoves.length) return;
+  clearPremoves("Premoves cancelled.");
+  buzz("tap");
+  render();
+}
+
+const premoveTargetsFrom = (from) => premoveTargets(board.pieces, from, { castling: O.game.fen().split(" ")[2], premoves: O.premoves });
+
+function addPremove(from, to, promotion) {
+  if (O.premoves.length >= MAX_PREMOVES || !premoveTargetsFrom(from).includes(to)) { render(); return; }
+  O.premoves.push({ from, to, promotion });
+  O.notice = "";
+  board.setPieces(shownPieces(), { moves: [[from, to]] });
+  play("move");
+  buzz("land");
+  render();
+}
+
+/** On your turn: plays the first premove, or clears them all if it isn't legal. True if it played. */
+function playPremove() {
+  if (!O.premoves.length || O.sending || O.broken || O.reclaiming || !myTurn()) return false;
+  const [{ from, to, promotion }, ...rest] = O.premoves;
+  const legal = O.game.moves({ square: from, verbose: true }).some((m) => m.to === to && m.promotion === promotion);
+  if (!legal) {
+    const several = rest.length > 0;
+    clearPremoves(`Your premove isn't possible now, so ${several ? "your premoves were" : "it was"} cleared.`);
+    return false;
+  }
+  const theirs = O.game.history().at(-1);
+  O.premoves = withPieceLeft(piecesFromFen(O.game.fen()), O.premoves, O.color).slice(1);
+  const lost = O.premoves.length < rest.length;
+  sendMove({ from, to, promotion }, { premove: true });
+  O.notice = `${theirs ? `They played ${theirs}. ` : ""}Your premove played: ${O.game.history().at(-1)}.${lost ? " A later premove was cleared, because that piece was captured." : ""}`;
+  return true;
+}
+
+/** What to say while waiting, with the Cancel button if any premoves are set up. */
+function waitingMessage(away) {
+  const notice = `${O.notice ? `${O.notice} ` : ""}${O.rec.drawOffer === O.color ? "You offered a draw. " : ""}`;
+  const n = O.premoves.length;
+  if (n) {
+    return `${notice}<strong>${n} ${n === 1 ? "premove" : "premoves"} ready.</strong> ${away ? "Your opponent is offline." : n < MAX_PREMOVES ? "You can add another." : "That's the most you can set up."}`
+      + `<button type="button" class="inline-btn" id="premove-cancel">✕ Cancel ${n === 1 ? "premove" : "premoves"}</button>`;
+  }
+  if (away) return `${notice}Your opponent is offline. The game waits until they're back.`;
+  return `${notice}Waiting for your opponent's move…${premoving() ? " You can set up a premove." : ""}`;
+}
+byId("message").addEventListener("click", (e) => { if (e.target.closest("#premove-cancel")) cancelPremoves(); });
+
 const mode = {
   getTargets(from) {
+    if (premoving()) return premoveTargetsFrom(from);
     if (!O || O.broken || O.sending || !myTurn()) return [];
     return targetsFor(O.game, from);
   },
   async onMove(from, to) {
+    if (premoving()) {
+      const mine = O;
+      const promotion = isPromotionMove(board.pieces, from, to) ? await choosePromotion(O.color) : undefined;
+      if (O !== mine || promotion === null) return;
+      if (premoving()) { addPremove(from, to, promotion); return; }
+      // The opponent moved while the promotion pop-up was open: it's a normal move now, if it's legal.
+      if (!O.sending && myTurn() && targetsFor(O.game, from).includes(to)) sendMove({ from, to, promotion });
+      return;
+    }
     if (!O || !myTurn()) return;
     if (O.rec?.clock && clockAt(O.rec, O.backend.serverNow())[O.color] <= 0) return; // flag has fallen
     let promotion;
@@ -204,14 +289,25 @@ const mode = {
     }
     sendMove({ from, to, promotion });
   },
-  onIllegal(from, to) {
+  onIllegal(from, to, { dragged = false } = {}) {
     if (!O) return;
+    if (premoving()) {
+      // Tapping an empty square cancels, like the button. A piece dropped in the wrong place doesn't.
+      if (!dragged && O.premoves.length && !board.pieces[to]) { cancelPremoves(); return; }
+      play("illegal");
+      buzz("wrong");
+      return;
+    }
     const reason = explainIllegal(O.game.fen(), from, to);
     if (reason) { setMessage(reason, "info"); play("illegal"); buzz("wrong"); }
   },
   onTap(square) {
     if (!O || O.rec?.status !== "playing") return;
     const piece = O.game.get(square);
+    if (premoving() && O.premoves.length) {
+      if (!board.pieces[square]) cancelPremoves();
+      return;
+    }
     if (O.game.turn() !== O.color) setMessage("Waiting for your opponent's move…", "info");
     else if (piece && piece.color !== O.color) setMessage(`You play ${O.color === "w" ? "White" : "Black"}.`, "info");
   },
@@ -247,6 +343,8 @@ function update(rec) {
   }
   const before = O.seen;
   syncMoves(moveList(rec));
+  if (rec.status !== "playing") clearPremoves();
+  playPremove(); // before the alert below: a premove means it isn't your move after all
   render();
   O.seen = { myTurn: myTurn(), status: rec.status, rematch: rec.rematch || null };
   if (before) alertIfNeeded(before, O.seen);
@@ -283,20 +381,23 @@ function syncMoves(serverMoves) {
     }
   }
   if (O.broken) return;
+  if (fresh.length) O.notice = "";
   if (last && fresh.length === 1) {
-    board.setPieces(piecesFromFen(O.game.fen()), { moves: animationFor(last) });
+    showPieces({ move: last });
     if (last.color !== O.color) feelMove(last, O.game.inCheck());
   } else if (fresh.length) {
-    board.setPieces(piecesFromFen(O.game.fen()), { animate: false });
+    showPieces({ animate: false });
   }
 }
 
-async function sendMove(spec) {
+async function sendMove(spec, { premove = false } = {}) {
+  O.notice = "";
   const ply = O.game.history().length;
   const move = O.game.move(spec);
   const uci = move.from + move.to + (move.promotion || "");
   feelMove(move, O.game.inCheck());
-  board.setPieces(piecesFromFen(O.game.fen()), { moves: animationFor(move) });
+  if (premove) showPieces(); // it's already standing on its new square
+  else showPieces({ move });
   const outcome = gameOutcome(O.game);
   O.sending = true;
   render();
@@ -306,11 +407,14 @@ async function sendMove(spec) {
   O.sending = false;
   if (!ok) {
     // Refused (the game moved on, or the connection failed): go back to the server's version.
+    O.premoves = [];
     O.game = new Chess();
     syncMoves(moveList(O.rec));
     board.setPieces(piecesFromFen(O.game.fen()), { animate: false });
-    setMessage("That move couldn't be sent. Check your internet connection and try again.", "bad");
+    O.notice = "That move couldn't be sent. Check your internet connection and try again."; // render() shows it
   }
+  // The opponent may have answered before this move was confirmed: the next premove's turn.
+  else playPremove();
   render();
 }
 
@@ -335,9 +439,10 @@ function render() {
   );
   const history = game.history({ verbose: true });
   const last = history[history.length - 1];
-  board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(game) });
+  board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(game), premoves: O.premoves });
   setMoveList(game.history());
-  board.setMovable(!O.broken && !O.sending && myTurn() ? O.color : null);
+  board.setMovable((!O.broken && !O.sending && myTurn()) || (premoving() && O.premoves.length < MAX_PREMOVES) ? O.color : null);
+  board.refreshSelection();
   byId("offer").hidden = !(rec.status === "playing" && rec.drawOffer === opp);
 
   if (O.reclaiming) {
@@ -371,9 +476,9 @@ function render() {
   }
   const you = O.color === "w" ? "White" : "Black";
   if (!O.sending) {
-    if (rec.drawOffer === O.color) setMessage("You offered a draw. Waiting for an answer…", "info");
-    else if (game.turn() === O.color) setMessage(game.inCheck() ? "You're in check! Protect your king." : `${last ? `${last.san}. ` : ""}Your move. You play ${you}.`);
-    else setMessage(away ? "Your opponent is offline. The game waits until they're back." : "Waiting for your opponent's move…");
+    if (rec.drawOffer === O.color && !O.premoves.length) setMessage("You offered a draw. Waiting for an answer…", "info");
+    else if (game.turn() === O.color) setMessage(game.inCheck() ? `${O.notice ? `${O.notice} ` : ""}You're in check! Protect your king.` : `${O.notice ? `${O.notice} ` : ""}${last ? `${last.san}. ` : ""}Your move. You play ${you}.`);
+    else setMessage(waitingMessage(away));
   }
   setControls([
     { label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => board.setOrientation(board.orientation === "w" ? "b" : "w") },

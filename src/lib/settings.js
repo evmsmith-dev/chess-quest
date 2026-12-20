@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   coordinates: true,
   autoQueen: false, // skip the promotion choice
   dragMoves: true, // pieces can be dragged as well as tapped
+  premoves: false, // online games: set up the next moves while the opponent thinks
   largeText: false,
   board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood" or "greenmarble"
   pieces: "classic", // "classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone" or "metal" (STYLE_FILES in src/ui/board.js)
