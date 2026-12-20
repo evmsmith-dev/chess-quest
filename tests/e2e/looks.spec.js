@@ -234,3 +234,26 @@ for (const view of ["overhead", "tilted"]) {
     await expect(standing(page, "f3")).toHaveAttribute("data-piece", "wn");
   });
 }
+
+test("3D sets: a bishop is clearly taller than a pawn, so they're easy to tell apart on a phone", async ({ page }) => {
+  await openApp(page);
+  const heights = await page.evaluate(async () => {
+    const out = {};
+    for (const style of ["stone", "metal"]) {
+      const svg = new DOMParser().parseFromString(await (await fetch(`vendor/pieces/${style}.svg`)).text(), "image/svg+xml");
+      for (const piece of ["wb", "wp", "bb", "bp"]) {
+        const image = new Image();
+        image.src = svg.getElementById(`${style}-${piece}`).getAttribute("href");
+        await image.decode();
+        const canvas = Object.assign(document.createElement("canvas"), { width: 192, height: 192 });
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0);
+        const { data } = context.getImageData(0, 0, 192, 192);
+        const rows = Array.from({ length: 192 }, (_, y) => y).filter((y) => { for (let x = 0; x < 192; x++) if (data[(y * 192 + x) * 4 + 3] > 128) return true; return false; });
+        out[`${style}-${piece}`] = rows.at(-1) - rows[0] + 1;
+      }
+    }
+    return out;
+  });
+  for (const set of ["stone-w", "stone-b", "metal-w", "metal-b"]) expect(heights[`${set}b`] / heights[`${set}p`], JSON.stringify(heights)).toBeGreaterThan(1.35);
+});
