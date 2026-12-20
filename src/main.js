@@ -10,7 +10,8 @@ import { hapticsAvailable } from "./ui/haptics.js";
 import { alertPlayer, notificationPermission, enableNotifications } from "./ui/turnalert.js";
 import { unlockAudio, play } from "./ui/audio.js";
 import { loadPieceSprite, pieceSvg } from "./ui/board.js";
-import { getSettings, updateSettings, onSettingsChange, setting } from "./lib/settings.js";
+import { initBackup } from "./ui/backup.js";
+import { reloadSettings, getSettings, updateSettings, onSettingsChange, setting } from "./lib/settings.js";
 import { readJson, writeJson } from "./storage.js";
 import { dateKey } from "./lib/random.js";
 import { UNITS, ALL_LESSONS } from "./content/lessons.js";
@@ -805,6 +806,14 @@ byId("share-app-btn").addEventListener("click", async () => {
   } catch {
     toast(APP_URL);
   }
+});
+
+// Back up or restore opens on top of Settings too. Afterwards everything on screen is drawn again.
+initBackup(() => {
+  reloadSettings();
+  applyTheme();
+  best("bestStreak", dailyStreak().streak); // two halves of a streak may have become one
+  renderHome();
 });
 
 // Privacy opens on top of Settings; closing it returns to Settings.

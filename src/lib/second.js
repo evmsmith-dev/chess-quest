@@ -10,7 +10,7 @@ const KEY = "secondChances";
 export const WAIT_DAYS = [1, 3, 7];
 export const MAX_CARDS = 50;
 export const ROUND_SIZE = 10;
-const MAX_DONE = 200;
+export const MAX_DONE = 200;
 
 /**
  * { cards, done }. A card is { id, fen, color, kind, played, playedSan, good, line, mateIn, text,
@@ -24,7 +24,7 @@ function load() {
 const save = (state) => writeJson(KEY, { cards: state.cards, done: state.done.slice(-MAX_DONE) });
 
 /** The same position from two games is one card: the move counters don't matter. */
-const idOf = (fen) => fen.split(" ").slice(0, 4).join(" ");
+export const idOf = (fen) => fen.split(" ").slice(0, 4).join(" ");
 
 /** Saves a review moment (from practiceMoment). Returns true if it's waiting to be practised. */
 export function addCard(moment, today = dateKey()) {

@@ -233,9 +233,42 @@
         <p class="setting-label">App</p>
         <button type="button" id="install-setting-btn" class="install-setting-btn">📲 Install Chess Quest</button>
       </div>
+      <p class="setting-label">Your progress</p>
+      <button type="button" id="backup-btn" class="install-setting-btn">💾 Back up or restore</button>
       <button type="button" id="share-app-btn" class="install-setting-btn privacy-btn">📤 Share Chess Quest</button>
       <button type="button" id="privacy-btn" class="install-setting-btn privacy-btn">🔒 Privacy</button>
-      <p class="settings-note">Your progress is saved on this device. Online games store only the moves, avatars and a random player number, and are deleted after 7 days. Classic chess pieces by Colin M.L. Burnett (CC BY-SA 3.0).</p>
+      <p class="settings-note">Your progress is saved on this device only. Online games store only the moves, avatars and a random player number, and are deleted after 7 days. Classic chess pieces by Colin M.L. Burnett (CC BY-SA 3.0).</p>
+    </div>
+  </div>
+
+  <div id="backup-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="backup-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="backup-heading">Back up or restore</h2>
+      <div id="backup-start">
+        <p class="overlay-note">Save your progress in a small file. Use it if you change or lose this device, or to bring your progress to another one.</p>
+        <div class="backup-actions">
+          <button type="button" id="backup-save" class="install-setting-btn">💾 Back up</button>
+          <button type="button" id="backup-pick" class="install-setting-btn">📂 Restore from a file</button>
+        </div>
+        <input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain,application/octet-stream" aria-label="Backup file" tabindex="-1" hidden>
+        <p class="settings-note">Not in the file: friends, names, online games and unfinished games.</p>
+      </div>
+      <div id="backup-check" hidden>
+        <p id="backup-when" class="overlay-note"></p>
+        <table class="backup-table">
+          <thead><tr><td></td><th scope="col">This device</th><th scope="col">Backup</th></tr></thead>
+          <tbody id="backup-rows"></tbody>
+        </table>
+        <p class="overlay-note">Restoring keeps the best of both, so nothing here is lost. Only restore your own backup.</p>
+        <div class="backup-actions">
+          <button type="button" id="backup-restore" class="install-setting-btn">Restore</button>
+          <button type="button" id="backup-cancel" class="link-button">Cancel</button>
+        </div>
+      </div>
+      <p id="backup-status" class="backup-status" role="status"></p>
+      <button type="button" id="backup-undo" class="install-setting-btn" hidden>↩ Undo restore</button>
     </div>
   </div>
 
@@ -402,6 +435,7 @@
       <p class="privacy-lead">Chess Quest doesn't ask for your name, email or age, has no accounts and no chat, and shows no ads. Nothing is used to track you.</p>
       <h3>On this device</h3>
       <p>Your lesson stars, puzzle progress, daily streak, settings, saved games, friends' nicknames and two-player names are kept on this phone or tablet only. They're never sent anywhere. The app asks the browser to keep them even when the device is low on space. Your record against each friend, your badges and your estimated rating (with its history) are kept here too, and so are the positions from your reviewed games saved for Second chances. If you allow notifications, "Your move" notifications are made by this device itself: no notification server or tracking ID is involved. Uninstalling the app or clearing the browser's site data deletes them.</p>
+      <p><strong>Backups:</strong> if you tap Back up in Settings, the app makes a file with your progress and settings, and you choose where it goes. Friends' nicknames and links, two-player names and online games are left out. The app never uploads it.</p>
       <h3>Online play (only if you use it)</h3>
       <ul>
         <li><strong>A game stores:</strong> the moves, each player's avatar (one of 12 animals), the latest emoji reaction (one of 12 from a list, never typed text), the clock times, and a random player number the app makes for this device. It isn't linked to any name, email or account.</li>
@@ -418,7 +452,7 @@
       <h3>For parents</h3>
       <p>Children can use every part of Chess Quest without giving any personal information. Online games are only with people you've shared a game code or friend link with: there's no matching with strangers and no way to send messages.</p>
       <p>Questions, or want online data removed sooner? <a href="https://github.com/evmsmith-dev/chess-quest/issues" target="_blank" rel="noopener">Contact us on GitHub</a>.</p>
-      <p class="settings-note">Last updated November 2026.</p>
+      <p class="settings-note">Last updated December 2026.</p>
     </div>
   </div>
 

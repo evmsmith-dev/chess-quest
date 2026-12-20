@@ -31,6 +31,12 @@ export function updateSettings(changes) {
   for (const listener of listeners) listener(current, changes);
 }
 
+/** Reads the settings again after something else saved them (restoring a backup). */
+export function reloadSettings() {
+  current = { ...DEFAULT_SETTINGS, ...readJson("settings", {}) };
+  for (const listener of listeners) listener(current, current);
+}
+
 /** Calls `listener(settings, changes)` after every change. */
 export function onSettingsChange(listener) {
   listeners.add(listener);
