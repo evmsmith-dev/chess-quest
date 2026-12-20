@@ -191,18 +191,31 @@ test("boss: Breakthrough can be won with three stars by following only the hints
   await expect(page.locator("#result-text")).toContainText("⭐⭐⭐");
 });
 
-test("boss: after a wrong start in Breakthrough, the hint says to restart", async ({ page }) => {
+test("boss: a move that spoils Breakthrough is pointed out at once, and the hint says so too", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
   await page.locator('[data-boss="boss-breakthrough"]').click();
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "f5", "f6");
+  await expect(page.locator("#message")).toContainText("After f6, there's no sure way to promote in time");
   await expect(page.locator("#message")).toContainText("Moves used: 1 of 8");
+  await expect(page.locator("#controls .is-accent")).toContainText("Restart");
   await expect(page.locator("#board")).not.toHaveClass(/is-locked/);
   await page.locator("#controls").getByRole("button", { name: /Hint/ }).click();
   await expect(page.locator("#message")).toContainText("no sure way to promote from here");
   await page.locator("#controls").getByRole("button", { name: /Restart/ }).click();
   await expect(page.locator("#message")).toContainText("Moves used: 0 of 8");
+  await expect(page.locator("#controls .is-accent")).toHaveCount(0);
+  await tapMove(page, "g5", "g6"); // the right move: no such message
+  await expect(page.locator("#message")).toContainText("Moves used: 1 of 8 · ⭐⭐⭐ in 5");
+  await expect(page.locator("#board")).not.toHaveClass(/is-locked/);
+  await expect(page.locator("#message")).not.toContainText("no sure way");
+  // Playing on is allowed, with a shorter reminder.
+  await page.locator("#controls").getByRole("button", { name: /Restart/ }).click();
+  await tapMove(page, "h5", "h6");
+  await expect(page.locator("#message")).toContainText("After h6, there's no sure way to promote in time");
+  await tapMove(page, "a1", "b2");
+  await expect(page.locator("#message")).toContainText("still no sure way to promote in time");
 });
 
 test("Lucena: check, build the bridge, block the checks", async ({ page }) => {

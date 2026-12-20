@@ -55,7 +55,7 @@ export function startBoss(id) {
   if (!boss) return;
   const opening = boss.goal === "opening";
   const advanced = id.startsWith("boss-") && ADVANCED_BOSSES.some((b) => b.id === id);
-  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, clues: boss.clues }] };
+  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, tellWhenLost: boss.tellWhenLost, clues: boss.clues }] };
   L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
@@ -388,6 +388,7 @@ function playTask(task) {
   let game = new Chess(task.fen);
   const color = game.turn();
   let thinking = false;
+  let lost = false; // no sure way to promote is left (only tracked with task.tellWhenLost)
   const token = L.token;
   board.setOrientation(color);
   const used = () => Math.ceil(game.history().length / 2); // the player moves first
@@ -424,7 +425,20 @@ function playTask(task) {
     if (!L || L.token !== token || !best.move || game.fen() !== fen) return;
     hinter(game, [best.move], { clue });
   };
-  taskControls([{ label: "💡 Hint", onClick: hint }, { label: "↺ Restart", onClick: restart }]);
+  const playControls = () => taskControls([{ label: "💡 Hint", onClick: hint }, { label: "↺ Restart", kind: lost ? "accent" : undefined, onClick: restart }]);
+  playControls();
+  /** After the bot's reply: says so if the player's move has just closed the last sure way to promote. */
+  const checkStillPossible = (move) => {
+    if (!task.tellWhenLost) return false;
+    const before = lost;
+    const now = forcedPromotion(game.fen(), task.moves - used());
+    lost = !now.moves.length && now.sure;
+    if (lost !== before) playControls();
+    if (!lost) return false;
+    if (!before) { play("wrong"); buzz("wrong"); }
+    setMessage(`${before ? "There's still no sure way to promote in time." : `<strong>After ${move.san}, there's no sure way to promote in time.</strong>`} Tap ↺ Restart to try again, or play on if you like.<span class="task-meta">Moves used: ${used()} of ${task.moves}</span>`, "info");
+    return true;
+  };
   return {
     getTargets(from) { return thinking ? [] : targetsFor(game, from); },
     async onMove(from, to) {
@@ -476,7 +490,7 @@ function playTask(task) {
         return;
       }
       board.setMovable(color);
-      setMessage(status(), "task");
+      if (!checkStillPossible(move)) setMessage(status(), "task");
     },
     onIllegal(from, to) {
       const reason = explainIllegal(game.fen(), from, to);
