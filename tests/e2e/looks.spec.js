@@ -17,7 +17,7 @@ test("every look can be picked in Board and pieces, is saved, and fits with big 
   await page.locator("#settings-btn").click();
   await page.locator("#look-btn").click();
   for (const [group, setting, values] of [
-    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "green"]],
+    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble", "green"]],
     ["#piece-options", "pieces", ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "classic"]],
     ["#view-options", "boardView", ["tilted", "overhead"]],
   ]) {
@@ -120,7 +120,7 @@ test("the preview shows each choice at once, and stays in view while scrolling",
   await expect(preview.locator('[data-square="a1"]')).toHaveCSS("background-color", "rgb(123, 133, 146)");
   // Each color's button keeps its own colors, whichever is chosen.
   const swatches = await page.locator("#board-options .swatch").evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundImage));
-  expect(new Set(swatches).size).toBe(9);
+  expect(new Set(swatches).size).toBe(10);
   await page.locator('#piece-options [value="soft"]').click();
   await expect(preview.locator('[data-on="g1"] use')).toHaveAttribute("href", "#soft-wk");
   await page.locator('#view-options [value="tilted"]').click();
@@ -210,3 +210,27 @@ test("the tilted board: a tap high on a pawn's token means the pawn", async ({ p
   await page.mouse.click(pawn.x + pawn.width / 2, pawn.y + pawn.height * 0.12);
   await expect(square(page, "d2")).toHaveClass(/is-selected/);
 });
+
+for (const view of ["overhead", "tilted"]) {
+  test(`Green marble (${view}): the frame fits around the board, and moves and taps still work`, async ({ page }) => {
+    await openApp(page, { clock: false, storage: { settings: { board: "greenmarble", boardView: view } } });
+    await openLesson(page);
+    // The squares' picture is the top layer, over the inlay and the frame.
+    const layers = await page.evaluate(() => getComputedStyle(document.querySelector("#board .squares"), "::before").backgroundImage);
+    expect(layers).toMatch(/^url\("[^"]*greenmarble\.webp"\), linear-gradient.*greenmarble-frame\.webp/);
+    const big = await page.evaluate(() => innerWidth >= 700 && innerHeight >= 600);
+    const frame = await page.evaluate(() => {
+      const wrap = document.querySelector(".board-wrap").getBoundingClientRect();
+      const board = document.querySelector("#board").getBoundingClientRect();
+      return { left: board.left - wrap.left, right: wrap.right - board.right, top: board.top - wrap.top, bottom: wrap.bottom - board.bottom };
+    });
+    for (const side of Object.values(frame)) expect(Math.abs(side - (big ? 24 : 0))).toBeLessThan(0.6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    // A tap on the frame isn't a square.
+    const corner = await page.locator("#board").boundingBox();
+    await page.mouse.click(corner.x - 2, corner.y + corner.height - 6);
+    await expect(page.locator("#board .is-selected")).toHaveCount(0);
+    await dragMove(page, "g1", "f3");
+    await expect(standing(page, "f3")).toHaveAttribute("data-piece", "wn");
+  });
+}

@@ -1,5 +1,5 @@
 """Makes vendor/pieces/stone.svg and metal.svg (3D pieces, as small pictures inside an SVG sprite) and
-vendor/boards/realwood.webp. Only needed to change the art: the results are in the repo.
+the Real wood and Green marble boards in vendor/boards/. Only needed to change the art: the results are in the repo.
 
     python3 scripts/pieces/make.py     (needs gcc, Pillow and numpy)
 """
@@ -78,6 +78,31 @@ def real_wood():
         print(name, "#%02x%02x%02x" % tuple(int(v) for v in mean))
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    pieces(tmp)
-real_wood()
+def green_marble():
+    """A board of cream and soft forest green marble, and the green marble frame around it."""
+    rng = np.random.default_rng(11)
+
+    def slab(size, base, cloud, vein, amount, width, zoom=1):
+        layers = lambda parts: sum(noise(rng, size, size, round(c * zoom), round(c * zoom)) * a for c, a in parts)
+        clouds = np.clip(0.5 + 0.6 * layers(((3, 0.6), (8, 0.3))), 0, 1)[..., None]
+        veins = np.exp(-(layers(((3, 0.5), (6, 0.3), (12, 0.15), (25, 0.08))) / width) ** 2) * amount
+        veins = (veins * np.clip(0.6 + layers(((3, 1),)), 0, 1))[..., None]
+        return (np.array(base) * (1 - clouds) + np.array(cloud) * clouds) * (1 - veins) + np.array(vein) * veins
+
+    green = ((104, 148, 122), (86, 130, 106), (216, 232, 217), 0.55, 0.04)
+    cream = ((243, 234, 212), (230, 217, 188), (186, 160, 118), 0.5, 0.05)
+    s = 120
+    board = np.concatenate([np.concatenate([slab(s, *(cream if (row + col) % 2 == 0 else green)) for col in range(8)], 1) for row in range(8)], 0)
+    frame = slab(960, *green, zoom=6) * 0.8
+    for name, picture, quality in (("greenmarble", board, 72), ("greenmarble-frame", frame, 50)):
+        Image.fromarray(np.clip(picture, 0, 255).astype("u1")).save(os.path.join(ROOT, f"vendor/boards/{name}.webp"), quality=quality, method=6)
+    for name, odd in (("light", 0), ("dark", 1)):
+        mean = np.mean([board[r * s:(r + 1) * s, c * s:(c + 1) * s].mean((0, 1)) for r in range(8) for c in range(8) if (r + c) % 2 == odd], axis=0)
+        print(name, "#%02x%02x%02x" % tuple(int(v) for v in mean))
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        pieces(tmp)
+    real_wood()
+    green_marble()

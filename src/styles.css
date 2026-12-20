@@ -33,8 +33,9 @@
 [data-board="candy"] { --sq-light: #fff3e8; --sq-dark: #ea9db8; --coord-on-light: #a34468; --coord-on-dark: #64213c; }
 /* High contrast: the blue is as far from black as from white, so both colors of pieces stand out on it. */
 [data-board="contrast"] { --sq-light: #ffffff; --sq-dark: #3278bd; --coord-on-light: #1d5288; --coord-on-dark: #ffffff; }
-/* The wood itself is a picture: vendor/boards/boards.css. */
+/* The wood and the marble are pictures: vendor/boards/boards.css. */
 [data-board="realwood"] { --sq-light: #ddba8a; --sq-dark: #764a2f; --coord-on-light: #5a3820; --coord-on-dark: #f7e6c9; }
+[data-board="greenmarble"] { --sq-light: #ecdfc7; --sq-dark: #62907a; --coord-on-light: #35604a; --coord-on-dark: #fffbef; }
 :root[data-theme="dark"] {
   --bg: #0f1f19;
   --card: #1a2f27;
@@ -588,9 +589,10 @@ html.no-coords .coord { display: none; }
 .look-choices .setting-label:first-child { margin-top: 0; }
 .look-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .look-tiles.is-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* Three to a row; the last row fills the width. */
+/* Three to a row, then the last four in pairs. */
 .look-tiles.is-colors { display: flex; flex-wrap: wrap; }
 .look-tiles.is-colors button { flex: 1 1 30%; }
+.look-tiles.is-colors button:nth-child(n + 7) { flex-basis: 40%; }
 .look-tiles button {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 64px; padding: 8px 4px;
   border: 3px solid transparent; border-radius: 14px; background: var(--bg); color: var(--text); font-weight: 600; line-height: 1.15;

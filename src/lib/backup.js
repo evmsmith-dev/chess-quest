@@ -84,7 +84,7 @@ function cleanSecond(v, today) {
   return { cards, done };
 }
 
-const LOOKS = { board: ["green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood"], pieces: ["classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal"], boardView: ["overhead", "tilted"] };
+const LOOKS = { board: ["green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble"], pieces: ["classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal"], boardView: ["overhead", "tilted"] };
 function cleanSettings(v) {
   if (!isObject(v)) return null;
   const ok = (name) => (LOOKS[name] ? LOOKS[name].includes(v[name]) : typeof v[name] === "boolean");
