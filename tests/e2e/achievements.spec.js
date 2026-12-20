@@ -1,7 +1,7 @@
 // Badges: earned from progress, celebrated with a banner, shown on the badge wall.
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { openApp, tapMove, pickLesson } from "./helpers.js";
+import { openApp, tapMove, pickLesson, openSettings } from "./helpers.js";
 
 const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url)));
 
@@ -90,7 +90,7 @@ test("with badge pop-ups off, badges are still earned but no banner appears", as
 
 test("both switches are in Settings and save", async ({ page }) => {
   await openApp(page);
-  await page.locator("#settings-btn").click();
+  await openSettings(page, "coach");
   for (const name of ["coach", "badgePopups"]) {
     const toggle = page.locator(`[data-setting="${name}"]`);
     await expect(toggle).toBeChecked();

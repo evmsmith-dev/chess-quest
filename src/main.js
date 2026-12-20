@@ -10,6 +10,7 @@ import { hapticsAvailable } from "./ui/haptics.js";
 import { alertPlayer, notificationPermission, enableNotifications } from "./ui/turnalert.js";
 import { unlockAudio, play } from "./ui/audio.js";
 import { loadPieceSprite, pieceSvg } from "./ui/board.js";
+import { initLook, openLook } from "./ui/look.js";
 import { initBackup } from "./ui/backup.js";
 import { reloadSettings, getSettings, updateSettings, onSettingsChange, setting } from "./lib/settings.js";
 import { readJson, writeJson } from "./storage.js";
@@ -773,7 +774,14 @@ onSettingsChange(applySettings);
 
 // ---------- Wiring ----------
 
-byId("settings-btn").addEventListener("click", () => { renderNotifyButton(); openOverlay("settings-overlay"); });
+byId("settings-btn").addEventListener("click", () => {
+  for (const fold of document.querySelectorAll(".setting-fold")) fold.open = false; // always opens short
+  renderNotifyButton();
+  openOverlay("settings-overlay");
+  byId("settings-overlay").querySelector(".overlay-card").scrollTop = 0;
+});
+// From a game's menu, closing it returns to the game.
+byId("menu-look").addEventListener("click", () => closeTopThen(openLook));
 
 /** The Settings button for "Your move" notifications, which shows whether they're allowed. */
 function renderNotifyButton() {
@@ -960,7 +968,9 @@ async function start() {
   applyTheme();
   applySettings();
   byId("vibration-toggle").hidden = !hapticsAvailable();
+  if (!hapticsAvailable()) document.querySelector("#fold-sound strong").textContent = "Sound";
   initInstall();
+  initLook();
   renderHome();
   renderRules();
   await Promise.all([loadPieceSprite(), loadPuzzles()]);

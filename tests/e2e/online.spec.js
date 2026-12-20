@@ -1,6 +1,6 @@
 // Online play, with two tabs in one browser standing in for two phones (the local backend).
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, pieceOn, hintedMove } from "./helpers.js";
+import { openApp, square, tapMove, pieceOn, hintedMove, openSettings } from "./helpers.js";
 
 async function createGame(page, color = "w") {
   await page.locator("#online-btn").click();
@@ -476,7 +476,7 @@ test("'Your move' notifications: offered from a tap, shown in the background, cl
 test("Settings shows whether notifications are allowed", async ({ page }) => {
   await fakeNotifications(page);
   await openApp(page);
-  await page.locator("#settings-btn").click();
+  await openSettings(page, "online");
   await expect(page.locator("#notify-btn")).toHaveText("🔔 Also show a notification");
   await page.locator("#notify-btn").click();
   await expect(page.locator("#notify-btn")).toHaveText("🔔 Notifications are on");

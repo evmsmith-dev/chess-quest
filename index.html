@@ -196,48 +196,83 @@
         <button type="button" data-theme-choice="light">Light</button>
         <button type="button" data-theme-choice="dark">Dark</button>
       </div>
-      <p class="setting-label">Board colors</p>
-      <div id="board-options" class="segmented is-wrapping" role="group" aria-label="Board colors">
-        <button type="button" data-look="board" value="green">Green</button>
-        <button type="button" data-look="board" value="blue">Blue</button>
-        <button type="button" data-look="board" value="wood">Wood</button>
-        <button type="button" data-look="board" value="slate">Slate</button>
-        <button type="button" data-look="board" value="evening">Evening</button>
-      </div>
-      <p class="setting-label">Pieces</p>
-      <div id="piece-options" class="segmented" role="group" aria-label="Piece style">
-        <button type="button" data-look="pieces" value="classic">Classic</button>
-        <button type="button" data-look="pieces" value="soft">Soft 3D</button>
-      </div>
-      <p class="setting-label">Board view</p>
-      <div id="view-options" class="segmented" role="group" aria-label="Board view">
-        <button type="button" data-look="boardView" value="overhead">Overhead</button>
-        <button type="button" data-look="boardView" value="tilted">Tilted</button>
-      </div>
-      <p class="setting-label">Options</p>
-      <div class="toggles">
-        <label class="toggle"><span>Sound effects</span><input type="checkbox" data-setting="sound"></label>
-        <label class="toggle" id="vibration-toggle"><span>Vibration</span><input type="checkbox" data-setting="vibration"></label>
-        <label class="toggle"><span>Coach Knightly<small>The friendly coach on Tip Cards, hints, game reviews and badges. Off: the same tips and explanations, without him. To turn off help in games, choose Off when you pick a bot</small></span><input type="checkbox" data-setting="coach"></label>
-        <label class="toggle"><span>Badge pop-ups<small>A banner when you earn a badge. Off: badges still appear in Achievements</small></span><input type="checkbox" data-setting="badgePopups"></label>
-        <label class="toggle"><span>Emoji reactions<small>Online games: send and see a few friendly emoji. There’s no typing or chat</small></span><input type="checkbox" data-setting="reactions"></label>
-        <label class="toggle"><span>“Your move” alerts<small>Online games: a chime and a badge when it’s your turn and the app is in the background</small></span><input type="checkbox" data-setting="turnAlerts"></label>
-        <button type="button" id="notify-btn" class="install-setting-btn notify-btn" hidden>🔔 Also show a notification</button>
-        <label class="toggle"><span>Drag to move<small>Off: tap a piece, then tap where it goes. Stops slips while dragging</small></span><input type="checkbox" data-setting="dragMoves"></label>
-        <label class="toggle"><span>Show legal moves<small>Dots on the squares a piece can go to</small></span><input type="checkbox" data-setting="legalDots"></label>
-        <label class="toggle"><span>Board coordinates<small>Letters and numbers on the edge</small></span><input type="checkbox" data-setting="coordinates"></label>
-        <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
+      <div class="toggles larger-text">
         <label class="toggle"><span>Larger text</span><input type="checkbox" data-setting="largeText"></label>
       </div>
-      <div id="install-setting" hidden>
-        <p class="setting-label">App</p>
-        <button type="button" id="install-setting-btn" class="install-setting-btn">📲 Install Chess Quest</button>
+      <div class="setting-rows">
+        <button type="button" id="look-btn" class="setting-row"><span id="look-btn-picture" class="look-btn-picture" aria-hidden="true"></span><span class="fold-text"><strong>Board and pieces</strong><small>Colors, piece style, view</small></span></button>
+        <details id="fold-moving" class="setting-fold">
+          <summary><span class="fold-emoji" aria-hidden="true">👆</span><span class="fold-text"><strong>Moving pieces</strong><small>Dragging, dots, promotion</small></span></summary>
+          <div class="toggles">
+            <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" data-setting="dragMoves"></label>
+            <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" data-setting="legalDots"></label>
+            <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
+          </div>
+        </details>
+        <details id="fold-sound" class="setting-fold">
+          <summary><span class="fold-emoji" aria-hidden="true">🔊</span><span class="fold-text"><strong>Sound and vibration</strong><small>Moves, wins and mistakes</small></span></summary>
+          <div class="toggles">
+            <label class="toggle"><span>Sound effects</span><input type="checkbox" data-setting="sound"></label>
+            <label class="toggle" id="vibration-toggle"><span>Vibration</span><input type="checkbox" data-setting="vibration"></label>
+          </div>
+        </details>
+        <details id="fold-coach" class="setting-fold">
+          <summary><span class="fold-emoji" aria-hidden="true">🐴</span><span class="fold-text"><strong>Coach and badges</strong><small>Coach Knightly, badge pop-ups</small></span></summary>
+          <div class="toggles">
+            <label class="toggle"><span>Coach Knightly<small>Off: the same tips, without him</small></span><input type="checkbox" data-setting="coach"></label>
+            <label class="toggle"><span>Badge pop-ups<small>Off: badges still go to Achievements</small></span><input type="checkbox" data-setting="badgePopups"></label>
+          </div>
+        </details>
+        <details id="fold-online" class="setting-fold">
+          <summary><span class="fold-emoji" aria-hidden="true">🌐</span><span class="fold-text"><strong>Online games</strong><small>Reactions and alerts</small></span></summary>
+          <div class="toggles">
+            <label class="toggle"><span>Emoji reactions<small>Send and see a few friendly emoji. No chat</small></span><input type="checkbox" data-setting="reactions"></label>
+            <label class="toggle"><span>“Your move” alerts<small>A chime when it’s your turn and you’re in another app</small></span><input type="checkbox" data-setting="turnAlerts"></label>
+            <button type="button" id="notify-btn" class="install-setting-btn notify-btn" hidden>🔔 Also show a notification</button>
+          </div>
+        </details>
       </div>
-      <p class="setting-label">Your progress</p>
-      <button type="button" id="backup-btn" class="install-setting-btn">💾 Back up or restore</button>
-      <button type="button" id="share-app-btn" class="install-setting-btn privacy-btn">📤 Share Chess Quest</button>
-      <button type="button" id="privacy-btn" class="install-setting-btn privacy-btn">🔒 Privacy</button>
-      <p class="settings-note">Your progress is saved on this device only. Online games store only the moves, avatars and a random player number, and are deleted after 7 days. Classic chess pieces by Colin M.L. Burnett (CC BY-SA 3.0).</p>
+      <div class="setting-actions">
+        <button type="button" id="backup-btn" class="install-setting-btn">💾 Back up or restore</button>
+        <div id="install-setting" hidden>
+          <button type="button" id="install-setting-btn" class="install-setting-btn">📲 Install Chess Quest</button>
+        </div>
+        <button type="button" id="share-app-btn" class="install-setting-btn">📤 Share Chess Quest</button>
+        <button type="button" id="privacy-btn" class="install-setting-btn">🔒 Privacy</button>
+      </div>
+      <p class="settings-note">Your progress is saved on this device only. Classic chess pieces by Colin M.L. Burnett (CC BY-SA 3.0).</p>
+    </div>
+  </div>
+
+  <div id="look-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="look-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card look-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="look-heading">Board and pieces</h2>
+      <div class="look-stage" aria-hidden="true" inert><div id="look-preview"></div></div>
+      <div class="look-choices">
+        <p class="setting-label">Colors</p>
+        <div id="board-options" class="look-tiles is-colors" role="group" aria-label="Board colors">
+          <button type="button" data-look="board" value="green"><span class="swatch" data-board="green" aria-hidden="true"></span><span>Green</span></button>
+          <button type="button" data-look="board" value="blue"><span class="swatch" data-board="blue" aria-hidden="true"></span><span>Blue</span></button>
+          <button type="button" data-look="board" value="wood"><span class="swatch" data-board="wood" aria-hidden="true"></span><span>Wood</span></button>
+          <button type="button" data-look="board" value="slate"><span class="swatch" data-board="slate" aria-hidden="true"></span><span>Slate</span></button>
+          <button type="button" data-look="board" value="evening"><span class="swatch" data-board="evening" aria-hidden="true"></span><span>Evening</span></button>
+        </div>
+        <p class="setting-label">Pieces</p>
+        <div id="piece-options" class="look-tiles" role="group" aria-label="Piece style">
+          <button type="button" data-look="pieces" value="classic"><span class="piece-picture" data-piece-picture="classic" aria-hidden="true"></span><span>Classic</span></button>
+          <button type="button" data-look="pieces" value="soft"><span class="piece-picture" data-piece-picture="soft" aria-hidden="true"></span><span>Soft 3D</span></button>
+        </div>
+        <p class="setting-label">View</p>
+        <div id="view-options" class="look-tiles" role="group" aria-label="Board view">
+          <button type="button" data-look="boardView" value="overhead"><span class="view-picture" data-view-picture="overhead" aria-hidden="true"></span><span>Overhead</span></button>
+          <button type="button" data-look="boardView" value="tilted"><span class="view-picture" data-view-picture="tilted" aria-hidden="true"></span><span>Tilted</span></button>
+        </div>
+        <div class="toggles look-coords">
+          <label class="toggle"><span>Board coordinates<small>Letters and numbers on the edge</small></span><input type="checkbox" data-setting="coordinates"></label>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -535,6 +570,7 @@
       <h2 id="menu-heading">Game</h2>
       <div class="menu-list">
         <button type="button" id="menu-flip" class="menu-item">⇅ Flip the board</button>
+        <button type="button" id="menu-look" class="menu-item">🎨 Board and pieces</button>
         <button type="button" id="menu-draw" class="menu-item">🤝 Offer a draw</button>
         <button type="button" id="menu-resign" class="menu-item">🏳️ Resign</button>
         <button type="button" id="menu-new" class="menu-item">✨ New game</button>

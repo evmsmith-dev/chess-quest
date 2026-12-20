@@ -23,6 +23,12 @@ export async function openApp(page, { storage = {}, online = true, clock = true,
 
 export const square = (page, name) => page.locator(`#board [data-square="${name}"]`);
 
+/** Opens Settings and, if given, one of its folds: "moving", "sound", "coach" or "online". */
+export async function openSettings(page, fold) {
+  await page.locator("#settings-btn").click();
+  if (fold) await page.locator(`#fold-${fold} summary`).click();
+}
+
 /** Starts a lesson from the Learn page, opening its unit first if it's folded. */
 export async function pickLesson(page, id) {
   const lesson = page.locator(`[data-lesson="${id}"]`);
