@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: two friends side by side, for Friend here. Original drawing. -->
+<defs><radialGradient id="r2f9e8f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#8dcac1"/><stop offset=".5" stop-color="#2f9e8f"/><stop offset="1" stop-color="#227267"/></radialGradient><radialGradient id="rf08a4b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f7bf9c"/><stop offset=".5" stop-color="#f08a4b"/><stop offset="1" stop-color="#ad6336"/></radialGradient><radialGradient id="rf6c79b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fae0c8"/><stop offset=".5" stop-color="#f6c79b"/><stop offset="1" stop-color="#b18f70"/></radialGradient><radialGradient id="rc68a5c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#e0bfa5"/><stop offset=".5" stop-color="#c68a5c"/><stop offset="1" stop-color="#8f6342"/></radialGradient><radialGradient id="r6b4630" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ae998d"/><stop offset=".5" stop-color="#6b4630"/><stop offset="1" stop-color="#4d3223"/></radialGradient><radialGradient id="r2f2a28" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#8d8a89"/><stop offset=".5" stop-color="#2f2a28"/><stop offset="1" stop-color="#221e1d"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M91.75999999999999 172.96 C89.03999999999999 115.84 110.8 96.80000000000001 138 96.80000000000001 C165.2 96.80000000000001 186.96 115.84 184.24 172.96 Z" fill="url(#rf08a4b)"/>
+<circle cx="138" cy="56" r="36.720000000000006" fill="url(#rc68a5c)"/>
+<path d="M101.28 53.28 C99.91999999999999 15.199999999999996 176.08 15.199999999999996 174.72 53.28 C159.76 36.959999999999994 124.4 34.239999999999995 101.28 53.28 Z" fill="url(#r2f2a28)"/>
+<circle cx="125.76" cy="61.44" r="4.896000000000001" fill="#3a2a22"/><circle cx="150.24" cy="61.44" r="4.896000000000001" fill="#3a2a22"/>
+<path d="M127.12 73.68 Q138 83.2 148.88 73.68" stroke="#3a2a22" stroke-width="4.08" fill="none" stroke-linecap="round"/>
+<path d="M17.759999999999998 182.96 C15.04 125.84 36.8 106.80000000000001 64 106.80000000000001 C91.2 106.80000000000001 112.96000000000001 125.84 110.24000000000001 182.96 Z" fill="url(#r2f9e8f)"/>
+<circle cx="64" cy="66" r="36.720000000000006" fill="url(#rf6c79b)"/>
+<path d="M27.279999999999994 63.28 C25.919999999999995 25.199999999999996 102.08000000000001 25.199999999999996 100.72 63.28 C85.76 46.959999999999994 50.4 44.239999999999995 27.279999999999994 63.28 Z" fill="url(#r6b4630)"/>
+<circle cx="51.76" cy="71.44" r="4.896000000000001" fill="#3a2a22"/><circle cx="76.24" cy="71.44" r="4.896000000000001" fill="#3a2a22"/>
+<path d="M53.12 83.68 Q64 93.2 74.88 83.68" stroke="#3a2a22" stroke-width="4.08" fill="none" stroke-linecap="round"/>
+</svg>

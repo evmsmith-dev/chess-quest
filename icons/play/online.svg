@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a globe, for Online. Original drawing. -->
+<defs><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient><radialGradient id="r5cb85c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5d8a5"/><stop offset=".5" stop-color="#5cb85c"/><stop offset="1" stop-color="#428442"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<circle cx="100" cy="98" r="80" fill="url(#r3b9be0)"/>
+<clipPath id="g"><circle cx="100" cy="98" r="80"/></clipPath><g clip-path="url(#g)">
+<path d="M40 52 C58 34 86 36 96 50 C104 62 92 70 96 84 C100 98 82 106 70 98 C58 90 60 108 48 112 C30 116 20 96 26 78 C30 66 32 60 40 52 Z" fill="url(#r5cb85c)"/>
+<path d="M118 40 C134 32 156 40 166 56 C172 68 160 72 150 70 C140 68 136 80 128 76 C116 70 108 52 118 40 Z" fill="url(#r5cb85c)"/>
+<path d="M122 102 C138 94 160 102 164 120 C168 140 150 160 136 158 C124 156 128 138 120 130 C110 120 110 108 122 102 Z" fill="url(#r5cb85c)"/>
+<path d="M70 140 C82 134 96 142 94 154 C92 166 76 172 66 164 C58 158 60 146 70 140 Z" fill="url(#r5cb85c)"/>
+</g>
+<ellipse cx="72" cy="58" rx="22" ry="12" fill="#fff" opacity=".28" transform="rotate(-30 72 58)"/>
+</svg>
