@@ -15,8 +15,8 @@ const DRAG_START_PX = 6;
 
 let spriteLoaded = null;
 
-/** Puts the piece drawings (both styles) into the page once, so every piece can <use> them. */
-export function loadPieceSprite(urls = ["vendor/pieces/standard.svg", "vendor/pieces/soft.svg"]) {
+/** Puts the piece drawings (every style) into the page once, so every piece can <use> them. */
+export function loadPieceSprite(urls = ["vendor/pieces/standard.svg", "vendor/pieces/soft.svg", "vendor/pieces/bold.svg"]) {
   spriteLoaded ||= Promise.all(urls.map((url) => fetch(url)
     .then((r) => r.text())
     .then((text) => {
@@ -30,7 +30,8 @@ export function loadPieceSprite(urls = ["vendor/pieces/standard.svg", "vendor/pi
   return spriteLoaded;
 }
 
-const pieceHref = (id) => `#${setting("pieces") === "soft" ? "soft-" : ""}${id}`;
+/** Where a piece's drawing is: "#wk" (Classic), "#soft-wk", "#bold-wk". */
+export const pieceHref = (id, style = setting("pieces")) => `#${style === "classic" ? "" : `${style}-`}${id}`;
 
 /** An <svg> drawing of a piece, e.g. pieceSvg("wn"). */
 export function pieceSvg(code) {

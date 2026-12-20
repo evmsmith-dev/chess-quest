@@ -17,8 +17,8 @@ test("every look can be picked in Board and pieces, is saved, and fits with big 
   await page.locator("#settings-btn").click();
   await page.locator("#look-btn").click();
   for (const [group, setting, values] of [
-    ["#board-options", "board", ["blue", "wood", "slate", "evening", "green"]],
-    ["#piece-options", "pieces", ["soft", "classic"]],
+    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "green"]],
+    ["#piece-options", "pieces", ["soft", "bold", "classic"]],
     ["#view-options", "boardView", ["tilted", "overhead"]],
   ]) {
     for (const value of values) {
@@ -35,7 +35,7 @@ test("every look can be picked in Board and pieces, is saved, and fits with big 
   expect(await card.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-for (const [board, color] of [["slate", "rgb(123, 133, 146)"], ["evening", "rgb(79, 106, 94)"]]) {
+for (const [board, color] of [["slate", "rgb(123, 133, 146)"], ["evening", "rgb(79, 106, 94)"], ["purple", "rgb(143, 122, 181)"], ["candy", "rgb(234, 157, 184)"], ["contrast", "rgb(50, 120, 189)"]]) {
   test(`the ${board} board colors show`, async ({ page }) => {
     await openApp(page, { storage: { settings: { board } } });
     await openLesson(page);
@@ -43,14 +43,16 @@ for (const [board, color] of [["slate", "rgb(123, 133, 146)"], ["evening", "rgb(
   });
 }
 
-test("Soft 3D pieces show everywhere, and every drawing exists", async ({ page }) => {
-  await openApp(page, { storage: { settings: { pieces: "soft" } } });
-  await openLesson(page);
-  await expect(standing(page, "e1").locator("use")).toHaveAttribute("href", "#soft-wk");
-  const missing = await page.evaluate(() => [..."wb"].flatMap((c) => [..."kqrbnp"].map((k) => `soft-${c}${k}`)).filter((id) => !document.getElementById(id)));
-  expect(missing).toEqual([]);
-  expect(await page.locator('use[data-drawing]:not([href^="#soft-"])').count()).toBe(0);
-});
+for (const style of ["soft", "bold"]) {
+  test(`the ${style} pieces show everywhere, and every drawing exists`, async ({ page }) => {
+    await openApp(page, { storage: { settings: { pieces: style } } });
+    await openLesson(page);
+    await expect(standing(page, "e1").locator("use")).toHaveAttribute("href", `#${style}-wk`);
+    const missing = await page.evaluate((style) => [..."wb"].flatMap((c) => [..."kqrbnp"].map((k) => `${style}-${c}${k}`)).filter((id) => !document.getElementById(id)), style);
+    expect(missing).toEqual([]);
+    expect(await page.locator(`use[data-drawing]:not([href^="#${style}-"])`).count()).toBe(0);
+  });
+}
 
 test("the tilted board: taps on squares and on pieces' heads both work", async ({ page }) => {
   await openApp(page, { clock: false, storage: { settings: { boardView: "tilted", pieces: "soft" } } });
@@ -118,7 +120,7 @@ test("the preview shows each choice at once, and stays in view while scrolling",
   await expect(preview.locator('[data-square="a1"]')).toHaveCSS("background-color", "rgb(123, 133, 146)");
   // Each color's button keeps its own colors, whichever is chosen.
   const swatches = await page.locator("#board-options .swatch").evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundImage));
-  expect(new Set(swatches).size).toBe(5);
+  expect(new Set(swatches).size).toBe(8);
   await page.locator('#piece-options [value="soft"]').click();
   await expect(preview.locator('[data-on="g1"] use')).toHaveAttribute("href", "#soft-wk");
   await page.locator('#view-options [value="tilted"]').click();

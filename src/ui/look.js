@@ -1,7 +1,7 @@
 // The "Board and pieces" pop-up: a small board that shows every change at once, over picture
 // buttons for the colors, pieces and view. It opens from Settings and from a game's menu.
 // The buttons carry data-look and data-setting, which src/main.js saves and keeps in step.
-import { Board, pieceSvg } from "./board.js";
+import { Board, pieceHref, pieceSvg } from "./board.js";
 import { openOverlay } from "./overlays.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 
@@ -46,8 +46,7 @@ export function initLook() {
   for (const el of document.querySelectorAll("[data-view-picture]")) el.innerHTML = viewPicture(el.dataset.viewPicture === "tilted");
   for (const el of document.querySelectorAll("[data-piece-picture]")) {
     // These always show their own style, whichever is chosen: so no data-drawing.
-    const prefix = el.dataset.piecePicture === "soft" ? "soft-" : "";
-    el.innerHTML = ["wn", "bq"].map((id) => `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="#${prefix}${id}"></use></svg>`).join("");
+    el.innerHTML = ["wn", "bq"].map((id) => `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="${pieceHref(id, el.dataset.piecePicture)}"></use></svg>`).join("");
   }
   byId("look-btn-picture").innerHTML = `<span class="sq-light">${pieceSvg("bq")}</span><span class="sq-dark">${pieceSvg("wn")}</span>`;
   byId("look-btn").addEventListener("click", openLook);

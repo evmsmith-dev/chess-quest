@@ -29,6 +29,10 @@
 [data-board="wood"] { --sq-light: #f0d9b5; --sq-dark: #b58863; --coord-on-light: #b58863; --coord-on-dark: #f0d9b5; }
 [data-board="slate"] { --sq-light: #e6e8eb; --sq-dark: #7b8592; --coord-on-light: #5f6975; --coord-on-dark: #f7f8f9; }
 [data-board="evening"] { --sq-light: #a3b3ab; --sq-dark: #4f6a5e; --coord-on-light: #33493f; --coord-on-dark: #dce6e0; }
+[data-board="purple"] { --sq-light: #ece7f5; --sq-dark: #8f7ab5; --coord-on-light: #6d5796; --coord-on-dark: #ffffff; }
+[data-board="candy"] { --sq-light: #fff3e8; --sq-dark: #ea9db8; --coord-on-light: #a34468; --coord-on-dark: #64213c; }
+/* High contrast: the blue is as far from black as from white, so both colors of pieces stand out on it. */
+[data-board="contrast"] { --sq-light: #ffffff; --sq-dark: #3278bd; --coord-on-light: #1d5288; --coord-on-dark: #ffffff; }
 :root[data-theme="dark"] {
   --bg: #0f1f19;
   --card: #1a2f27;
@@ -576,7 +580,8 @@ html.no-coords .coord { display: none; }
 .look-stage { min-height: calc(min(56vw, 26dvh, 240px) + 16px); }
 .look-choices .setting-label:first-child { margin-top: 0; }
 .look-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-/* Three to a row, then two wider ones. */
+.look-tiles.is-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Three to a row; the last row fills the width. */
 .look-tiles.is-colors { display: flex; flex-wrap: wrap; }
 .look-tiles.is-colors button { flex: 1 1 30%; }
 .look-tiles button {
@@ -586,7 +591,7 @@ html.no-coords .coord { display: none; }
 .look-tiles button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
 .swatch { width: 48px; height: 24px; border-radius: 5px; background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 24px 24px; }
 .piece-picture { display: flex; }
-.piece-picture svg { width: 40px; height: 40px; display: block; }
+.piece-picture svg { width: 38px; height: 38px; display: block; }
 .view-picture svg { width: 48px; height: 48px; display: block; }
 .look-coords { margin-top: 12px; }
 @media (orientation: landscape) and (max-height: 500px) {

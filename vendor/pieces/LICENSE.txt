@@ -15,3 +15,7 @@ and is shared under the same license.
 Soft 3D pieces (soft.svg)
 
 Drawn for Chess Quest; not based on the pieces above.
+
+Bold pieces (bold.svg)
+
+Drawn for Chess Quest; not based on the pieces above.
