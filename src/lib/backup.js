@@ -175,7 +175,7 @@ const onDevice = () => Object.fromEntries(KEYS.map((key) => [key, readJson(key, 
 export function makeBackup(now = new Date()) {
   const today = dateKey(now);
   return {
-    name: `chess-quest-backup-${today}.json`,
+    name: `chess-quest-backup-${today}.txt`, // .txt: Android only shares some kinds of file, and not .json
     text: JSON.stringify({ app: APP, version: BACKUP_VERSION, saved: today, data: cleanAll(onDevice(), today) }),
   };
 }
