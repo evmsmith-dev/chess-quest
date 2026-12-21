@@ -228,7 +228,7 @@ test("a friend can be removed", async ({ context }) => {
 });
 
 test("the daily puzzle shows today's anonymous stats", async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { storage: { settings: { todayPath: false } } });
   await page.locator("#daily-btn").click();
   for (let step = 0; step < 3; step++) {
     if (await page.locator("#result-overlay").isVisible()) break;

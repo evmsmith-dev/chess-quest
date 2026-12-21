@@ -10,7 +10,7 @@ async function startGame(page, { level = "pip", color = "w" } = {}) {
 }
 
 test("home shows every mode and the daily puzzle", async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { storage: { settings: { todayPath: false } } });
   await expect(page.locator("#daily-status")).toContainText("Today:");
   await expect(page.locator("#learn-summary")).toHaveText("0 of 54 lessons");
   await expect(page.locator("#challenge-summary")).toContainText("solved");
@@ -298,7 +298,7 @@ test("a play-out lesson: the bot defends", async ({ page }) => {
 });
 
 test("the daily puzzle counts toward the streak", async ({ page }) => {
-  await openApp(page);
+  await openApp(page, { storage: { settings: { todayPath: false } } }); // with the path on, the daily puzzle is one of its steps
   await page.locator("#daily-btn").click();
   await expect(page.locator("#play-title")).toHaveText("Daily puzzle");
   // Solve it by following the hints: the last hint shows the move.
@@ -638,21 +638,21 @@ test("with Today's path, newcomers get one starting point, not two", async ({ pa
   await expect(page.locator("#path-card")).toBeVisible();
   await expect(page.locator('[data-path="lesson"]')).toContainText("Lesson:");
   await expect(page.locator("#start-here")).toBeHidden();
-  await expect(page.locator("#learn-card")).not.toHaveClass(/is-featured/);
+  await expect(page.locator("#learn-btn")).not.toHaveClass(/is-featured/);
 });
 
 test("Home points new players at Learn, and the three ways to play share one card", async ({ page }) => {
   await openApp(page, { storage: { settings: { todayPath: false } } });
   await expect(page.locator("#start-here")).toBeVisible();
-  await expect(page.locator("#learn-card")).toHaveClass(/is-featured/);
+  await expect(page.locator("#learn-btn")).toHaveClass(/is-featured/);
   const top = async (selector) => (await page.locator(selector).boundingBox()).y;
-  expect(await top("#learn-card")).toBeLessThan(await top(".daily-card"));
+  expect(await top("#learn-btn")).toBeLessThan(await top(".daily-card"));
   for (const id of ["#new-game-btn", "#friend-btn", "#online-btn"]) await expect(page.locator(`.play-card ${id}`)).toBeVisible();
-  await expect(page.locator("#rules-btn")).toContainText("Rulebook");
+  await expect(page.locator("#rules-btn")).toContainText("Rules");
 });
 
 test("Learn comes first on Home until you've settled in", async ({ page }) => {
-  const order = () => page.evaluate(() => [...document.querySelectorAll("#learn-card, .daily-card")].map((el) => el.id || "daily"));
+  const order = () => page.evaluate(() => [...document.querySelectorAll("#learn-btn, .daily-card")].map((el) => (el.id === "learn-btn" ? el.id : "daily")));
   const reopen = async (data) => {
     await page.evaluate((data) => { for (const [k, v] of Object.entries(data)) localStorage.setItem(`chessQuest_${k}`, JSON.stringify(v)); }, data);
     await page.locator("#learn-btn").click(); // Home is drawn again on the way back
@@ -660,19 +660,19 @@ test("Learn comes first on Home until you've settled in", async ({ page }) => {
     await expect(page.locator("#home")).toBeVisible();
   };
   await openApp(page, { storage: { settings: { todayPath: false } } }); // with the path on, it leads instead
-  expect(await order()).toEqual(["learn-card", "daily"]);
+  expect(await order()).toEqual(["learn-btn", "daily"]);
   await reopen({ lessons: { board: { stars: 3 }, rook: { stars: 3 } } });
-  expect(await order()).toEqual(["learn-card", "daily"]);
+  expect(await order()).toEqual(["learn-btn", "daily"]);
   await reopen({ lessons: { board: { stars: 3 }, rook: { stars: 3 }, bishop: { stars: 2 } } });
-  expect(await order()).toEqual(["daily", "learn-card"]);
-  await expect(page.locator(".mode-list > #learn-card:first-child")).toBeVisible();
+  expect(await order()).toEqual(["daily", "learn-btn"]);
+  await expect(page.locator(".mode-list > #learn-btn:first-child")).toBeVisible();
   // Someone who plays often, or solves the daily puzzle, doesn't need it either.
   await reopen({ lessons: {}, botStart: "often" });
-  expect(await order()).toEqual(["daily", "learn-card"]);
+  expect(await order()).toEqual(["daily", "learn-btn"]);
   await reopen({ botStart: "new" });
-  expect(await order()).toEqual(["learn-card", "daily"]);
+  expect(await order()).toEqual(["learn-btn", "daily"]);
   await reopen({ daily: { "2026-11-20": { puzzle: { mistakes: 1 } } } });
-  expect(await order()).toEqual(["daily", "learn-card"]);
+  expect(await order()).toEqual(["daily", "learn-btn"]);
 });
 
 test("Learn: the current unit is open, the rest fold, and opening one is remembered", async ({ page }) => {
@@ -705,7 +705,11 @@ test("Learn: the current unit is open, the rest fold, and opening one is remembe
 test("returning players see their record, not Start here", async ({ page }) => {
   await openApp(page, { storage: { lessons: { board: { stars: 3 } }, games: { beginner: { w: 2, l: 1, d: 0 } } } });
   await expect(page.locator("#start-here")).toBeHidden();
-  await expect(page.locator("#play-summary")).toContainText("Bot ladder: won against 1 of 9 · next up: Shelly");
+  await expect(page.locator("#play-tagline")).toBeHidden();
+  // How far they are with the bots is in the bot picker, where it belongs.
+  await page.locator("#new-game-btn").click();
+  await expect(page.locator("#bots-won")).toHaveText("Won against 1 of 9");
+  await expect(page.locator("#bot-picker .is-next")).toHaveAttribute("data-bot", "shelly");
 });
 
 test("pop-up buttons stay on screen even when the pop-up has to scroll", async ({ page }) => {
@@ -826,8 +830,8 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
   await expect(page.locator("#play-title")).toHaveText("Bramble");
   await expect(page.locator("#message")).toContainText("Bramble: “Ooh, shiny pieces!");
   await page.goBack();
-  await expect(page.locator("#play-summary")).toContainText("won against 1 of 9 · next up: Bramble");
   await page.locator("#new-game-btn").click();
+  await expect(page.locator("#bots-won")).toHaveText("Won against 1 of 9");
   await expect(page.locator('#bot-picker [data-bot="bramble"]')).toHaveAttribute("aria-checked", "true"); // the bot played last
   await expect(page.locator('#bot-picker [data-bot="bramble"]')).toHaveClass(/is-next/);
   await expect(page.locator('#bot-picker [data-bot="pip"]')).toHaveAttribute("aria-label", "Pip the chick, Beginner, won");
@@ -884,7 +888,7 @@ test("your rating: starts from the question, changes after a bot game, and shows
   await expect(page.locator("#result-stats")).toContainText("+32");
   await page.locator("#result-overlay .overlay-close").click();
   await page.goBack();
-  await expect(page.locator("#rating-summary")).toContainText("≈632? · ▲32 lately · 1 rated game");
+  await expect(page.locator("#rating-summary")).toContainText("≈632? estimate");
   await page.locator("#rating-btn").click();
   await expect(page.locator("#rating-value")).toHaveText("≈632?");
   await expect(page.locator("#rating-chart svg")).toHaveAttribute("aria-label", /from 600 to 632 over 1 game/);

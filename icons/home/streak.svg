@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a flame, for the daily streak. Original drawing. -->
+<defs><radialGradient id="rf08a4b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f7bf9c"/><stop offset=".5" stop-color="#f08a4b"/><stop offset="1" stop-color="#ad6336"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<path d="M106 8 C112 46 164 66 164 122 C164 162 136 190 100 190 C64 190 36 162 36 124 C36 98 50 82 60 64 C66 78 72 84 80 86 C76 54 86 26 106 8 Z" fill="url(#rf08a4b)"/><path d="M104 88 C108 110 134 120 134 148 C134 170 118 182 100 182 C82 182 66 170 66 148 C66 134 74 126 80 116 C84 124 88 126 92 126 C90 110 94 98 104 88 Z" fill="url(#rffc83d)"/>
+</svg>

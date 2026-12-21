@@ -1,6 +1,7 @@
-# Draws Home's Friend here and Online icons in the bots' style (soft radial shading, no outlines),
-# so they look the same on every device, unlike emoji. Usage: python3 scripts/icons/make.py icons/play
-import sys, os
+# Draws Home's icons in the bots' style (soft radial shading, no outlines), so they look the same on
+# every device, unlike emoji: Friend here and Online in icons/play, the rest in icons/home.
+# Usage: python3 scripts/icons/make.py icons/play icons/home
+import math, sys, os
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 
 def shade(hex_):
@@ -52,3 +53,34 @@ globe = ('<circle cx="100" cy="98" r="80" fill="url(#r3b9be0)"/>\n'
          '</g>\n<ellipse cx="72" cy="58" rx="22" ry="12" fill="#fff" opacity=".28" transform="rotate(-30 72 58)"/>\n')
 svg("online", "a globe, for Online", ["#3b9be0", "#5cb85c"], shadow + globe)
 
+# The rest of Home: Learn, Challenges, Play a game, the tiles, Settings, and Today's path.
+out = sys.argv[2]; os.makedirs(out, exist_ok=True)
+home = svg
+y, g, r, b, w, sl, o = '#ffc83d', '#5cb85c', '#e8524a', '#3b9be0', '#eef3f0', '#8fa3b0', '#f08a4b'
+home('learn','a graduation cap, for Learn',['#5b7fd6','#3f5fb0',y],shadow+
+ f'<path d="M52 100 V142 C52 170 148 170 148 142 V100 Z" fill="{F("#3f5fb0")}"/><path d="M100 34 L190 82 Q194 86 190 90 L106 132 Q100 135 94 132 L10 90 Q6 86 10 82 L94 36 Q100 32 106 36 Z" fill="{F("#5b7fd6")}"/>'
+ f'<path d="M100 84 L166 104 V142" stroke="{y}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M156 140 H176 L181 176 H151 Z" fill="{F(y)}"/><ellipse cx="72" cy="66" rx="24" ry="9" fill="#fff" opacity=".22" transform="rotate(-26 72 66)"/>\n')
+home('challenges','a target, for Challenges',[r,w,b],shadow+
+ f'<circle cx="94" cy="102" r="80" fill="{F(r)}"/><circle cx="94" cy="102" r="59" fill="{F(w)}"/><circle cx="94" cy="102" r="39" fill="{F(r)}"/><circle cx="94" cy="102" r="18" fill="{F(w)}"/>'
+ f'<path d="M94 102 L156 40" stroke="#2a5f8a" stroke-width="10" stroke-linecap="round"/><path d="M140 56 L142 28 L170 6 L174 26 L194 30 L172 58 Z" fill="{F(b)}"/>\n')
+pw='#e9d9bd'
+home('play','a pawn, for Play a game',[pw],shadow+
+ f'<path d="M74 92 H126 C126 124 136 138 150 154 H50 C64 138 74 124 74 92 Z" fill="{F(pw)}"/><rect x="38" y="148" width="124" height="34" rx="15" fill="{F(pw)}"/><rect x="62" y="80" width="76" height="18" rx="9" fill="{F(pw)}"/><circle cx="100" cy="50" r="36" fill="{F(pw)}"/><ellipse cx="86" cy="36" rx="13" ry="8" fill="#fff" opacity=".45" transform="rotate(-30 86 36)"/>\n')
+home('rating', 'rising bars, for Rating', [b, y, g], shadow +
+ f'<rect x="20" y="118" width="46" height="66" rx="13" fill="{F(b)}"/><rect x="77" y="74" width="46" height="110" rx="13" fill="{F(y)}"/><rect x="134" y="24" width="46" height="160" rx="13" fill="{F(g)}"/>\n')
+star=' '.join(f'{100+R*math.sin(k*math.pi/5):.1f},{126-R*math.cos(k*math.pi/5):.1f}' for k in range(10) for R in [34 if k%2==0 else 15])
+home('badges','a medal, for Badges',[r,b,y,'#fff0b8'],shadow+
+ f'<path d="M42 10 H84 L112 76 L78 92 Z" fill="{F(b)}"/><path d="M158 10 H116 L88 76 L122 92 Z" fill="{F(r)}"/><circle cx="100" cy="126" r="58" fill="{F(y)}"/><circle cx="100" cy="126" r="45" fill="none" stroke="#c98d10" stroke-width="5" opacity=".55"/><polygon points="{star}" fill="{F("#fff0b8")}" stroke="#fff0b8" stroke-width="5" stroke-linejoin="round"/>\n')
+home('rules','an open book, for Rules',['#2f9e8f',w,r],shadow+
+ f'<path d="M10 52 Q10 42 20 42 H180 Q190 42 190 52 V160 Q190 170 180 170 H20 Q10 170 10 160 Z" fill="{F("#2f9e8f")}"/><path d="M100 48 C80 28 44 26 22 32 V148 C46 144 80 146 100 162 Z" fill="{F(w)}"/><path d="M100 48 C120 28 156 26 178 32 V148 C154 144 120 146 100 162 Z" fill="{F(w)}"/>'
+ f'<path d="M100 48 V162" stroke="#9fb3aa" stroke-width="5"/><path d="M40 62 Q62 60 82 70 M40 88 Q62 86 82 96 M40 114 Q62 112 82 122 M160 88 Q138 86 118 96 M160 114 Q138 112 118 122" stroke="#8aa39a" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M134 30 H158 V78 L146 67 L134 78 Z" fill="{F(r)}"/>\n')
+teeth=''.join(f'<rect x="80" y="10" width="40" height="46" rx="11" fill="{sl}" transform="rotate({a} 100 98)"/>' for a in range(0,360,45))
+home('settings','a gear, for Settings',[sl],shadow+teeth+f'<path fill-rule="evenodd" d="M100 32 a66 66 0 1 0 .01 0 Z M100 70 a28 28 0 1 1 -.01 0 Z" fill="{F(sl)}"/><ellipse cx="72" cy="58" rx="18" ry="9" fill="#fff" opacity=".3" transform="rotate(-38 72 58)"/>\n')
+home('streak','a flame, for the daily streak',[o,y],
+ f'<path d="M106 8 C112 46 164 66 164 122 C164 162 136 190 100 190 C64 190 36 162 36 124 C36 98 50 82 60 64 C66 78 72 84 80 86 C76 54 86 26 106 8 Z" fill="{F(o)}"/><path d="M104 88 C108 110 134 120 134 148 C134 170 118 182 100 182 C82 182 66 170 66 148 C66 134 74 126 80 116 C84 124 88 126 92 126 C90 110 94 98 104 88 Z" fill="{F(y)}"/>\n')
+pz='#5cb85c'
+home('puzzle','a jigsaw piece, for a puzzle',[pz],shadow+
+ f'<path d="M34 66 Q34 56 44 56 H76 C82 56 82 50 78 44 C68 26 82 10 98 10 C114 10 128 26 118 44 C114 50 114 56 120 56 H138 Q148 56 148 66 V92 C148 98 154 98 160 94 C178 84 194 98 194 114 C194 130 178 144 160 134 C154 130 148 130 148 136 V170 Q148 180 138 180 H44 Q34 180 34 170 V138 C34 132 40 132 46 136 C62 144 76 132 76 116 C76 100 62 88 46 96 C40 100 34 100 34 94 Z" fill="{F(pz)}"/>\n')
+home('done','a check mark, for finished',[pz],shadow+f'<circle cx="100" cy="98" r="80" fill="{F(pz)}"/><path d="M62 102 L90 130 L140 70" stroke="#fff" stroke-width="19" fill="none" stroke-linecap="round" stroke-linejoin="round"/>\n')
+home('star', 'a star, for a bot won against', [y],
+ f'<path d="M100 18 L125 71 L183 79 L141 120 L151 178 L100 150 L49 178 L59 120 L17 79 L75 71 Z" fill="{F(y)}" stroke="{y}" stroke-width="16" stroke-linejoin="round"/>\n')

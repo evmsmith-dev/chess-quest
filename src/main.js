@@ -3,7 +3,7 @@
 import { initOverlays, openOverlay, openScreen, onScreenShown, closeTopThen, currentScreen, backToHome } from "./ui/overlays.js";
 import { BADGES, BADGE_GROUPS, checkBadges, earnedBadges, best } from "./lib/achievements.js";
 import { coachLine } from "./ui/coach.js";
-import { avatarFace, botFace, coachFace, playIcon } from "./ui/faces.js";
+import { avatarFace, botFace, coachFace, homeIcon, playIcon } from "./ui/faces.js";
 import { registerServiceWorker } from "./ui/update.js";
 import { initInstall, refreshInstall } from "./ui/install.js";
 import { buzz, hapticsAvailable } from "./ui/haptics.js";
@@ -76,7 +76,7 @@ function renderHome() {
   const { streak, freezes } = dailyStreak(today);
   const set = daily && SETS.find((s) => s.id === daily.kind);
   byId("daily-status").textContent = !daily ? "Puzzles are loading…" : done ? `Solved! ${done.mistakes ? "" : "First try. "}A new puzzle arrives tomorrow.` : `Today: ${set.title}. ${set.goal}`;
-  if (done && onlineConfigured()) {
+  if (done && onlineConfigured() && !byId("daily-card").hidden) {
     // Add today's anonymous stats once they arrive (without counting this device again).
     dailyStats(today, false, { record: false }).then((stats) => {
       const line = statsLine(stats);
@@ -85,15 +85,15 @@ function renderHome() {
   }
   byId("daily-btn").textContent = done ? "Play again" : "Solve";
   byId("daily-btn").disabled = !daily;
-  byId("daily-streak").textContent = streak ? `🔥 ${streak}-day streak${freezes ? ` · 🧊 ${freezes}` : ""}` : "Solve daily to build a streak";
+  byId("daily-streak").innerHTML = streak ? `${homeIcon("streak")} ${streak}-day streak${freezes ? ` · 🧊 ${freezes}` : ""}` : "Solve daily to build a streak";
 
   // Learn.
   const progress = lessonProgress();
   const doneCount = ALL_LESSONS.filter((l) => progress[l.id]).length;
   const next = nextLesson();
   byId("learn-bar").style.width = `${(doneCount / ALL_LESSONS.length) * 100}%`;
-  byId("learn-summary").textContent = `${doneCount} of ${ALL_LESSONS.length} lessons`;
-  byId("learn-btn").textContent = doneCount === 0 ? "Start" : next ? "Continue" : "Review";
+  byId("learn-summary").innerHTML = `${doneCount} of ${ALL_LESSONS.length}<span class="visually-hidden"> lessons</span>`;
+  byId("learn-tagline").hidden = doneCount > 0;
   // Brand-new players: point them at the first lesson.
   // Today's path leads newcomers to their first lesson, so Learn isn't a second "start here".
   const pathShown = !byId("path-card").hidden && Boolean(next);
@@ -101,9 +101,9 @@ function renderHome() {
   // Until they've found their feet, Learn comes before the daily puzzle, which can be a hard one.
   // Solving a daily puzzle, or saying they play often, shows they don't need that.
   const newcomer = !pathShown && doneCount < NEWCOMER_LESSONS && !Object.keys(dailyRecord()).length && !["often", "club"].includes(readJson("botStart", null));
-  const learnCard = byId("learn-card");
+  const learnCard = byId("learn-btn");
   learnCard.classList.toggle("is-featured", newcomer);
-  const dailyCard = document.querySelector(".daily-card");
+  const dailyCard = byId("daily-card");
   const isFirst = learnCard.nextElementSibling === dailyCard;
   if (newcomer && !isFirst) dailyCard.before(learnCard);
   if (!newcomer && isFirst) document.querySelector(".mode-list").prepend(learnCard);
@@ -113,25 +113,19 @@ function renderHome() {
   const total = SETS.reduce((n, s) => n + puzzleList(s.id).length, 0);
   const solvedCount = SETS.reduce((n, s) => n + (solved[s.id]?.length || 0), 0);
   byId("challenge-bar").style.width = total ? `${(solvedCount / total) * 100}%` : "0";
-  byId("challenge-summary").textContent = total ? `${solvedCount} of ${total} solved` : "";
+  byId("challenge-summary").innerHTML = total ? `${solvedCount} of ${total}<span class="visually-hidden"> solved</span>` : "";
+  byId("challenge-tagline").hidden = solvedCount > 0;
 
   // Achievements.
   const earned = earnedBadges() || {};
   const badgeCount = BADGES.filter((b) => earned[b.id]).length;
-  byId("achievements-summary").textContent = badgeCount ? `${badgeCount} of ${BADGES.length} badges earned` : "Badges for the chess skills you learn";
+  byId("achievements-summary").textContent = `${badgeCount} of ${BADGES.length}`;
 
   // Games.
-  const games = readJson("games", {});
-  const won = BOTS.filter((b) => botWins(games, b.id)).length;
-  const nextBot = nextUpBot(games);
+  byId("play-tagline").hidden = Object.keys(readJson("games", {})).some(botById);
   const rating = savedRating();
   byId("rating-btn").hidden = !rating;
-  if (rating) {
-    const change = recentChange(rating);
-    byId("rating-summary").textContent = `${ratingText(rating)}${change ? ` · ${change > 0 ? "▲" : "▼"}${Math.abs(change)} lately` : ""} · ${rating.games ? `${rating.games} rated game${rating.games === 1 ? "" : "s"}` : "play a bot to start"}`;
-  }
-  byId("play-summary").innerHTML = !Object.keys(games).some(botById) ? `A full game of chess against ${BOTS.length} friendly bots. Who's your opponent?`
-    : `Bot ladder: won against ${won} of ${BOTS.length}${nextBot ? ` · next up: ${botFace(nextBot.id)} ${nextBot.name}` : " 🪜"}`;
+  if (rating) byId("rating-summary").textContent = `${ratingText(rating)} estimate`; // always called an estimate
 }
 
 // ---------- Learn ----------
@@ -220,25 +214,29 @@ function renderPath() {
   const card = byId("path-card");
   const path = todayPath();
   card.hidden = !setting("todayPath") || path.hidden;
+  byId("daily-card").hidden = !card.hidden; // the path has the daily puzzle and its streak
   if (card.hidden) return;
   const steps = pathSteps(path);
   const lesson = nextLesson();
   const bot = nextUpBot(readJson("games", {})) || botById(readJson("gamePrefs", {}).level) || BOTS[0];
   const theme = lesson && LESSON_THEME[lesson.id];
+  const { streak, freezes } = dailyStreak(dateKey());
+  const days = `${streak} day${streak === 1 ? "" : "s"}`;
   const text = {
-    lesson: () => ["🎓", lesson ? `Lesson: ${lesson.title}` : "A lesson", "Learn something new"],
+    lesson: () => [homeIcon("learn"), lesson ? `Lesson: ${lesson.title}` : "A lesson", "Learn something new"],
     // Until it's solved, the daily puzzle is the puzzle step, so the two don't compete.
-    puzzle: () => (dailyOpen() ? ["🔥", "Today's daily puzzle", "The same puzzle for everyone"]
-      : ["🧩", "A puzzle at your level", theme && !path.lesson ? `On today's lesson: ${THEME_NAME[theme]}` : `Puzzle trainer · level ≈${trainerState().rating}`]),
-    puzzle2: () => ["🧩", "One more puzzle", "Puzzle trainer"],
+    puzzle: () => (dailyOpen() ? [homeIcon("puzzle"), "Today's daily puzzle", "The same puzzle for everyone"]
+      : [homeIcon("puzzle"), "A puzzle at your level", theme && !path.lesson ? `On today's lesson: ${THEME_NAME[theme]}` : `Puzzle trainer · level ≈${trainerState().rating}`]),
+    puzzle2: () => [homeIcon("puzzle"), "One more puzzle", "Puzzle trainer"],
     game: () => [botFace(bot.id), `A game against ${bot.name}`, "Win, lose or draw: it counts"],
   };
   byId("path-steps").innerHTML = steps.map((s) => {
     const [icon, title, small] = text[s.id]();
-    return `<li><button type="button" class="path-step${s.done ? " is-done" : ""}" data-path="${s.id}" aria-label="${title}${s.done ? ", done" : ""}">
-      <span class="path-icon" aria-hidden="true">${s.done ? "✅" : icon}</span>
+    const flame = s.id === "puzzle" && streak > 0;
+    return `<li><button type="button" class="path-step${s.done ? " is-done" : ""}" data-path="${s.id}" aria-label="${title}${flame ? `, daily puzzle streak: ${days}` : ""}${s.done ? ", done" : ""}">
+      <span class="path-icon" aria-hidden="true">${s.done ? homeIcon("done") : icon}</span>
       <span class="path-text"><strong>${title}</strong><small>${small}</small></span>
-      <span class="path-go" aria-hidden="true">${s.done ? "" : "➜"}</span></button></li>`;
+      ${flame ? `<span class="path-streak" aria-hidden="true">${homeIcon("streak")}${streak}</span>` : ""}<span class="path-go" aria-hidden="true">${s.done ? "" : "➜"}</span></button></li>`;
   }).join("");
   const doneCount = steps.filter((s) => s.done).length;
   byId("path-count").textContent = `${doneCount} of ${steps.length}`;
@@ -246,7 +244,13 @@ function renderPath() {
   // Done: it folds to one line, so Home is back to normal.
   byId("path-done").hidden = !all;
   byId("path-steps").hidden = all;
-  byId("path-count").hidden = all;
+  byId("path-head").hidden = all;
+  if (all) {
+    byId("path-done-face").innerHTML = setting("coach") ? coachFace(64, "cheer") : homeIcon("done");
+    byId("path-done-note").textContent = `See you tomorrow.${freezes ? ` 🧊 ${freezes}` : ""}`;
+    byId("path-done-streak").hidden = !streak;
+    byId("path-done-streak").innerHTML = `${homeIcon("streak")}<span class="visually-hidden">Daily puzzle streak: </span>${days}`;
+  }
   card.classList.toggle("is-done", all);
   if (all && !path.celebrated) {
     setPathFlag("celebrated");
@@ -271,8 +275,8 @@ byId("path-steps").addEventListener("click", (e) => {
     startTrainer({ prefer: step === "puzzle" && todayPath().lesson === false && lesson ? LESSON_THEME[lesson.id] : null });
   }
 });
-byId("path-hide").addEventListener("click", () => { setPathFlag("hidden"); renderPath(); });
-onSettingsChange(() => { if (!byId("home").hidden) renderPath(); });
+byId("path-hide").addEventListener("click", () => { setPathFlag("hidden"); renderHome(); });
+onSettingsChange(() => { if (!byId("home").hidden) renderHome(); });
 
 function renderChallenges() {
   const tiers = ["Beginner", "Intermediate", "Advanced"];
@@ -425,6 +429,9 @@ function renderNewGame() {
   const games = readJson("games", {});
   if (!botById(gameChoice.level)) gameChoice.level = BOTS[0].id;
   const next = nextUpBot(games);
+  const wonCount = BOTS.filter((b) => botWins(games, b.id)).length;
+  byId("bots-won").hidden = !wonCount;
+  byId("bots-won").innerHTML = `${homeIcon("star")} Won against ${wonCount} of ${BOTS.length}`;
   const groups = [...new Set(BOTS.map((b) => b.group))];
   byId("bot-picker").innerHTML = groups.map((group) => `<div class="bot-group" role="group" aria-label="${group}">${BOTS.filter((b) => b.group === group).map((b) => {
       const won = botWins(games, b.id) > 0;
@@ -433,7 +440,7 @@ function renderNewGame() {
       return `<button type="button" role="radio" class="bot-chip${isNext ? " is-next" : ""}" data-bot="${b.id}" aria-checked="${b.id === gameChoice.level}" aria-label="${label}">
         <span class="bot-face" aria-hidden="true">${botFace(b.id)}</span>
         <span class="bot-name" aria-hidden="true">${b.name}</span>
-        ${won ? '<span class="bot-star" aria-hidden="true">⭐</span>' : ""}${isNext ? '<span class="bot-next" aria-hidden="true">Next up</span>' : ""}
+        ${won ? `<span class="bot-star" aria-hidden="true">${homeIcon("star")}</span>` : ""}${isNext ? '<span class="bot-next" aria-hidden="true">Next up</span>' : ""}
       </button>`;
     }).join("")}</div>`).join("");
   const bot = botById(gameChoice.level);

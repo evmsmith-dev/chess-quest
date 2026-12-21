@@ -86,7 +86,9 @@ test("Today's path: three steps tick off, the day is celebrated once, and the ba
   await page.reload();
   await expect(page.locator("#path-count")).toHaveText("3 of 3");
   await expect(page.locator("#path-done")).toBeVisible();
-  await expect(page.locator("#path-steps")).toBeHidden(); // folded to one line
+  await expect(page.locator("#path-steps")).toBeHidden(); // folded
+  await expect(page.locator("#path-done .coach-img")).toBeVisible();
+  await expect(page.locator("#path-done-streak")).toContainText("day");
   expect((await saved(page, "path")).celebrated).toBe(true);
 });
 

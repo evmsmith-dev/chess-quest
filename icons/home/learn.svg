@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a graduation cap, for Learn. Original drawing. -->
+<defs><radialGradient id="r5b7fd6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5b9e8"/><stop offset=".5" stop-color="#5b7fd6"/><stop offset="1" stop-color="#425b9a"/></radialGradient><radialGradient id="r3f5fb0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#95a7d4"/><stop offset=".5" stop-color="#3f5fb0"/><stop offset="1" stop-color="#2d447f"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M52 100 V142 C52 170 148 170 148 142 V100 Z" fill="url(#r3f5fb0)"/><path d="M100 34 L190 82 Q194 86 190 90 L106 132 Q100 135 94 132 L10 90 Q6 86 10 82 L94 36 Q100 32 106 36 Z" fill="url(#r5b7fd6)"/><path d="M100 84 L166 104 V142" stroke="#ffc83d" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M156 140 H176 L181 176 H151 Z" fill="url(#rffc83d)"/><ellipse cx="72" cy="66" rx="24" ry="9" fill="#fff" opacity=".22" transform="rotate(-26 72 66)"/>
+</svg>

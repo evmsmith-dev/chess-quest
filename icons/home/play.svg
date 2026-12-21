@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a pawn, for Play a game. Original drawing. -->
+<defs><radialGradient id="re9d9bd" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f3eadb"/><stop offset=".5" stop-color="#e9d9bd"/><stop offset="1" stop-color="#a89c88"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M74 92 H126 C126 124 136 138 150 154 H50 C64 138 74 124 74 92 Z" fill="url(#re9d9bd)"/><rect x="38" y="148" width="124" height="34" rx="15" fill="url(#re9d9bd)"/><rect x="62" y="80" width="76" height="18" rx="9" fill="url(#re9d9bd)"/><circle cx="100" cy="50" r="36" fill="url(#re9d9bd)"/><ellipse cx="86" cy="36" rx="13" ry="8" fill="#fff" opacity=".45" transform="rotate(-30 86 36)"/>
+</svg>
