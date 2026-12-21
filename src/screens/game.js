@@ -11,6 +11,7 @@ import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { startReview } from "./review.js";
+import { addPastGame } from "../lib/pastgames.js";
 import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
 import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
@@ -387,6 +388,11 @@ function finishIfOver(forced) {
   g.flipping = false;
   render(false);
   save();
+  // Kept in Past games, to watch again.
+  const moves = g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || ""));
+  g.savedPast = Boolean(addPastGame(isFriend()
+    ? { mode: "friend", names: { w: nameOf("w"), b: nameOf("b") }, moves, winner: outcome.result, reason: outcome.reason }
+    : { mode: "bot", bot: BOT[g.level].id, you: g.color, moves, winner: outcome.result, reason: outcome.reason }));
   if (isFriend()) { friendResult(outcome); return true; }
   const won = outcome.result === g.color;
   const draw = outcome.result === "draw";
@@ -409,6 +415,7 @@ function finishIfOver(forced) {
     const next = won ? botAfter(bot.id) : null;
     const rematchNow = () => newGame({ ...g, color: g.color === "w" ? "b" : "w" });
     showResult({
+      saved: g.savedPast,
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
       text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
@@ -490,6 +497,7 @@ function friendResult(outcome) {
       ? OUTCOME_TEXT[outcome.reason]
       : outcome.reason === "resigned" ? `${nameOf(loser)} resigned.` : `${nameOf(winner)} checkmated ${nameOf(loser)}.`;
     showResult({
+      saved: g.savedPast,
       emoji: draw ? "🤝" : "🏆",
       title: draw ? "Draw" : `${nameOf(winner)} wins!`,
       text: draw ? drawText(outcome.reason) : text,

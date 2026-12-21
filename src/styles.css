@@ -1004,3 +1004,28 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Past games (from the Play card on Home) ---------- */
+.mode-head .past-games-link { margin-left: auto; align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; font-size: 0.9rem; }
+.past-intro { margin: 0 0 12px; color: var(--muted); }
+.past-tabs { display: flex; gap: 8px; margin-bottom: 10px; overflow-x: auto; }
+.past-tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-weight: 700; }
+.past-tabs button.is-on { background: var(--primary); color: var(--bg); }
+.past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.past-day { margin: 8px 4px 0; color: var(--muted); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.past-row { display: flex; align-items: stretch; gap: 6px; }
+.past-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); text-align: left; }
+.past-face { flex: none; display: inline-flex; }
+.past-face img { width: 34px; height: 34px; }
+.past-text { flex: 1; min-width: 0; }
+.past-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-text small { display: block; color: var(--muted); font-size: 0.84rem; }
+.past-result { flex: none; padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 0.85rem; background: var(--bg); }
+.past-result.is-won { background: var(--primary-soft); color: var(--primary-dark); }
+.past-result.is-lost { background: var(--danger-soft); color: var(--danger); }
+.past-keep { flex: none; width: 48px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); font-size: 1.35rem; color: var(--muted); }
+.past-keep.is-kept { color: #c99a14; }
+:root[data-theme="dark"] .past-keep.is-kept { color: #ffc83d; }
+.past-empty, .past-note { color: var(--muted); text-align: center; margin: 16px 8px; }
+.past-note { margin: 0 0 8px; color: var(--text); }
+.result-saved { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
