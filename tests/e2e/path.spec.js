@@ -109,6 +109,28 @@ test("✕ hides the path until tomorrow, and Settings can switch it off", async 
   await expect(page.locator("#path-card")).toBeHidden();
 });
 
+test("a hidden path can come back the same day: with Undo, or its switch in Settings", async ({ page }) => {
+  await open(page);
+  await page.locator("#path-hide").click();
+  await expect(page.locator("#path-card")).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("Hidden until tomorrow.");
+  expect((await page.locator("#toast button").boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.locator("#toast button").click();
+  await expect(page.locator("#path-card")).toBeVisible();
+  await expect(page.locator("#toast button")).toBeHidden();
+  await page.locator("#path-hide").click();
+  await expect(page.locator("#toast button")).toBeVisible();
+  await page.locator("#learn-btn").click();
+  await expect(page.locator("#toast button")).toBeHidden(); // it doesn't follow you to other screens
+  await page.goBack();
+  await page.locator("#settings-btn").click();
+  const setting = page.locator('#settings-overlay [data-setting="todayPath"]');
+  await setting.uncheck();
+  await setting.check();
+  await page.locator("#settings-overlay .overlay-close").click();
+  await expect(page.locator("#path-card")).toBeVisible();
+});
+
 test("until it's solved, the path's puzzle step is the daily puzzle", async ({ page }) => {
   await page.route("**/data/trainer.json", (route) => route.fulfill({ json: TRAINER }));
   await openApp(page, { clock: false });

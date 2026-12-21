@@ -32,13 +32,21 @@ const forget = (code) => { if (savedOnlineGame()?.code === code) writeJson("onli
 
 export const joinLink = (code) => `${location.origin}${location.pathname}?join=${code}`;
 
-/** Shows a short message at the bottom of the screen. */
-export function toast(text) {
+/** Shows a short message at the bottom of the screen, longer if it has a button ({ label, onClick }). */
+export function toast(text, action = null) {
   const el = byId("toast");
   el.textContent = text;
+  el.classList.toggle("has-action", Boolean(action));
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action.label;
+    button.addEventListener("click", () => { el.classList.remove("is-visible"); action.onClick(); });
+    el.append(button);
+  }
   el.classList.add("is-visible");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => el.classList.remove("is-visible"), 2200);
+  toast.timer = setTimeout(() => el.classList.remove("is-visible"), action ? 8000 : 2200);
 }
 
 // ---------- Friends (saved on this device only) ----------

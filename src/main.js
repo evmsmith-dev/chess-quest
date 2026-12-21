@@ -188,7 +188,7 @@ function secondCard() {
   const card = (id, end) => `<button type="button" class="set-card" id="${id}"><span class="set-emoji" aria-hidden="true">🔁</span>
       <span class="set-text"><strong>Second chances</strong><small>Fix mistakes from your own games.${status}</small></span>
       <span class="set-count"${due ? "" : ' aria-hidden="true"'}>${end}</span></button>`;
-  return due ? `<div class="second-row">${card("second-btn", `${due} ready`)}<button type="button" class="icon-button" id="second-help" aria-label="How Second chances works">?</button></div>`
+  return due ? `<div class="second-row">${card("second-btn", `${due} ready`)}<button type="button" class="second-help" id="second-help" aria-label="How Second chances works"><span aria-hidden="true">?</span></button></div>`
     : card("second-card", "?");
 }
 
@@ -276,8 +276,17 @@ byId("path-steps").addEventListener("click", (e) => {
     startTrainer({ prefer: step === "puzzle" && todayPath().lesson === false && lesson ? LESSON_THEME[lesson.id] : null });
   }
 });
-byId("path-hide").addEventListener("click", () => { setPathFlag("hidden"); renderHome(); });
-onSettingsChange(() => { if (!byId("home").hidden) renderHome(); });
+byId("path-hide").addEventListener("click", () => {
+  setPathFlag("hidden");
+  renderHome();
+  toast("Hidden until tomorrow.", { label: "Undo", onClick: () => { setPathFlag("hidden", false); renderHome(); byId("path-hide").focus({ preventScroll: true }); } });
+});
+onSettingsChange((settings, changes) => {
+  // Switching the path on in Settings also brings back one hidden for today. (Restoring a backup
+  // passes every setting, and isn't that.)
+  if (changes !== settings && changes.todayPath) setPathFlag("hidden", false);
+  if (!byId("home").hidden) renderHome();
+});
 
 function renderChallenges() {
   const tiers = ["Beginner", "Intermediate", "Advanced"];
@@ -967,6 +976,7 @@ byId("daily-btn").addEventListener("click", () => {
 
 onScreenShown((id) => {
   if (id === "achievements") renderAchievements();
+  document.querySelector("#toast.has-action")?.classList.remove("is-visible"); // its button was for the last screen
   if (id === "home") renderHome();
   if (id === "learn") renderLearn();
   if (id === "challenges") renderChallenges();

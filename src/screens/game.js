@@ -65,6 +65,9 @@ const sideWord = (color) => (color === "w" ? "White" : "Black");
 /** "Alex (White)", or just "White" when the player kept the default name. */
 const label = (color) => (nameOf(color) === sideWord(color) ? sideWord(color) : `${nameOf(color)} (${sideWord(color)})`);
 
+/** Against the bot, whenever it's your turn: a check is always mentioned. */
+const yourMove = () => (g.game.inCheck() ? "You're in check! Protect your king." : "Your move.");
+
 function turnMessage(lastMove) {
   const turn = g.game.turn();
   const prefix = lastMove ? `${lastMove.san}. ` : "";
@@ -95,7 +98,7 @@ function begin(saved) {
   save();
   if (game.turn() !== g.color) botTurn();
   // The bot says hello unless the coach (and its chatter) is switched off in Settings.
-  else setMessage(game.history().length ? "Your move." : `${setting("coach") ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
+  else setMessage(game.history().length ? yourMove() : `${setting("coach") ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
 }
 
 function leave() {
@@ -331,7 +334,7 @@ function coachDone(takeBack) {
     board.setPieces(piecesFromFen(g.game.fen()), { moves: [[move.to, move.from]] });
     render(false);
     save();
-    setMessage("Move taken back. Have another look.");
+    setMessage(`Move taken back. ${g.game.inCheck() ? yourMove() : "Have another look."}`);
     return;
   }
   botTurn();
@@ -361,7 +364,7 @@ async function botTurn() {
   spotOpening(BOT[g.level].name);
   const remark = g.remark;
   g.remark = "";
-  const now = g.game.inCheck() ? "You're in check! Protect your king." : `${move.san}. Your move.`;
+  const now = g.game.inCheck() ? yourMove() : `${move.san}. Your move.`;
   const told = [praise && `<strong>${praise}</strong>`, now, remark && `<strong class="tactic">${remark}</strong>`].filter(Boolean).join(" ");
   setMessage(praise || remark ? coached(told, praise ? "cheer" : "happy") : now);
 }
@@ -535,7 +538,7 @@ function undo() {
   board.setPieces(piecesFromFen(g.game.fen()), { moves: undone.map((m) => [m.to, m.from]) });
   render(false);
   save();
-  setMessage("Moves taken back. Your move.");
+  setMessage(`Moves taken back. ${yourMove()}`);
 }
 
 // ---------- Lessons in the game ----------

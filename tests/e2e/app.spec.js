@@ -1029,6 +1029,20 @@ test("guided game: Coach Knightly warns before a big mistake, and the move can b
   await expect(page.locator("#message")).toContainText("Your move", { timeout: 15000 });
 });
 
+test("in check: the message says so after a reload, and the coach doesn't blame a move for a piece already lost", async ({ page }) => {
+  // 3...Qh4+ with the bishop on a6 already lost, whatever White plays.
+  await openApp(page, { storage: { current: { level: "bramble", color: "w", coach: true, undo: true, hints: true, moves: ["f2f4", "e7e5", "e2e4", "d7d6", "f1a6", "d8h4"] } } });
+  await page.locator("#continue-btn").click();
+  await expect(page.locator("#message")).toContainText("You're in check! Protect your king.");
+  await tapMove(page, "g2", "g3");
+  await page.clock.runFor(3000);
+  await expect(page.locator("#move-list li").nth(3)).toContainText(/g3\s*\S+/, { timeout: 15000 });
+  await expect(page.locator("#coach")).toBeHidden();
+  // Undo goes back to the check, and says so.
+  await page.locator("#controls").getByRole("button", { name: /Undo/ }).click();
+  await expect(page.locator("#message")).toContainText("Moves taken back. You're in check! Protect your king.");
+});
+
 test("If I ask: clues but no warnings. Off: neither, and Flip is back beside the board", async ({ page }) => {
   await openApp(page, { storage: { current: { ...FREE_QUEEN, coach: false } } });
   await page.locator("#continue-btn").click();

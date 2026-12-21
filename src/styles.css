@@ -273,10 +273,12 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .set-text small { color: var(--muted); line-height: 1.3; }
 .set-count { font-weight: 700; color: var(--primary); white-space: nowrap; }
 .set-card.is-complete { outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent); }
-/* Second chances with positions ready: the card, and a "?" beside it. */
-.second-row { display: flex; align-items: center; gap: 10px; }
-.second-row .set-card { flex: 1; min-width: 0; align-self: stretch; }
-#second-card .set-count { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); }
+/* Second chances with positions ready: a full-width card with a "?" at its right edge. The "?" is
+   its own button on top of the card (44px to tap), since a button can't hold another. */
+.second-row { position: relative; }
+.second-row .set-card { height: 100%; padding-right: 62px; }
+.second-help { position: absolute; right: 8px; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; font-weight: 700; }
+.second-help span, #second-card .set-count { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); }
 .how-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .how-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg); line-height: 1.3; }
 .how-steps strong, .how-steps small { display: block; }
@@ -828,6 +830,9 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   max-width: calc(100% - 32px); text-align: center; transition: opacity 0.2s, transform 0.2s;
 }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.toast.has-action { display: flex; align-items: center; gap: 12px; width: max-content; padding: 6px 8px 6px 18px; border: 2px solid var(--accent); bottom: calc(16px + env(safe-area-inset-bottom)); text-align: left; visibility: hidden; }
+.toast.has-action.is-visible { pointer-events: auto; visibility: visible; }
+.toast button { flex: none; min-width: 64px; min-height: 44px; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--accent); color: var(--accent-text); font-weight: 700; }
 
 #update-banner {
   position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 150;
