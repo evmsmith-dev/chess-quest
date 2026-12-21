@@ -42,6 +42,13 @@ test("tap a move, or use ◀ ▶, to look back; a tap on the board returns to th
   await page.locator("#move-next").click();
   await page.locator("#move-next").click();
   await expect(page.locator("#view-bar")).toContainText("1... ");
+  // The game is pinned to the screen: the page under it has no height, so nothing can scroll it.
+  const pinned = await page.evaluate(() => {
+    const { top, bottom } = document.querySelector("#play").getBoundingClientRect();
+    scrollTo(0, 50);
+    return { top, over: bottom - innerHeight, body: document.body.offsetHeight, scrolled: scrollY };
+  });
+  expect(pinned).toEqual({ top: 0, over: 0, body: 0, scrolled: 0 });
   // While looking back, the pieces can't move: touching one goes back to the game.
   await square(page, "d2").click();
   await expect(page.locator("#view-bar")).toBeHidden();

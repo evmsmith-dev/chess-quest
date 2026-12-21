@@ -468,6 +468,13 @@ export function alsoTip(kind, step, movesLeft) {
 }
 const MATE_KINDS = ["mate1", "mate2", "mate3"];
 
+/** The same for a trainer puzzle, which never says which idea to look for. */
+export function trainerAlsoTip(puzzle, step, movesLeft) {
+  if (puzzle.theme.startsWith("mate")) return `But there's a checkmate in ${movesLeft}. Can you find it?`;
+  if (puzzle.line.length > 1) return "But there's another strong move here. Can you find it?";
+  return puzzle.theme === "free" ? "But there's an even better capture. Can you find it?" : "But there's an even better move. Can you find it?";
+}
+
 /** A move that wins too, but isn't what the set is teaching: say so kindly, take it back, no mistake. */
 function alsoWins(move) {
   P.locked = true;
@@ -475,7 +482,7 @@ function alsoWins(move) {
   board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(P.game) });
   play("correct");
   const left = Math.ceil((P.puzzle.line.length - P.step) / 2);
-  setMessage(`👍 ${move.san} wins too! ${alsoTip(P.kind, P.step, left)}`, "good");
+  setMessage(`👍 ${move.san} wins too! ${P.trainer ? trainerAlsoTip(P.puzzle, P.step, left) : alsoTip(P.kind, P.step, left)}`, "good");
   const token = P.token;
   setTimeout(() => {
     if (!P || P.token !== token) return;
@@ -512,7 +519,10 @@ function solved(move, { forced = false } = {}) {
   if (!P.daily) markPath("puzzle");
   if (P.trainer) {
     const change = recordTrainer(clean);
-    const theme = THEME_NAME[P.trainer.puzzle.theme];
+    // In a one-move puzzle, another move that solves it may not be the idea ("a free piece").
+    const { line } = P.puzzle;
+    const own = line.length > 1 || `${move.from}${move.to}` === line[0].slice(0, 4);
+    const theme = own && THEME_NAME[P.trainer.puzzle.theme];
     trainerTitle();
     setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.trainer.puzzle.theme.startsWith("mate") ? ` That was ${theme}.` : P.trainer.puzzle.theme === "defend" ? " You held on." : ""} <span class="task-meta">${levelNews(change)}</span>`, "good");
     controls(true);

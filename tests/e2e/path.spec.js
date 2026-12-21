@@ -1,6 +1,6 @@
 // Today's path on Home, and the Puzzle trainer.
 import { test, expect } from "@playwright/test";
-import { openApp, tapMove } from "./helpers.js";
+import { openApp, tapMove, pieceOn } from "./helpers.js";
 
 // The service worker would answer data/trainer.json from its cache instead of the route below.
 test.use({ serviceWorkers: "block" });
@@ -236,4 +236,21 @@ test("trainer puzzles of the new kinds: a Defend! puzzle asks for the saving mov
   await page.waitForTimeout(1500); // the reply
   await tapMove(page, "c4", "b3");
   await expect(page.locator("#message")).toContainText("That was a deflection.");
+});
+
+test("in the Puzzle trainer, a move that wins less is taken back kindly and costs nothing", async ({ page }) => {
+  const puzzle = { fen: "2b1R2r/p1r2k2/1p5p/n1b2P1P/1Pp3p1/2B3N1/3P2P1/R2K1B2 w - - 0 39", line: ["e8h8"], theme: "free", rating: 600, also: [["e8e4", "c3h8"]] };
+  await page.route("**/data/trainer.json", (route) => route.fulfill({ json: [puzzle] }));
+  await openApp(page, { clock: false });
+  await page.locator("#challenges-btn").click();
+  await page.locator("#trainer-btn").click();
+  await expect(page.locator("#message")).toContainText("White to move");
+  await tapMove(page, "e8", "e4");
+  await expect(page.locator("#message")).toContainText("Re4 wins too! But there's an even better capture.");
+  await expect(page.locator("#message")).toHaveClass(/is-good/);
+  await expect.poll(() => pieceOn(page, "e8")).toBe("wr"); // back again
+  await page.waitForTimeout(300);
+  await tapMove(page, "e8", "h8");
+  await expect(page.locator("#message")).toContainText("First try. That was a free piece.");
+  await expect(page.locator("#message")).toContainText(/\+\d+ points/);
 });
