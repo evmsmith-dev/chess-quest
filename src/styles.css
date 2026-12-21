@@ -317,6 +317,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .trainer-level .level-bar { flex: 1 1 64px; max-width: 160px; height: 10px; margin: 0 10px; }
 #trainer-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #trainer-stats[hidden] { display: none; }
+#trainer-seen { grid-column: 1 / -1; }
+#trainer-seen .progress-bar { background: var(--card); }
 .trainer-how { margin-bottom: 14px; }
 .trainer-how .how-steps { padding: 0 8px 8px; }
 .trainer-how .how-steps li { background: var(--card); }

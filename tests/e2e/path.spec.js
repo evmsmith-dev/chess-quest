@@ -100,6 +100,25 @@ test("the Puzzle trainer explains itself the first time, and from its ?", async 
   await expect(page.locator("#trainer-rules")).toBeHidden();
 });
 
+test("the trainer's record counts the puzzles there are, not a fixed number", async ({ page }) => {
+  await open(page); // two puzzles stand in for the file
+  await page.locator("#challenges-btn").click();
+  await page.locator("#trainer-btn").click();
+  const seen = async () => {
+    const white = await whiteToMove(page);
+    if (white) await tapMove(page, "f7", "f8"); else await tapMove(page, "b2", "a2");
+    await expect(page.locator("#message")).toContainText("is checkmate");
+    await page.locator("#trainer-level-btn").click();
+    await expect(page.locator("#trainer-seen")).toBeVisible();
+    const text = await page.locator("#trainer-seen strong").evaluate((el) => el.textContent + el.nextSibling.textContent.trimEnd());
+    await page.locator("#trainer-ok").click();
+    return text;
+  };
+  expect(await seen()).toBe("1 of 2");
+  await page.locator("#ctl-next").click();
+  expect(await seen()).toBe("2 of 2"); // the new one came next, not a repeat
+});
+
 test("Today's path: three steps tick off, the day is celebrated once, and the badge is earned", async ({ page }) => {
   await open(page);
   const card = page.locator("#path-card");

@@ -11,7 +11,7 @@ import { dateKey, hashString } from "../lib/random.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { getBackend, onlineConfigured } from "../online/backend.js";
-import { trainerState, trainerLevel, pickPuzzle, afterPuzzle, saveTrainer, puzzleId } from "../lib/trainer.js";
+import { trainerState, trainerLevel, trainerSeen, pickPuzzle, afterPuzzle, saveTrainer, puzzleId } from "../lib/trainer.js";
 import { markPath } from "../lib/path.js";
 import { homeIcon } from "../ui/faces.js";
 
@@ -134,6 +134,13 @@ export function openTrainerHelp({ how = false } = {}) {
   const stats = [["Solved first try", solved], ["Puzzles tried", tried], ["Best run", best], ["Highest level", trainerLevel(top).level]];
   document.getElementById("trainer-stats").innerHTML = stats.map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
   document.getElementById("trainer-stats").hidden = !tried;
+  // How many of the puzzles there are they've seen: once the list is here (from Challenges it may not be yet).
+  loadTrainer().then((list) => {
+    const seen = trainerSeen(list, trainerState());
+    if (!seen.seen || document.getElementById("trainer-seen")) return;
+    document.getElementById("trainer-stats").insertAdjacentHTML("beforeend", `<div class="result-stat" id="trainer-seen"><span>Different puzzles seen</span><strong>${seen.seen.toLocaleString("en-US")}</strong> of ${seen.total.toLocaleString("en-US")}
+      <div class="progress-bar small" aria-hidden="true"><span style="width:${(seen.seen / seen.total) * 100}%"></span></div></div>`);
+  });
   document.getElementById("trainer-how").open = how || !tried;
   document.getElementById("trainer-rules").hidden = !P?.trainer; // there, this pop-up's "?" stands in for the Rulebook's
   openOverlay("trainer-overlay", { focus: "#trainer-ok" });

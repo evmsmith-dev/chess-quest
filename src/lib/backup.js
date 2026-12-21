@@ -124,6 +124,7 @@ function mergeSecond(mine, theirs) {
 }
 
 // Each saved key: `clean` checks and rebuilds it, `merge(this device's, the backup's)` joins them.
+const MAX_SEEN = 50000; // trainer puzzles: far more than there are
 const PARTS = {
   lessons: {
     clean: (v) => cleanMap(v, (l) => { const stars = cleanStars(l); return stars && { stars, at: time(l.at) ?? 0 }; }),
@@ -157,11 +158,18 @@ const PARTS = {
       if (!isObject(v)) return null;
       const [rating, tried, solved, streak, best] = [count(v.rating, 4000), count(v.tried), count(v.solved), count(v.streak), count(v.best)];
       if ([rating, tried, solved, streak, best].includes(null)) return null;
-      const recent = Array.isArray(v.recent) ? v.recent.filter((id) => matches(id, /^[0-9a-z]{1,8}$/)).slice(-400) : [];
+      const recent = Array.isArray(v.recent) ? v.recent.filter((id) => matches(id, /^[0-9a-z]{1,8}$/)).slice(-MAX_SEEN) : [];
       const top = Math.max(rating, count(v.top, 4000) ?? 0); // older backups don't have it
       return { rating, tried, solved: Math.min(solved, tried), streak, best, top, recent };
     },
-    merge: (a, b) => { const t = !a || (b && b.tried > a.tried) ? b : a; return t && { ...t, best: Math.max(a?.best || 0, b?.best || 0), top: Math.max(a?.top || 0, b?.top || 0, t.rating) }; },
+    merge: (a, b) => {
+      const t = !a || (b && b.tried > a.tried) ? b : a;
+      if (!t) return t;
+      // Every puzzle seen on either: the other one's first, as if longer ago.
+      const mine = new Set(t.recent);
+      const recent = [...((t === a ? b : a)?.recent || []).filter((id) => !mine.has(id)), ...t.recent];
+      return { ...t, recent, best: Math.max(a?.best || 0, b?.best || 0), top: Math.max(a?.top || 0, b?.top || 0, t.rating) };
+    },
   },
   // A rating can't be added up: the one from more games is the better estimate.
   rating: { clean: cleanRating, merge: (a, b) => { const r = !a || (b && b.games > a.games) ? b : a; return r && { ...r, best: Math.max(a?.best || 0, b?.best || 0) }; } },
