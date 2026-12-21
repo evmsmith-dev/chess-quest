@@ -45,6 +45,19 @@ test("the warning: names the piece that can take, spots checkmate, and leaves fa
   assert.equal(danger(after("e4", "e5"), "g1f3"), null);
 });
 
+test("the warning, in check: a piece no move could save isn't blamed on the move", () => {
+  // Reported from a real game: 21...Qg5+ came while the bishop on a6 was already lost. Every one of
+  // the five moves out of check brought "The knight on b8 can take your bishop on a6".
+  const fen = "rn3k2/p1pp1P1Q/Bp5p/3NB1q1/8/8/PPP3PP/2KR2NR w - - 1 22";
+  const moves = new Chess(fen).moves({ verbose: true });
+  assert.equal(moves.length, 5);
+  for (const m of moves) assert.notEqual(danger(fen, m.from + m.to)?.square, "a6", m.san);
+  // A fork with check: the rook can't be saved ...
+  assert.equal(danger("4k3/8/8/8/8/8/2n5/R3K2N w - - 0 1", "e1d1"), null);
+  // ... but here the queen could have taken the knight, so walking away is worth a warning.
+  assert.equal(danger("4k3/8/8/8/8/8/2n5/R2QK3 w - - 0 1", "e1f1").say, "The knight on c2 can take your rook on a1.");
+});
+
 test("a check that only buys time says so, and says to save the piece next", () => {
   // Reported from a real game: "Bxf3+ keeps your queen safe" made it sound as if the pawn on h4
   // could still take the queen. The check has to be answered first.

@@ -404,6 +404,21 @@ export function foundIt(scores, uci) {
   return Boolean(played) && played.score >= scores[0].score - (Math.abs(scores[0].score) > MATE_ZONE ? 0 : FOUND);
 }
 
+/**
+ * In check, some pieces can't be saved: is the one on `square` lost after every legal move? (Out of
+ * check, passTurn() answers this; in check the turn can't be passed.)
+ */
+function lostAnyway(fen, square) {
+  const pos = new Position(fen);
+  return pos.legalMoves().every((m) => {
+    const [from, to] = [uciString(m).slice(0, 2), uciString(m).slice(2, 4)];
+    pos.make(m);
+    const lost = Boolean(winnable(pos)[from === square ? to : square]);
+    pos.unmake();
+    return lost;
+  });
+}
+
 const BIG_MISTAKE = 120; // centipawns: more than a pawn
 
 /**
@@ -428,8 +443,11 @@ export function danger(fen, uci, { name = "Your opponent" } = {}) {
     if (avoidable) return { kind: "mate", sure: true, square: uciString(mates[0]).slice(2, 4), say: `${cap(name)} could checkmate you next move.` };
   }
   const gained = move.captured ? VALUE[{ p: 1, n: 2, b: 3, r: 4, q: 5 }[move.captured]] : 0;
-  const already = new Position(fen).inCheck() ? {} : winnable(passTurn(fen));
-  const [worst] = biggest(winnable(after)).filter(([square, t]) => (square === move.to || !already[square]) && VALUE[t.type] > gained);
+  // A piece that was already lost isn't this move's fault.
+  const inCheck = new Position(fen).inCheck();
+  const threats = inCheck ? {} : winnable(passTurn(fen));
+  const already = (square) => (inCheck ? lostAnyway(fen, square) : Boolean(threats[square]));
+  const [worst] = biggest(winnable(after)).filter(([square, t]) => VALUE[t.type] > gained && (square === move.to || !already(square)));
   if (!worst) return null;
   const [square, t] = worst;
   return { kind: "piece", sure: false, square, say: `The ${piece(t.by, t.from)} can take your ${piece(t.type, square)}.` };

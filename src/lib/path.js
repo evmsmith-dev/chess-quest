@@ -47,8 +47,8 @@ export function markPath(step) {
   }
 }
 
-export function setPathFlag(flag) {
+export function setPathFlag(flag, value = true) {
   const path = todayPath();
-  path[flag] = true;
+  path[flag] = value;
   writeJson("path", path);
 }

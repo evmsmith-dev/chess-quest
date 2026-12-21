@@ -120,6 +120,12 @@ test("with positions ready, the card starts a round and the ? explains", async (
   await expect(page.locator("#second-btn")).toContainText("Fix mistakes from your own games");
   const help = await page.locator("#second-help").boundingBox();
   expect(Math.min(help.width, help.height)).toBeGreaterThanOrEqual(44);
+  // The "?" is inside the card, which is as wide as the others.
+  const card = await page.locator("#second-btn").boundingBox();
+  expect(Math.abs(card.width - (await page.locator("#trainer-btn").boundingBox()).width)).toBeLessThan(1);
+  expect(help.x + help.width).toBeLessThanOrEqual(card.x + card.width);
+  const count = await page.locator("#second-btn .set-count").boundingBox();
+  expect(count.x + count.width).toBeLessThanOrEqual(help.x);
   await page.locator("#second-help").click();
   await expect(page.locator("#second-play")).toBeHidden();
   await page.locator("#second-ok").click();
