@@ -122,3 +122,25 @@ test("on a phone each step is one line", async ({ page }, info) => {
   const height = (await page.locator("#path-card").boundingBox()).height;
   expect(height).toBeLessThan(260);
 });
+
+test("trainer puzzles of the new kinds: a Defend! puzzle asks for the saving move, others name their idea", async ({ page }) => {
+  const one = async (puzzle) => {
+    await page.unroute("**/data/trainer.json");
+    await page.route("**/data/trainer.json", (route) => route.fulfill({ json: [puzzle] }));
+    await openApp(page, { clock: false });
+    await page.locator("#challenges-btn").click();
+    await page.locator("#trainer-btn").click();
+    await expect(page.locator("#message")).toContainText("to move.");
+    await page.waitForTimeout(500); // Black to move: the board turns around first
+  };
+  await one({ fen: "2kr1b1r/ppp2ppp/4pn2/3p1b2/3P4/2NPB3/PqPKBPPP/1R1Q3R b - - 1 12", line: ["b2a3"], theme: "defend", rating: 400 });
+  await expect(page.locator("#message")).toContainText("doesn't lose material");
+  await tapMove(page, "b2", "a3");
+  await expect(page.locator("#message")).toContainText("You held on.");
+  await one({ fen: "1r4k1/1p6/1Ppp4/p3p2p/P1b1P2b/3Q1B1P/1KP1N3/R3q3 b - - 0 40", line: ["e1b4", "d3b3", "c4b3"], theme: "deflection", rating: 400 });
+  await expect(page.locator("#message")).toContainText("It wins material.");
+  await tapMove(page, "e1", "b4");
+  await page.waitForTimeout(1500); // the reply
+  await tapMove(page, "c4", "b3");
+  await expect(page.locator("#message")).toContainText("That was a deflection.");
+});

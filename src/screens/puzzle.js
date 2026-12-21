@@ -92,8 +92,25 @@ export async function loadTrainer() {
 }
 
 // The tips and hints of the set closest to each theme.
-const THEME_KIND = { mate1: "mate1", mate2: "mate2", mate3: "mate3", fork: "fork", pin: "pin", skewer: "pin", discovered: "discovered", free: "hanging" };
-export const THEME_NAME = { mate1: "mate in 1", mate2: "mate in 2", mate3: "mate in 3", fork: "a fork", pin: "a pin", skewer: "a skewer", discovered: "a discovered attack", free: "a free piece" };
+const THEME_KIND = {
+  mate1: "mate1", mate2: "mate2", mate3: "mate3", mate4: "mate3", fork: "fork", pin: "pin", skewer: "pin", discovered: "discovered",
+  "double-check": "discovered", free: "hanging", promote: "material", trapped: "material", "remove-defender": "sacrifice",
+  deflection: "sacrifice", decoy: "sacrifice", defend: "defend",
+};
+export const THEME_NAME = {
+  mate1: "mate in 1", mate2: "mate in 2", mate3: "mate in 3", mate4: "mate in 4", fork: "a fork", pin: "a pin", skewer: "a skewer",
+  discovered: "a discovered attack", "double-check": "a double check", free: "a free piece", promote: "a promotion",
+  trapped: "a trapped piece", "remove-defender": "removing the defender", deflection: "a deflection", decoy: "a decoy",
+};
+const MATE_WORDS = ["", "one", "two", "three", "four"];
+
+/** What a trainer puzzle asks for. Only mates and defending say what to look for; otherwise finding the idea is the puzzle. */
+export function trainerGoal(theme) {
+  const mate = /^mate(\d)$/.exec(theme || "");
+  if (mate) return mate[1] === "1" ? "Find checkmate in one move." : `Force checkmate in ${MATE_WORDS[mate[1]]} moves.`;
+  if (theme === "defend") return "Your opponent threatens something. Find the only move that doesn't lose material.";
+  return "Find the best move. It wins material.";
+}
 
 /** The next trainer puzzle. `prefer`: a theme to start with, such as today's lesson's. */
 export async function startTrainer({ prefer = null } = {}) {
@@ -201,8 +218,7 @@ export function startPuzzle(kind, index, { daily = null, round = null, drill = n
   const puzzle = trainer?.puzzle || puzzleList(kind)[index];
   if (!puzzle) return;
   const found = SETS.find((s) => s.id === kind);
-  // The trainer only says what to look for in a mate; otherwise finding the idea is the puzzle.
-  const set = trainer ? { ...found, title: "Puzzle trainer", goal: kind.startsWith("mate") ? found.goal : "Find the best move. It wins material." } : found;
+  const set = trainer ? { ...found, title: "Puzzle trainer", goal: trainerGoal(puzzle.theme) } : found;
   P = { kind, index, puzzle, set, daily, round, drill, trainer, step: 0, mistakes: 0, hints: 0, token: 0, game: new Chess(puzzle.fen), locked: false, hinter: createHinter({ tactics: ["fork", "pin", "discovered"].includes(kind) }) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (P) P.token++; P = null; stopDrillTimer(); } });
   useMode(mode);
@@ -456,7 +472,7 @@ function solved(move, { forced = false } = {}) {
     const change = recordTrainer(clean);
     const theme = THEME_NAME[P.trainer.puzzle.theme];
     trainerTitle();
-    setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.kind.startsWith("mate") ? ` That was ${theme}.` : ""} <span class="task-meta">Your level ≈${trainerState().rating} (${change >= 0 ? "+" : "−"}${Math.abs(change)})</span>`, "good");
+    setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.trainer.puzzle.theme.startsWith("mate") ? ` That was ${theme}.` : P.trainer.puzzle.theme === "defend" ? " You held on." : ""} <span class="task-meta">Your level ≈${trainerState().rating} (${change >= 0 ? "+" : "−"}${Math.abs(change)})</span>`, "good");
     controls(true);
     document.getElementById("ctl-next")?.focus({ preventScroll: true });
     hooks.onChange();
