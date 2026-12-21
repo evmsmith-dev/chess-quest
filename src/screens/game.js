@@ -1,7 +1,7 @@
 // A full game: against the bot, or between two players taking turns on one device
 // ("pass and play", level "friend"). The two kinds are saved separately, so starting one never
 // throws away an unfinished game of the other.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
 import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
@@ -168,14 +168,11 @@ function render(animate = true, lastMove = null) {
   const history = game.history({ verbose: true });
   const last = lastMove || history[history.length - 1];
   board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(game) });
-  const caps = capturedPieces(game);
-  const balance = materialBalance(game);
-  const plus = (color) => { const v = color === "w" ? balance : -balance; return v > 0 ? v : 0; };
   if (isFriend()) {
     // The player at the bottom is whoever the board faces.
-    const bar = (color) => ({ name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", captured: caps[color], color, plus: plus(color), status: !g.over && game.turn() === color ? "to move" : "" });
+    const bar = (color) => ({ name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", color, status: !g.over && game.turn() === color ? "to move" : "" });
     const bottom = board.orientation;
-    setBars(bar(bottom === "w" ? "b" : "w"), bar(bottom));
+    setBars(bar(bottom === "w" ? "b" : "w"), bar(bottom), game);
     setMoveList(game.history(), false, 1, history);
     board.setMovable(!g.over && !g.flipping ? game.turn() : null);
     controls();
@@ -184,8 +181,9 @@ function render(animate = true, lastMove = null) {
   const bot = BOT[g.level];
   const botColor = g.color === "w" ? "b" : "w";
   setBars(
-    { name: bot.name, emoji: botFace(bot.id), captured: caps[botColor], color: botColor, plus: plus(botColor), status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + clock(botColor) },
-    { name: "You", emoji: "🙂", captured: caps[g.color], color: g.color, plus: plus(g.color), status: clock(g.color) },
+    { name: bot.name, emoji: botFace(bot.id), color: botColor, status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + clock(botColor) },
+    { name: "You", emoji: "🙂", color: g.color, status: clock(g.color) },
+    game,
   );
   setMoveList(game.history(), false, 1, history);
   board.setMovable(!g.over && !g.thinking && !g.coachPending && game.turn() === g.color ? g.color : null);

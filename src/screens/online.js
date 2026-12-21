@@ -2,7 +2,7 @@
 // (or a link); the other joins with it. Moves go through the backend (Firebase, or the local
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, capturedPieces, materialBalance, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { formatClock, clockHtml, showClocks, lowTimeWarning } from "../lib/clock.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
@@ -436,17 +436,15 @@ function render() {
   const rec = O.rec;
   const game = O.game;
   const opp = opponent();
-  const caps = capturedPieces(game);
-  const balance = materialBalance(game);
-  const plus = (color) => { const v = color === "w" ? balance : -balance; return v > 0 ? v : 0; };
   const away = rec.status === "playing" && rec.presence?.[opp] === false;
   const time = clockAt(rec, O.backend.serverNow());
   const clock = (color) => (time ? clockHtml(color, time[color], rec.status === "playing" && turnOf(rec) === color) : "");
   const oppStatus = rec.status === "waiting" ? "not joined yet" : away ? "offline" : !time && rec.status === "playing" && game.turn() === opp ? '<span class="thinking">thinking</span>' : "";
   const oppName = opponentName();
   setBars(
-    { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: avatarFace(rec.players?.[opp] ? avatarOf(rec, opp) : "❔"), captured: caps[opp], color: opp, plus: plus(opp), status: oppStatus + clock(opp) },
-    { name: "You", emoji: avatarFace(avatarOf(rec, O.color)), captured: caps[O.color], color: O.color, plus: plus(O.color), status: (O.sending ? "sending… " : "") + clock(O.color) },
+    { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: avatarFace(rec.players?.[opp] ? avatarOf(rec, opp) : "❔"), color: opp, status: oppStatus + clock(opp) },
+    { name: "You", emoji: avatarFace(avatarOf(rec, O.color)), color: O.color, status: (O.sending ? "sending… " : "") + clock(O.color) },
+    game,
   );
   const history = game.history({ verbose: true });
   const last = history[history.length - 1];
