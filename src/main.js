@@ -31,6 +31,8 @@ import { isOffline, onConnectionChange, withTimeout } from "./online/connection.
 import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
+import { openPastGames } from "./screens/pastgames.js";
+import { pastGames } from "./lib/pastgames.js";
 import { secondStatus } from "./lib/second.js";
 import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, openTrainerHelp, openTrainerRecord, inTrainer, THEME_NAME } from "./screens/puzzle.js";
 import { trainerState, trainerLevel } from "./lib/trainer.js";
@@ -66,6 +68,7 @@ function renderHome() {
   contOnline.hidden = !online;
   if (online) contOnline.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("online")}</span><span class="continue-text"><strong>Continue your online game</strong><br>Game code ${escapeHtml(online.code)}</span><span class="continue-go" aria-hidden="true">➜</span>`;
 
+  byId("past-games-btn").hidden = !pastGames().length;
   renderPath();
 
   // Daily puzzle.
@@ -612,6 +615,7 @@ function openRating() {
   openOverlay("rating-overlay", { focus: "#rating-overlay .overlay-close" });
 }
 byId("rating-btn").addEventListener("click", openRating);
+byId("past-games-btn").addEventListener("click", openPastGames);
 
 // ---------- Two players ----------
 

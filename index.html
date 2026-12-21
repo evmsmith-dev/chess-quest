@@ -112,7 +112,7 @@
         <button type="button" id="practice-drill-btn" class="home-tile"><img class="tile-icon" src="icons/home/drill.svg" alt="" width="30" height="30"><strong>Speed drill</strong><small id="practice-drill-note"></small></button>
       </div>
       <section class="mode-card play-card" aria-labelledby="play-heading">
-        <div class="mode-head"><img class="mode-icon" src="icons/home/play.svg" alt="" width="36" height="36"><div><h2 id="play-heading">Play a game</h2><p id="play-tagline" class="mode-tagline">A full game of chess. Who's your opponent?</p></div></div>
+        <div class="mode-head"><img class="mode-icon" src="icons/home/play.svg" alt="" width="36" height="36"><div><h2 id="play-heading">Play a game</h2><p id="play-tagline" class="mode-tagline">A full game of chess. Who's your opponent?</p></div><button type="button" id="past-games-btn" class="past-games-link" hidden><img src="icons/home/rules.svg" alt="" width="22" height="22">Past games</button></div>
         <div class="play-choices">
           <button type="button" id="new-game-btn" class="play-choice"><span class="play-choice-faces" aria-hidden="true"><img src="icons/characters/beginner.svg" alt="" width="26" height="26"><img src="icons/characters/pip.svg" alt="" width="26" height="26"><img src="icons/characters/intermediate.svg" alt="" width="26" height="26"></span>Bots</button>
           <button type="button" id="friend-btn" class="play-choice"><img class="play-choice-icon" src="icons/play/friend.svg" alt="" width="35" height="35">Friend here</button>
@@ -146,6 +146,25 @@
       <span class="header-spacer"></span>
     </header>
     <div id="set-list" class="set-list"></div>
+  </main>
+
+  <!-- ==================== Past games (from the Play card) ==================== -->
+  <main id="past-games" class="screen" hidden>
+    <header class="page-header">
+      <button type="button" class="icon-button" data-back aria-label="Back">←</button>
+      <h2>Past games</h2>
+      <span class="header-spacer"></span>
+    </header>
+    <p class="past-intro">Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game.</p>
+    <div class="past-tabs" role="group" aria-label="Show">
+      <button type="button" data-past-filter="all">All</button>
+      <button type="button" data-past-filter="bot">Bots</button>
+      <button type="button" data-past-filter="online">Online</button>
+      <button type="button" data-past-filter="kept">☆ Kept</button>
+    </div>
+    <p id="past-note" class="past-note" role="status" hidden></p>
+    <ul id="past-list" class="past-list"></ul>
+    <p id="past-empty" class="past-empty" hidden></p>
   </main>
 
   <!-- ==================== Rulebook ==================== -->
@@ -564,6 +583,7 @@
       <h2 id="result-title"></h2>
       <p id="result-text" class="result-text"></p>
       <div id="result-stats" class="result-stats"></div>
+      <p id="result-saved" class="result-saved" hidden>Saved to Past games, to watch again.</p>
       <button type="button" id="result-rule" class="link-button result-rule" hidden></button>
       <button type="button" id="result-lesson" class="link-button result-rule" hidden></button>
       <div class="result-actions">

@@ -328,7 +328,8 @@ export function isPromotionMove(pieces, from, to) {
  * The result pop-up: { emoji, title, text, stats: [[label, value]], checks: [{ label, ok }],
  * primary: [label, fn], secondary: [label, fn], lesson: [label, fn], onClose }. `checks` is a ✅/❌ list.
  */
-export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, lesson, onClose }) {
+export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, lesson, saved = false, onClose }) {
+  byId("result-saved").hidden = !saved; // a game kept in Past games
   byId("result-emoji").textContent = emoji;
   byId("result-title").textContent = title;
   byId("result-text").textContent = text || "";

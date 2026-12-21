@@ -8,6 +8,7 @@ const PLAYER = {
   lessons: { board: { stars: 3 }, rook: { stars: 3 } }, puzzles: { mate1: [0, 1] },
   games: { pip: { w: 1, l: 0, d: 0 } }, rating: { value: 464, games: 27, best: 464, history: [{ t: 1, r: 433 }, { t: 2, r: 464 }] },
   daily: { "2026-11-20": { puzzle: { mistakes: 0, hints: 0 } }, "2026-11-21": { puzzle: { mistakes: 0, hints: 0 } } },
+  pastGames: [{ id: "a1", date: 1, mode: "bot", bot: "pip", you: "w", moves: ["e2e4", "e7e5"], winner: "w", reason: "resigned", kept: false }], // shows the Past games link
 };
 const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 

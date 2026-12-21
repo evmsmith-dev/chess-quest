@@ -1,0 +1,415 @@
+// Past games: the list of finished games (from the Play card on Home), and watching one again.
+// A replay plays by itself, move by move, and stops where Coach Knightly has something to say:
+// the opening's name, the best move of the game and the biggest mistakes (the same checks as the
+// game review), and how it ended. At a mistake, 🎯 Try it looks for the better move. Watching
+// never changes the rating, badges or Second chances: those counted when the game was played.
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
+import { pastGames, findPastGame, setKept, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
+import { judgeTry } from "../lib/review.js";
+import { openingAt } from "../lib/openings.js";
+import { botById } from "../content/bots.js";
+import { coachFace, botFace, avatarFace, playIcon } from "../ui/faces.js";
+import { coachLine } from "../ui/coach.js";
+import { setting } from "../lib/settings.js";
+import { openScreen } from "../ui/overlays.js";
+import { play } from "../ui/audio.js";
+import { buzz } from "../ui/haptics.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
+import { findMoments } from "./review.js";
+
+const byId = (id) => document.getElementById(id);
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const uciMove = (uci) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+
+// ---------- The list ----------
+
+let filter = "all";
+const FILTERS = { all: () => true, bot: (g) => g.mode === "bot", online: (g) => g.mode === "online", kept: (g) => g.kept };
+
+/** Who the game was against, by name (escaped) and picture. */
+function opponentOf(game) {
+  if (game.mode === "friend") return { name: `${escapeHtml(game.names?.w || "White")} vs ${escapeHtml(game.names?.b || "Black")}`, face: playIcon("friend") };
+  if (game.mode === "online") return { name: escapeHtml(game.opponent?.name || "Opponent"), face: avatarFace(game.opponent?.avatar || "🙂") };
+  const bot = botById(game.bot);
+  return { name: bot?.name || "Bot", face: bot ? botFace(bot.id) : "🤖" };
+}
+
+function dayOf(date, now = new Date()) {
+  const d = new Date(date);
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000);
+  return days === 0 ? "Today" : days === 1 ? "Yesterday" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function kindOf(game) {
+  const moves = `${Math.ceil(game.moves.length / 2)} move${game.moves.length > 2 ? "s" : ""}`;
+  if (game.mode === "friend") return `Two players here · ${moves}`;
+  const side = game.you === "w" ? "White" : "Black";
+  return `${game.mode === "online" ? "Online" : "Bot"} · you played ${side} · ${moves}`;
+}
+
+function renderList() {
+  const all = pastGames();
+  const games = all.filter(FILTERS[filter]);
+  for (const tab of document.querySelectorAll("[data-past-filter]")) {
+    const on = tab.dataset.pastFilter === filter;
+    tab.classList.toggle("is-on", on);
+    tab.setAttribute("aria-pressed", String(on));
+  }
+  let day = "";
+  byId("past-list").innerHTML = games.map((g) => {
+    const { name, face } = opponentOf(g);
+    const result = resultOf(g);
+    const heading = dayOf(g.date) !== day ? `<li class="past-day">${(day = dayOf(g.date))}</li>` : "";
+    return `${heading}<li class="past-row">
+      <button type="button" class="past-open" data-past-game="${g.id}"><span class="past-face" aria-hidden="true">${face}</span>
+        <span class="past-text"><strong>${name}</strong><small>${kindOf(g)}</small></span>
+        <span class="past-result is-${result.tone}">${result.text}</span></button>
+      <button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button></li>`;
+  }).join("");
+  const empty = byId("past-empty");
+  empty.hidden = Boolean(games.length);
+  empty.textContent = all.length ? (filter === "kept" ? "Tap ☆ on a game to keep it here." : "No games of this kind yet.") : "Finish a game against a bot, a friend or online, and it will be here to watch again.";
+}
+
+export function openPastGames() {
+  filter = "all";
+  renderList();
+  openScreen("past-games");
+}
+
+byId("past-games").addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-past-filter]");
+  if (tab) { filter = tab.dataset.pastFilter; renderList(); return; }
+  const keep = e.target.closest("[data-past-keep]");
+  if (keep) {
+    const game = findPastGame(keep.dataset.pastKeep);
+    const ok = game ? setKept(game.id, !game.kept) : true;
+    const note = byId("past-note");
+    note.hidden = ok;
+    note.textContent = ok ? "" : `You can keep up to ${MAX_KEPT} games. Let one go (★) to keep this one.`;
+    renderList();
+    return;
+  }
+  const open = e.target.closest("[data-past-game]");
+  if (open) watch(open.dataset.pastGame);
+});
+
+// ---------- Watching a game ----------
+
+const SPEEDS = [["Slow", 2400], ["Normal", 1400], ["Fast", 700]];
+let speed = 1;
+let W = null; // the replay on screen
+
+/** "You" / "Pip" / "Sam" / "Ana" for a colour. */
+function nameOf(game, color) {
+  if (game.mode === "friend") return game.names?.[color] || (color === "w" ? "White" : "Black");
+  if (color === game.you) return "You";
+  return game.mode === "online" ? (game.opponent?.name || "Your opponent") : botById(game.bot)?.name || "The bot";
+}
+
+/** How the game ended, in a sentence. */
+function endText(game) {
+  const who = (c) => nameOf(game, c);
+  const loser = game.winner === "w" ? "b" : "w";
+  const { reason, winner } = game;
+  if (winner === "draw") return reason === "agreed" ? "A draw, by agreement." : reason === "timeoutDraw" ? "Time ran out, but the other side couldn't checkmate, so it's a draw." : `A draw${DRAW_RULE[reason] ? ` ${DRAW_RULE[reason].by}` : ""}.`;
+  const won = who(winner) === "You" ? "You won" : `${escapeHtml(who(winner))} won`;
+  if (reason === "checkmate") return `${won} by checkmate!`;
+  if (reason === "resigned") return `${won}: ${who(loser) === "You" ? "you" : escapeHtml(who(loser))} resigned.`;
+  if (reason === "timeout") return `${won} on time.`;
+  return `${won}.`;
+}
+
+/** Coach Knightly's comments for a game: ply (moves played when it shows) → note. */
+async function notesFor(game, mine) {
+  if (game.notes) return game.notes;
+  const colors = game.mode === "friend" ? ["w", "b"] : [game.you];
+  const found = await findMoments({
+    moves: game.moves,
+    colors,
+    nameOf: (c) => nameOf(game, c),
+    opponentOf: (c) => (game.mode === "friend" ? nameOf(game, c === "w" ? "b" : "w") : game.mode === "online" ? nameOf(game, c === "w" ? "b" : "w") : `${botById(game.bot)?.name || "the bot"}`),
+  }, { onProgress: (f) => { if (W === mine) progress(f); }, stillWanted: () => W === mine });
+  if (!found) return null;
+  const notes = [];
+  // The opening, if it's one from Learn: at the move that gives it its name.
+  const g = new Chess();
+  let opening = null;
+  for (const [i, uci] of game.moves.slice(0, 20).entries()) {
+    g.move(uciMove(uci));
+    const o = openingAt(g.fen());
+    if (o) opening = { ply: i + 1, o };
+  }
+  if (opening) notes.push({ ply: opening.ply, kind: "opening", text: `This is <strong>${opening.o.name}</strong>: ${opening.o.why}.` });
+  for (const m of [...found.best, ...found.mistakes]) notes.push({ ...m, ply: m.ply + 1 });
+  notes.sort((a, b) => a.ply - b.ply);
+  saveNotes(game.id, notes);
+  return notes;
+}
+
+function progress(fraction) {
+  setMessage(`<strong>Coach Knightly is looking at the game…</strong><span class="review-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(fraction * 100)}"><span style="width:${Math.round(fraction * 100)}%"></span></span>`);
+}
+
+/** A message with Coach Knightly beside it (when he's on in Settings). */
+function say(html, tone = "", mood = "happy") {
+  if (!setting("coach")) { setMessage(html, tone); return; }
+  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>`, tone);
+}
+
+const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
+const isMistake = (n) => n && !["opening", "great", "good"].includes(n.kind);
+
+async function watch(id) {
+  const game = findPastGame(id);
+  if (!game) return;
+  const history = new Chess();
+  for (const uci of game.moves) history.move(uciMove(uci));
+  const mine = { game, history: history.history({ verbose: true }), ply: 0, playing: false, note: null, trying: false, token: 0, notes: null };
+  W = mine;
+  openScreen("play", { onLeave: () => { if (W === mine) { W.token++; W = null; } renderList(); } });
+  useMode(mode);
+  const { name } = opponentOf(game);
+  const date = new Date(game.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  setTitle(game.mode === "friend" ? "Replay" : `Replay: you vs ${name.replace(/&amp;/g, "&")}`, `${date} · ${resultOf(game).text}`);
+  board.setOrientation(game.mode === "friend" ? "w" : game.you);
+  board.setMovable(null);
+  show(0);
+  setControls([]);
+  const notes = await notesFor(game, mine);
+  if (W !== mine) return;
+  mine.notes = notes || [];
+  show(0);
+  say(`Let's watch the game. I'll stop when there's something to see.`, "info");
+  controls();
+  mine.timer = setTimeout(() => { if (W === mine) resume(); }, 900);
+}
+
+/** Puts the position after `ply` moves on the board. `move` animates the last one. */
+function show(ply, { animate = false } = {}) {
+  const w = W;
+  w.ply = ply;
+  const g = new Chess();
+  for (const m of w.history.slice(0, ply)) g.move(m.san);
+  const last = w.history[ply - 1];
+  board.setPieces(piecesFromFen(g.fen()), animate && last ? { moves: animationFor(last) } : { animate: false });
+  board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(g) });
+  if (animate && last) feelMove(last, g.inCheck());
+  const bottom = board.orientation;
+  const top = bottom === "w" ? "b" : "w";
+  const bar = (c) => ({ name: escapeHtml(nameOf(w.game, c)), emoji: barFace(w.game, c), color: c });
+  setBars(bar(top), bar(bottom), g);
+  setMoveList(w.history.slice(0, ply).map((m) => m.san));
+  w.position = g;
+}
+
+function barFace(game, color) {
+  if (game.mode === "friend") return "";
+  if (color === game.you) return "🙂";
+  return opponentOf(game).face;
+}
+
+const noteAt = (ply) => W.notes?.find((n) => n.ply === ply) || null;
+const nextNote = (ply) => W.notes?.find((n) => n.ply > ply) || null;
+
+/** Plays on by itself until the next comment or the end. */
+function resume() {
+  const w = W;
+  if (!w) return;
+  const wasAtNote = Boolean(w.note);
+  w.playing = true;
+  w.note = null;
+  w.trying = false;
+  board.setMovable(null);
+  if (w.ply >= w.history.length) {
+    if (wasAtNote) { finish(); return; } // a comment on the last move: then how it ended
+    show(0);
+  }
+  step(w.token);
+}
+
+function step(token) {
+  const w = W;
+  if (!w || w.token !== token || !w.playing) return;
+  if (w.ply >= w.history.length) { finish(); return; }
+  show(w.ply + 1, { animate: true });
+  const note = noteAt(w.ply);
+  if (note) { stopAt(note); return; }
+  if (w.ply >= w.history.length) { finish(); return; }
+  const m = w.history[w.ply - 1];
+  say(`<strong>${Math.ceil(w.ply / 2)}.${m.color === "b" ? ".." : ""} ${m.san}</strong>`);
+  controls();
+  w.timer = setTimeout(() => step(token), SPEEDS[speed][1]);
+}
+
+function pause() {
+  W.playing = false;
+  W.token++;
+  clearTimeout(W.timer);
+  controls();
+}
+
+/** Stops at a comment. */
+function stopAt(note) {
+  const w = W;
+  w.playing = false;
+  w.token++;
+  w.note = note;
+  if (note.kind === "opening") say(note.text, "info");
+  else if (isMistake(note)) say(`<strong>${LABEL[note.kind]} · move ${note.number}</strong><span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${note.text}</span>`, note.kind === "mistake" ? "info" : "bad");
+  else {
+    say(`<span class="coach-says">${coachLine("great")}</span><strong>${LABEL[note.kind]}</strong> <span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${note.text}</span>`, "good", "cheer");
+    board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], good: note.played.slice(2, 4), check: checkSquare(w.position) });
+  }
+  if (isMistake(note)) board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], bad: note.played.slice(2, 4), check: checkSquare(w.position) });
+  controls();
+}
+
+function finish() {
+  const w = W;
+  w.playing = false;
+  w.note = null;
+  w.token++;
+  say(`<strong>${endText(w.game)}</strong>${w.notes?.length ? "" : " No single moment stood out this time."}`, "good", "cheer");
+  controls();
+}
+
+function nextMoment() {
+  const w = W;
+  clearTimeout(w.timer);
+  w.token++;
+  w.playing = false;
+  w.trying = false;
+  board.setMovable(null);
+  const note = nextNote(w.ply);
+  if (!note) { show(w.history.length); finish(); return; }
+  show(note.ply, { animate: true });
+  stopAt(note);
+}
+
+function stepBy(n) {
+  const w = W;
+  clearTimeout(w.timer);
+  w.token++;
+  w.playing = false;
+  w.trying = false;
+  w.note = null;
+  board.setMovable(null);
+  const ply = Math.max(0, Math.min(w.history.length, w.ply + n));
+  show(ply, { animate: n > 0 });
+  const note = n > 0 && noteAt(ply);
+  if (note) { stopAt(note); return; }
+  if (ply === w.history.length) { finish(); return; }
+  const m = w.history[ply - 1];
+  say(m ? `<strong>${Math.ceil(ply / 2)}.${m.color === "b" ? ".." : ""} ${m.san}</strong>` : "The start of the game.");
+  controls();
+}
+
+function controls() {
+  const w = W;
+  const end = w.ply >= w.history.length && !w.playing && !w.note;
+  const kept = findPastGame(w.game.id)?.kept;
+  if (!w.notes) { setControls([]); return; }
+  if (w.playing) {
+    setControls([
+      { label: `${SPEEDS[speed][0]} speed`, id: "replay-speed", ariaLabel: `Speed: ${SPEEDS[speed][0]}. Tap to change`, onClick: () => { speed = (speed + 1) % SPEEDS.length; controls(); } },
+      { label: "⏭ Next moment", id: "replay-next", onClick: nextMoment },
+      { label: "⏸ Pause", id: "replay-pause", kind: "primary", onClick: pause },
+    ]);
+    return;
+  }
+  if (end) {
+    setControls([
+      { label: "🔁 Watch again", id: "replay-again", onClick: () => { show(0); resume(); } },
+      { label: kept ? "★ Kept" : "☆ Keep", id: "replay-keep", onClick: () => { setKept(w.game.id, !kept); controls(); } },
+      { label: "Past games", id: "replay-done", kind: "primary", onClick: () => history.back() },
+    ]);
+    return;
+  }
+  if (w.trying) {
+    setControls([
+      { label: "💡 Show", id: "replay-show", onClick: showBest },
+      { label: "▶ Continue", id: "replay-play", kind: "primary", onClick: () => { show(w.note.ply); resume(); } },
+    ]);
+    return;
+  }
+  setControls([
+    { label: "‹ Back", id: "replay-back", ariaLabel: "Back one move", onClick: () => stepBy(-1), disabled: w.ply === 0 },
+    isMistake(w.note) ? { label: "🎯 Try it", id: "replay-try", kind: "accent", onClick: tryIt } : { label: "Next ›", id: "replay-forward", ariaLabel: "Forward one move", onClick: () => stepBy(1) },
+    { label: w.note ? "▶ Continue" : "▶ Play", id: "replay-play", kind: "primary", onClick: resume },
+  ]);
+}
+
+/** At a mistake: find the better move on the board. */
+function tryIt() {
+  const w = W;
+  const m = w.note;
+  w.trying = true;
+  w.token++;
+  w.game2 = new Chess(m.fen);
+  board.setPieces(piecesFromFen(m.fen), { animate: false });
+  board.setHighlights({ check: checkSquare(w.game2) });
+  board.setMovable(m.color);
+  const side = m.color === "w" ? "White" : "Black";
+  say(`🎯 <strong>Your turn as ${side}.</strong> ${m.mateIn ? `Find the checkmate${m.mateIn > 1 ? ` in ${m.mateIn}` : ""}!` : `Find a better move than ${m.playedSan}.`}`, "task");
+  controls();
+}
+
+function showBest() {
+  const w = W;
+  const m = w.note;
+  w.token++;
+  const g = new Chess(m.fen);
+  board.setMovable(null);
+  const move = g.move(uciMove(m.best));
+  board.setPieces(piecesFromFen(g.fen()), { moves: animationFor(move) });
+  board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(g) });
+  feelMove(move, g.inCheck());
+  say(`💡 <strong>Better: ${m.lineSan ? m.lineSan.join(" ") : m.bestSan}</strong><span class="review-text">${m.text}</span>`, "good");
+}
+
+const mode = {
+  getTargets(from) { return W?.trying ? targetsFor(W.game2, from) : []; },
+  async onMove(from, to) {
+    const w = W;
+    if (!w?.trying) return;
+    const m = w.note;
+    let promotion;
+    if (isPromotionMove(board.pieces, from, to)) {
+      promotion = await choosePromotion(m.color);
+      if (!promotion) { board.setPieces(piecesFromFen(w.game2.fen()), { animate: false }); return; }
+    }
+    const move = w.game2.move({ from, to, promotion });
+    board.setPieces(piecesFromFen(w.game2.fen()), { moves: animationFor(move) });
+    feelMove(move, w.game2.inCheck());
+    const result = w.game2.isCheckmate() ? { verdict: "best" } : judgeTry(m, from + to + (move.promotion || ""));
+    if (result.verdict !== "worse") {
+      board.setMovable(null);
+      board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(w.game2) });
+      play("correct");
+      buzz("win");
+      say(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${m.text}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good", "cheer");
+      return;
+    }
+    board.setMovable(null);
+    board.setHighlights({ lastMove: [from, to], bad: to, check: checkSquare(w.game2) });
+    play("wrong");
+    buzz("wrong");
+    say(result.mateMissed ? `❌ ${move.san} isn't it. There's a checkmate here. Try again, or tap 💡 Show.` : `❌ ${move.san} isn't better${result.lost ? `: it gives away about ${result.lost} point${result.lost === 1 ? "" : "s"}` : ""}. Try again, or tap 💡 Show.`, "bad");
+    const token = w.token;
+    setTimeout(() => {
+      if (W !== w || w.token !== token) return;
+      w.game2.undo();
+      board.setPieces(piecesFromFen(w.game2.fen()), { moves: animationFor(move).map(([a, b]) => [b, a]) });
+      board.setHighlights({ check: checkSquare(w.game2) });
+      board.setMovable(m.color);
+    }, 900);
+  },
+  onIllegal(from, to) {
+    if (!W?.trying) return;
+    const reason = explainIllegal(W.game2.fen(), from, to);
+    if (reason) { play("illegal"); say(reason, "info"); }
+  },
+  onTap() { if (W?.playing) pause(); },
+  leave() { if (W) { W.token++; clearTimeout(W.timer); } },
+};
