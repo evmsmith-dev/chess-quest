@@ -11,6 +11,7 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { alertPlayer, clearAlert, notificationPermission, enableNotifications } from "../ui/turnalert.js";
 import { startReview } from "./review.js";
+import { addPastGame } from "../lib/pastgames.js";
 import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
 import { MAX_PREMOVES, plannedPieces, premoveTargets, withPieceLeft } from "../lib/premove.js";
@@ -564,6 +565,13 @@ function finished() {
   const { winner, reason } = O.rec.result || {};
   const draw = winner === "draw";
   const won = winner === O.color;
+  // Kept in Past games, to watch again. The nickname stays on this device.
+  const opp = O.color === "w" ? "b" : "w";
+  const saved = Boolean(winner && addPastGame({
+    mode: "online", code: O.code, you: O.color, winner, reason,
+    opponent: { name: opponentName(), avatar: O.rec.players?.[opp] ? avatarOf(O.rec, opp) : "🙂" },
+    moves: O.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")),
+  }));
   setTimeout(() => {
     if (!O || !O.shownResult) return;
     play(won ? "win" : draw ? "draw" : "lose");
@@ -579,6 +587,7 @@ function finished() {
       text,
       rule: draw ? DRAW_RULE[reason]?.card : undefined,
       stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
+      saved,
       secondary: ["🔍 Review game", reviewGame],
       primary: ["Rematch", () => (O?.rec?.rematch ? joinRematch(O.rec.rematch) : startRematch())],
     });

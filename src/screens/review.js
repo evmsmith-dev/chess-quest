@@ -83,26 +83,39 @@ function savedNote(m) {
   return ` <small class="review-saved">${homeIcon("again")} ${text}</small>`;
 }
 
-async function analyse(mine) {
-  const positions = reviewPositions(mine.moves, mine.colors);
-  if (!positions.length) { show(mine, []); return; }
-  const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (R === mine) progress(f * 0.85); });
-  if (R !== mine) return;
-  const names = (p) => ({ you: mine.nameOf(p.color), them: mine.opponentOf(p.color) });
+/**
+ * The moments worth talking about in a game: the best move by each player in `colors` (checked
+ * again more deeply) and the biggest mistakes. `recheck` also scores the mistakes' positions more
+ * deeply (for Second chances). Returns null if `stillWanted()` turns false while it works.
+ * Used by the review and by Past games' replays.
+ */
+export async function findMoments({ moves, colors, nameOf, opponentOf }, { onProgress = () => {}, stillWanted = () => true, recheck: recheckMistakes = false } = {}) {
+  const positions = reviewPositions(moves, colors);
+  if (!positions.length) return { best: [], mistakes: [], positions, deeper: [] };
+  const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (stillWanted()) onProgress(f * 0.85); });
+  if (!stillWanted()) return null;
+  const names = (p) => ({ you: nameOf(p.color), them: opponentOf(p.color) });
   const mistakes = pickMoments(positions.map((p, i) => classify(p, scores[i], names(p))));
   // The best move by each player being reviewed. The quick search can be fooled, so the likeliest
   // ones are checked again more deeply: praise for a move that wasn't good would teach the wrong thing.
-  const likely = mine.colors.flatMap((color) => praiseCandidates(positions.map((p, i) => (p.color === color ? praise(p, scores[i], names(p)) : null))))
+  const likely = colors.flatMap((color) => praiseCandidates(positions.map((p, i) => (p.color === color ? praise(p, scores[i], names(p)) : null))))
     .map((c) => positions.find((p) => p.ply === c.ply));
-  // Mistakes get the same deeper check before they're saved to practise.
-  const toSave = mine.practice ? mistakes.map((m) => positions.find((p) => p.ply === m.ply)) : [];
-  const recheck = [...likely, ...toSave];
-  const deeper = recheck.length ? await scorePositions(recheck.map((p) => p.fen), PRAISE_SEARCH, (f) => { if (R === mine) progress(0.85 + f * 0.15); }) : [];
-  if (R !== mine) return;
+  const toCheck = recheckMistakes ? mistakes.map((m) => positions.find((p) => p.ply === m.ply)) : [];
+  const recheck = [...likely, ...toCheck];
+  const deeper = recheck.length ? await scorePositions(recheck.map((p) => p.fen), PRAISE_SEARCH, (f) => { if (stillWanted()) onProgress(0.85 + f * 0.15); }) : [];
+  if (!stillWanted()) return null;
   const checked = likely.map((p, i) => praise(p, deeper[i], names(p)));
-  const best = mine.colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
-  toSave.forEach((p, i) => {
-    const card = practiceMoment(p, deeper[likely.length + i]);
+  const best = colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
+  return { best, mistakes, toCheck, deeper: deeper.slice(likely.length) };
+}
+
+async function analyse(mine) {
+  const found = await findMoments(mine, { onProgress: (f) => progress(f), stillWanted: () => R === mine, recheck: mine.practice });
+  if (!found) return;
+  const { best, mistakes, toCheck = [], deeper } = found;
+  // Mistakes get the same deeper check before they're saved to practise.
+  toCheck.forEach((p, i) => {
+    const card = practiceMoment(p, deeper[i]);
     if (card && addCard(card)) mistakes[i].saved = true;
   });
   show(mine, mistakes, best);
