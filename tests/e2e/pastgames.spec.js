@@ -117,9 +117,3 @@ test("an online game is saved once, for each player", async ({ context }) => {
   await guest.waitForTimeout(1000);
   await check();
 });
-  }
-  await guest.reload();
-  await host.reload();
-  await guest.waitForTimeout(1000);
-  expect(await saved(guest)).toHaveLength(2);
-});
