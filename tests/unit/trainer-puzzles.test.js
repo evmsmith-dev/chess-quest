@@ -6,9 +6,13 @@ import { Chess } from "../../src/chess/rules.js";
 import { nameTactic } from "../../src/lib/tactics.js";
 import { hintSteps } from "../../src/lib/guide.js";
 import { materialBalance } from "../../src/chess/rules.js";
+import { lineTheme } from "../../src/lib/puzzle-themes.js";
+import { senseProblems, withoutNearCopies, capSameLine } from "../../src/lib/puzzle-sense.js";
 
 const PUZZLES = JSON.parse(readFileSync(new URL("../../data/trainer.json", import.meta.url)));
-const THEMES = ["mate1", "mate2", "mate3", "fork", "pin", "skewer", "discovered", "free"];
+const TACTICS = ["fork", "pin", "skewer", "discovered"];
+const LINE_THEMES = ["double-check", "promote", "remove-defender", "deflection", "decoy", "trapped"];
+const THEMES = ["mate1", "mate2", "mate3", "mate4", ...TACTICS, ...LINE_THEMES, "free", "defend"];
 const play = (game, uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
 
 test("there are plenty, spread across levels, with no position twice", () => {
@@ -20,22 +24,23 @@ test("there are plenty, spread across levels, with no position twice", () => {
   }
 });
 
-test("every puzzle is legal, at most 3 moves for the player, and ends the way its theme says", () => {
+test("every puzzle is legal, at most 4 moves for the player, and ends the way its theme says", () => {
   for (const p of PUZZLES) {
     const where = `${p.fen} ${p.line.join(" ")}`;
     assert.ok(THEMES.includes(p.theme), where);
     assert.ok(Number.isInteger(p.rating) && p.rating >= 100 && p.rating <= 2600, where);
-    assert.ok(p.line.length % 2 === 1 && p.line.length <= 5, where);
+    assert.ok(p.line.length % 2 === 1 && p.line.length <= 7, where);
+    if (p.theme === "defend") assert.equal(p.line.length, 1, where);
     const game = new Chess(p.fen);
     const side = game.turn();
     const ahead = () => (side === "w" ? 1 : -1) * materialBalance(game);
     const start = ahead();
-    assert.ok(start <= 2, `already ahead: ${where}`);
+    if (p.theme !== "defend") assert.ok(start <= 2, `already ahead: ${where}`);
     for (const uci of p.line) assert.ok(play(game, uci), where);
     if (p.theme.startsWith("mate")) {
       assert.ok(game.isCheckmate(), `not mate: ${where}`);
       assert.equal(p.line.length, Number(p.theme[4]) * 2 - 1, where);
-    } else {
+    } else if (p.theme !== "defend") {
       assert.ok(ahead() - start >= 3 || game.isCheckmate(), `wins less than a piece: ${where}`);
     }
   }
@@ -44,8 +49,15 @@ test("every puzzle is legal, at most 3 moves for the player, and ends the way it
 test("the idea is the one the theme names, and the coach has hints for every puzzle", () => {
   for (const p of PUZZLES) {
     const where = `${p.fen} ${p.line[0]}`;
-    if (["fork", "pin", "skewer", "discovered"].includes(p.theme)) assert.equal(nameTactic(p.fen, p.line[0])?.id, p.theme, where);
+    if (TACTICS.includes(p.theme)) assert.equal(nameTactic(p.fen, p.line[0])?.id, p.theme, where);
+    if (LINE_THEMES.includes(p.theme)) assert.equal(lineTheme(p.fen, p.line), p.theme, where);
     if (p.theme === "free") assert.ok(new Chess(p.fen).moves({ verbose: true }).find((m) => m.from + m.to + (m.promotion || "") === p.line[0])?.captured, where);
     assert.ok(hintSteps(p.fen, [p.line[0]]).length >= 3, `no hints: ${where}`);
   }
+});
+
+test("a person would see it: no pointless replies, plain answers, a clear win, no near-copies or repeats", () => {
+  for (const p of PUZZLES) assert.deepEqual(senseProblems(p), [], `${p.fen} ${p.line.join(" ")}`);
+  assert.equal(withoutNearCopies(PUZZLES).length, PUZZLES.length);
+  assert.equal(capSameLine(PUZZLES).length, PUZZLES.length);
 });

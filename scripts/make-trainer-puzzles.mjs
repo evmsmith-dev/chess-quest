@@ -2,10 +2,15 @@
 // other. A position becomes a puzzle only if a person can solve it and see why the answer works:
 //   - One clear answer: Stockfish (MultiPV) finds exactly one winning first move. The next best
 //     move must be clearly worse (no win at all, or a much smaller one).
-//   - A clear win: checkmate in 1 to 3, or at least a whole piece (3 points) more by the end.
-//   - Short: at most 3 moves for the player.
+//   - A clear win: checkmate in 1 to 4, or at least a whole piece (3 points) more by the end.
+//   - Short: at most 3 moves for the player (4 for a mate).
 //   - A real idea: checkmate, a piece left unprotected, or a pattern the lessons teach (fork, pin,
-//     skewer, discovered attack: nameTactic() in src/lib/tactics.js). Anything else is dropped.
+//     skewer, discovered attack: nameTactic() in src/lib/tactics.js; double check, promotion,
+//     removing the defender, deflection, decoy, trapped piece: lineTheme() in
+//     src/lib/puzzle-themes.js). Anything else is dropped.
+//   - Defending (MODE=defend): a real threat, and exactly one move that doesn't lose material.
+// Then scripts/rate-trainer-puzzles.mjs rates them and scripts/check-trainer-puzzles.mjs applies the
+// "would a person see it?" rules (src/lib/puzzle-sense.js).
 //   - It matters: the player isn't already more than 2 points ahead.
 // Later moves in a line can have other moves that win just as much: they go in `accept`.
 // Difficulty: how deep our engine must look to find the first move (bots look 1 to 8 moves deep),
@@ -21,6 +26,12 @@ import { Chess } from "chess.js";
 import { Position, Searcher, chooseMove, uciString } from "../src/chess/engine.js";
 import { materialBalance } from "../src/chess/rules.js";
 import { nameTactic } from "../src/lib/tactics.js";
+import { lineTheme, passFen } from "../src/lib/puzzle-themes.js";
+
+// SKIP_THEMES: themes not to keep (e.g. "free,mate1" when there are plenty). MODE: "attack",
+// "defend" (find the only move that doesn't lose) or "both".
+const SKIP = new Set((process.env.SKIP_THEMES || "").split(",").filter(Boolean));
+const MODE = process.env.MODE || "attack";
 import { BOTS } from "../src/content/bots.js";
 
 const [seedArg, minutesArg, outArg] = process.argv.slice(2);
@@ -102,7 +113,7 @@ async function makePuzzle(fen) {
   const startAhead = ahead(start);
   if (startAhead > 2) return null; // already well ahead: almost anything wins
   let kind;
-  if (best.mate !== null && best.mate > 0 && best.mate <= 3) {
+  if (best.mate !== null && best.mate > 0 && best.mate <= 4) {
     // Mate in n: no other first move mates as fast (a slower mate is still a different puzzle).
     if (second.mate !== null && second.mate > 0 && second.mate <= best.mate + 1) return null;
     kind = `mate${best.mate}`;
@@ -158,8 +169,15 @@ async function makePuzzle(fen) {
   } else if (!game.isCheckmate()) return null;
   // A real idea, from the first move.
   const first = line[0];
-  let theme = kind.startsWith("mate") ? kind : null;
+  // Named by the line as played: an opponent reply that walks into a quicker mate shortens it.
+  let theme = game.isCheckmate() ? `mate${players}` : null;
   const tactic = nameTactic(fen, first);
+  // The first move's own idea first (fork, pin…), then the line's (deflection, decoy…). A double
+  // check would otherwise be called a discovered attack.
+  const idea = lineTheme(fen, line);
+  if (!theme && idea === "double-check") theme = idea;
+  if (!theme && tactic && ["fork", "pin", "skewer", "discovered"].includes(tactic.id)) theme = tactic.id;
+  if (!theme && idea) theme = idea;
   if (!theme) {
     const captured = new Chess(fen).move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] }).captured;
     if (tactic) theme = tactic.id;
@@ -173,9 +191,44 @@ async function makePuzzle(fen) {
     if (pick === first) { depthFound = d; break; }
   }
   const rating = Math.round(Math.min(2400, 200 + (depthFound - 1) * 250 + (players - 1) * 100) / 50) * 50;
+  if (SKIP.has(theme)) return null;
   const puzzle = { fen, line, theme, rating };
   if (accept.some((a) => a?.length)) puzzle.accept = accept.map((a) => a || []);
   return puzzle;
+}
+
+// ---------- Defending: only one move doesn't lose ----------
+
+/** A quick look: is something threatened (if we passed, the other side would win 3+), with one save? */
+function mustDefend(fen) {
+  const game = new Chess(fen);
+  if (game.inCheck()) return false;
+  const scores = searcher.rootScores(new Position(fen), { depth: 4, timeMs: 300 });
+  if (scores.length < 2) return false;
+  const [a, b] = scores;
+  if (a.score < -150 || a.score > 250 || b.score > a.score - 250) return false;
+  const threat = searcher.rootScores(new Position(passFen(fen)), { depth: 3, timeMs: 200 })[0];
+  return Boolean(threat) && threat.score >= 250;
+}
+
+async function makeDefence(fen) {
+  if (SKIP.has("defend")) return null;
+  const start = new Chess(fen);
+  if (Math.abs(ahead(start)) > 3) return null;
+  const top = await analyse(fen);
+  if (top.length < 2) return null;
+  const [best, second] = top;
+  if (best.mate !== null || best.cp < -100 || best.cp > 200) return null; // holds, but no big win: that's another puzzle
+  if (value(second) > best.cp - 250 || value(second) > -200) return null; // only one move holds
+  const threat = (await analyse(passFen(fen), { multipv: 1, depth: 14 }))[0];
+  if (!threat || value(threat) < 250) return null; // nothing was really threatened
+  let depthFound = 9;
+  for (let d = 1; d <= 8; d++) {
+    if (uciString(new Searcher().bestMove(new Position(fen), { depth: d, timeMs: 4000 }).move) === best.uci) { depthFound = d; break; }
+  }
+  const rating = Math.round(Math.min(2400, 300 + (depthFound - 1) * 250) / 50) * 50;
+  const others = top.slice(1).filter((o) => value(o) >= best.cp - 50).map((o) => o.uci);
+  return { fen, line: [best.uci], theme: "defend", rating, ...(others.length ? { accept: [others] } : {}) };
 }
 
 // ---------- Bot games ----------
@@ -191,7 +244,12 @@ async function playGame() {
     const key = fen.split(" ").slice(0, 2).join(" ");
     if (ply >= 8 && !seen.has(key)) {
       seen.add(key);
-      if (promising(fen)) {
+      const defence = MODE !== "attack" && mustDefend(fen) ? await makeDefence(fen) : null;
+      if (defence) {
+        found.push(defence);
+        await writeFile(OUT, JSON.stringify(found));
+        console.log(found.length, "defend", defence.rating, defence.fen, defence.line.join(" "));
+      } else if (MODE !== "defend" && promising(fen)) {
         const puzzle = await makePuzzle(fen);
         if (puzzle) {
           found.push(puzzle);

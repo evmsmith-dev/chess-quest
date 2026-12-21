@@ -1,6 +1,6 @@
 // Rates Puzzle trainer puzzles by the bot ladder: a puzzle's rating is the rating of the weakest
 // bot that finds its first move at least 2 times in 3 (plus 100 for each further move the player
-// must find). Puzzles no bot finds get 2600.
+// must find; a mate in n is at least n × 200). Puzzles no bot finds get 2600.
 // Usage: node scripts/rate-trainer-puzzles.mjs <in.json> <out.json> [part] [parts]
 import { readFile, writeFile } from "node:fs/promises";
 import { Position, Searcher, chooseMove, uciString } from "../src/chess/engine.js";
@@ -23,6 +23,9 @@ for (const [n, p] of mine.entries()) {
     if (hits >= 2) { rating = bot.rating; break; }
   }
   p.rating = Math.min(2600, rating + ((p.line.length - 1) / 2) * 100);
+  // A long mate needs every move seen, however natural the first: mate in n is at least n × 200.
+  const mate = /^mate(\d)$/.exec(p.theme);
+  if (mate) p.rating = Math.max(p.rating, Number(mate[1]) * 200);
   if (n % 50 === 0) console.log(part, n, mine.length);
 }
 await writeFile(outFile, JSON.stringify(mine));
