@@ -176,6 +176,7 @@ async function makePuzzle(fen) {
   // check would otherwise be called a discovered attack.
   const idea = lineTheme(fen, line);
   if (!theme && idea === "double-check") theme = idea;
+  if (!theme && first[4]) theme = "promote"; // a promotion is the idea, whatever the new piece then attacks
   if (!theme && tactic && ["fork", "pin", "skewer", "discovered"].includes(tactic.id)) theme = tactic.id;
   if (!theme && idea) theme = idea;
   if (!theme) {
@@ -206,6 +207,7 @@ function mustDefend(fen) {
   const scores = searcher.rootScores(new Position(fen), { depth: 4, timeMs: 300 });
   if (scores.length < 2) return false;
   const [a, b] = scores;
+  if (game.get(uciString(a.move).slice(2, 4))) return false; // a capture: a recapture, not a defence
   if (a.score < -150 || a.score > 250 || b.score > a.score - 250) return false;
   const threat = searcher.rootScores(new Position(passFen(fen)), { depth: 3, timeMs: 200 })[0];
   return Boolean(threat) && threat.score >= 250;
@@ -219,6 +221,8 @@ async function makeDefence(fen) {
   if (top.length < 2) return null;
   const [best, second] = top;
   if (best.mate !== null || best.cp < -100 || best.cp > 200) return null; // holds, but no big win: that's another puzzle
+  // Taking back a piece is a recapture, not defending (src/lib/puzzle-sense.js drops those).
+  if (start.moves({ verbose: true }).find((m) => m.from + m.to + (m.promotion || "") === best.uci)?.captured) return null;
   if (value(second) > best.cp - 250 || value(second) > -200) return null; // only one move holds
   const threat = (await analyse(passFen(fen), { multipv: 1, depth: 14 }))[0];
   if (!threat || value(threat) < 250) return null; // nothing was really threatened

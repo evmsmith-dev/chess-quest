@@ -71,6 +71,8 @@ export function senseProblems(puzzle) {
   // 6. Defending means stopping a threat with a quiet move. Taking back a piece the opponent just
   //    took is a recapture, not defending, and the "threatens something" goal would mislead.
   if (theme === "defend" && first.captured) problems.push(`recapture, not a defence ${first.san}`);
+  // A Defend! puzzle with only kings and pawns is a pawn race, not stopping a threat.
+  if (theme === "defend" && new Chess(fen).board().flat().every((sq) => !sq || "kp".includes(sq.type))) problems.push("pawn race, not a defence");
   // 7. A puzzle no bot on the ladder finds (rated the 2600 ceiling) is engine-only.
   if (rating >= 2600) problems.push(`engine-only, no bot finds ${first.san}`);
   // 3. The end must look won to a beginner: the player is still at least 2 points up (a piece for a
@@ -102,6 +104,20 @@ export function relabelPlainCaptures(puzzles) {
 }
 
 /**
+ * A one-move fork, pin, skewer or discovered attack whose move is a promotion is about the new
+ * queen, not the pattern the new piece happens to make. Relabels those "promote" (in place).
+ */
+export function relabelPromotions(puzzles) {
+  let changed = 0;
+  for (const p of puzzles) {
+    if (p.line.length !== 1 || !["fork", "pin", "skewer", "discovered"].includes(p.theme) || !p.line[0][4]) continue;
+    p.theme = "promote";
+    changed++;
+  }
+  return changed;
+}
+
+/**
  * At most `max` puzzles may share the same line of three or more moves (in SAN), such as Qh4+ g3
  * Qxg3#: repeats feel like the same puzzle. One-move captures look alike in SAN but aren't.
  */
@@ -120,8 +136,6 @@ export function capSameLine(puzzles, max = 2) {
 /** Puzzles dropped after being looked at by eye, by FEN, with the reason. */
 export const DROPPED_BY_EYE = {
   "2k3r1/ppp1np2/2n1b3/8/4P3/3P1NpP/PB6/4KB1R b K - 2 21": "promotes, then the new piece is taken at once: confusing",
-  "5K2/1k4P1/1P6/8/8/7p/8/8 b - - 0 69": "a pawn race, not stopping a threat",
-  "5K2/1k6/1P4P1/8/7p/8/8/8 b - - 1 68": "a pawn race, not stopping a threat",
 };
 
 /** The 64 squares of a FEN as a string, for comparing positions. */

@@ -1,7 +1,7 @@
 // The "would a person see it?" rules for Puzzle trainer puzzles (src/lib/puzzle-sense.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { senseProblems, relabelPlainCaptures, capSameLine, withoutNearCopies } from "../../src/lib/puzzle-sense.js";
+import { senseProblems, relabelPlainCaptures, relabelPromotions, capSameLine, withoutNearCopies } from "../../src/lib/puzzle-sense.js";
 
 const MATE = { fen: "4k3/5R2/3B4/2N4P/8/P7/5PP1/6K1 w - - 1 71", line: ["f7f8"], theme: "mate1", rating: 400 };
 
@@ -41,4 +41,15 @@ test("the same three-move line appears at most twice; near-copies go", () => {
   assert.equal(capSameLine([long, long, long]).length, 2);
   const near = { ...line, fen: "6k1/5ppp/8/8/8/7P/5PP1/R5K1 w - - 0 1" };
   assert.equal(withoutNearCopies([line, near]).length, 1);
+});
+
+test("a one-move promotion is a promotion puzzle, whatever the new queen attacks", () => {
+  const p = { fen: "8/P5k1/8/8/8/8/6K1/8 w - - 0 1", line: ["a7a8q"], theme: "pin", rating: 200 };
+  assert.equal(relabelPromotions([p]), 1);
+  assert.equal(p.theme, "promote");
+});
+
+test("a Defend! puzzle with only kings and pawns is a pawn race, not a defence", () => {
+  const p = { fen: "5K2/1k4P1/1P6/8/8/7p/8/8 b - - 0 69", line: ["h3h2"], theme: "defend", rating: 400 };
+  assert.ok(senseProblems(p).some((r) => r.startsWith("pawn race")));
 });
