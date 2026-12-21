@@ -619,6 +619,9 @@ html.no-coords .coord { display: none; }
 .toggles { display: grid; gap: 2px; background: var(--bg); border-radius: 14px; padding: 4px 12px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-weight: 600; padding: 4px 0; }
 .toggle + .toggle { border-top: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); }
+/* A switch that only matters while the one above it is on. */
+.toggle.is-sub { padding-left: 14px; }
+.toggle:has(input:not(:checked)) + .toggle.is-sub { display: none; }
 .toggle small { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
 .toggle input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--primary); flex: none; }
 .bar-clock { margin-left: 8px; font-variant-numeric: tabular-nums; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--card); color: var(--muted); }

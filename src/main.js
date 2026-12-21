@@ -943,7 +943,7 @@ byId("settings-btn").addEventListener("click", () => {
 byId("menu-look").addEventListener("click", () => closeTopThen(openLook));
 // Moving pieces during a game: the same switches as in Settings (premoves only in online games).
 byId("menu-moving").addEventListener("click", () => closeTopThen(() => {
-  byId("moving-premoves").hidden = byId("menu-overlay").dataset.kind !== "online";
+  for (const id of ["moving-premoves", "moving-auto-premoves"]) byId(id).hidden = byId("menu-overlay").dataset.kind !== "online";
   openOverlay("moving-overlay");
 }));
 

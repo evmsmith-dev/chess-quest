@@ -267,7 +267,8 @@
           <summary><span class="fold-emoji" aria-hidden="true">🌐</span><span class="fold-text"><strong>Online games</strong><small>Reactions, premoves, alerts</small></span></summary>
           <div class="toggles">
             <label class="toggle"><span>Emoji reactions<small>Send and see a few friendly emoji. No chat</small></span><input type="checkbox" data-setting="reactions"></label>
-            <label class="toggle"><span>Premoves<small>Set up your next moves while you wait. They play by themselves if they’re legal</small></span><input type="checkbox" data-setting="premoves"></label>
+            <label class="toggle"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" data-setting="premoves"></label>
+            <label class="toggle is-sub"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" data-setting="autoPremoves"></label>
             <label class="toggle"><span>“Your move” alerts<small>A chime when it’s your turn and you’re in another app</small></span><input type="checkbox" data-setting="turnAlerts"></label>
             <button type="button" id="notify-btn" class="install-setting-btn notify-btn" hidden>🔔 Also show a notification</button>
           </div>
@@ -704,7 +705,8 @@
         <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" data-setting="legalDots"></label>
         <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
         <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" data-setting="confirmMoves"></label>
-        <label class="toggle" id="moving-premoves"><span>Premoves<small>Set up your next moves while you wait. They play by themselves if they’re legal</small></span><input type="checkbox" data-setting="premoves"></label>
+        <label class="toggle" id="moving-premoves"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" data-setting="premoves"></label>
+        <label class="toggle is-sub" id="moving-auto-premoves"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" data-setting="autoPremoves"></label>
       </div>
       <p class="overlay-note">Changes work right away, and stay for your next games.</p>
     </div>
