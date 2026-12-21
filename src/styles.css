@@ -367,7 +367,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   gap: 6px;
   padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }
-.board-screen.has-material { --mat-h: calc(var(--mat-bar) + 12px); }
+.board-screen.has-material { --mat-h: calc(var(--mat-bar) + 14px); }
 .play-header { grid-area: header; display: flex; align-items: center; gap: 10px; }
 .play-title { flex: 1; text-align: center; min-width: 0; }
 .play-title h2 { margin: 0; font-size: 1.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -398,13 +398,20 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .bar-plus { flex: none; margin-left: 6px; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 /* Who's ahead in pieces. The green is the same in both themes: white, black and the page all stand
    out on it (3 to 1 or more), which black on a dark page doesn't. The yellow mark is even. */
-.material-bar { position: relative; flex: none; height: var(--mat-bar); margin: 3px 4px 5px; border-radius: 9px; background: #5b8c72; }
-.material-bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: #ffc83d; box-shadow: 0 0 0 1.5px #0b0b0b; }
+.material-bar { position: relative; flex: none; height: var(--mat-bar); margin: 6px 4px 6px; border-radius: 9px; background: #5b8c72; }
+.material-bar::after { content: ""; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(255, 255, 255, 0.6); } /* even */
 .material-fill { min-width: 12px; position: absolute; top: 4px; bottom: 4px; border-radius: 5px; transition: width 0.3s; }
 .material-fill.is-white { background: #fff; }
 .material-fill.is-black { background: #0b0b0b; }
 .material-fill.is-ahead { left: 50%; }
 .material-fill.is-behind { right: 50%; }
+/* Where the lead reaches: the leader's colour with the number, ringed in yellow. Kept inside the bar. */
+.material-knob { --size: calc(var(--mat-bar) + 6px); position: absolute; top: 50%; z-index: 1; width: var(--size); height: var(--size);
+  left: clamp(calc(var(--size) / 2), var(--at), calc(100% - var(--size) / 2)); transform: translate(-50%, -50%); transition: left 0.3s;
+  border-radius: 50%; border: 3px solid #ffc83d; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); display: grid; place-items: center;
+  font-weight: 800; font-size: 0.72rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.material-knob.is-white { background: #fff; color: #111; }
+.material-knob.is-black { background: #0b0b0b; color: #fff; }
 .bar-status { font-weight: 600; color: var(--primary); font-size: 0.9rem; }
 .thinking::after { content: "…"; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
@@ -489,7 +496,7 @@ button.mv { font: inherit; font-weight: 600; color: inherit; background: none; b
 @media (max-width: 374px) { .game-controls { gap: 6px; } .game-controls .control { padding-left: 6px; padding-right: 6px; } .view-bar { font-size: 0.92rem; } .view-bar button { padding: 0 10px; font-size: inherit; } }
 /* Short phones (a small phone's browser): a slimmer bar and a slightly smaller board, so the panel still fits. */
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 720px) {
-  .board-screen.has-material { --mat-bar: 14px; }
+  .board-screen.has-material { --mat-bar: 16px; }
   .has-material .side-col { gap: 6px; }
   .has-material .message { padding: 8px 14px; min-height: 40px; }
   .has-material .board-col { width: min(100%, max(292px, calc(100dvh - 370px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }

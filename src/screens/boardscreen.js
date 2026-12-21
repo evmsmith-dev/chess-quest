@@ -142,7 +142,15 @@ function drawMaterial() {
   const fill = el.firstElementChild;
   fill.hidden = !mine;
   fill.className = `material-fill is-${balance > 0 ? "white" : "black"} is-${mine > 0 ? "ahead" : "behind"}`;
-  fill.style.width = `${(Math.min(Math.abs(mine), FULL_LEAD) / FULL_LEAD) * 50}%`;
+  const reach = (Math.min(Math.abs(mine), FULL_LEAD) / FULL_LEAD) * 50;
+  fill.style.width = `${reach}%`;
+  // The knob sits where the lead reaches, in the leader's colour, with the number: a knob in the
+  // middle would read as "even" (owner's report), so there's none when it is even.
+  const knob = el.querySelector(".material-knob");
+  knob.hidden = !mine;
+  knob.className = `material-knob is-${balance > 0 ? "white" : "black"}`;
+  knob.textContent = Math.abs(mine) > 99 ? "99+" : String(Math.abs(mine));
+  knob.style.setProperty("--at", `${50 + (mine > 0 ? reach : -reach)}%`);
   const by = `by ${Math.abs(mine)}`;
   el.setAttribute("aria-label", !mine ? "Even in pieces" : you ? `You're ${mine > 0 ? "ahead" : "behind"} ${by} in pieces` : `${balance > 0 ? "White" : "Black"} is ahead ${by} in pieces`);
 }
