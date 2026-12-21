@@ -145,3 +145,28 @@ test("each practice tile opens its practice, and Back to Challenges works from t
   await page.locator("#practice-second-btn").click();
   await expect(page.locator("#second-overlay")).toBeVisible();
 });
+
+test("the path's card is green like the daily puzzle's, and easy to read in both themes", async ({ page }) => {
+  await openApp(page, { storage: { ...PLAYER, path: { day: TODAY, lesson: true, puzzles: 0, game: false, hidden: false } } });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    const { path, daily, worst } = await page.evaluate(() => {
+      const background = (s) => getComputedStyle(document.querySelector(s)).backgroundImage;
+      const rgb = (c) => { const n = c.match(/[\d.]+/g).map(Number); return { c: n.slice(0, 3), a: n[3] ?? 1 }; };
+      const over = (top, under, a) => top.map((v, i) => v * a + under[i] * (1 - a));
+      const light = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const green = rgb(background("#path-card").match(/rgb\([^)]*\)/)[0]).c; // the lightest part
+      const ratios = [...document.querySelectorAll("#path-card :is(h2, strong, small, .path-count, .path-go)")].filter((e) => e.offsetParent).map((e) => {
+        const step = e.closest(".path-step");
+        const fade = step ? Number(getComputedStyle(step).opacity) : 1;
+        let under = green;
+        if (step) { const s = rgb(getComputedStyle(step).backgroundColor); under = over(s.c, green, s.a * fade); }
+        const text = rgb(getComputedStyle(e).color);
+        return (light(over(text.c, under, text.a * fade)) + 0.05) / (light(under) + 0.05);
+      });
+      return { path: background("#path-card"), daily: background("#daily-card"), worst: Math.min(...ratios) };
+    });
+    expect(path, theme).toBe(daily);
+    expect(worst, `contrast, ${theme}`).toBeGreaterThanOrEqual(4.5);
+  }
+});

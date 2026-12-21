@@ -127,15 +127,18 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .continue-text { flex: 1; }
 .continue-go { font-weight: 700; color: var(--primary); font-size: 1.2rem; }
 
-.path-card { background: var(--card); border: 2px solid var(--accent); border-radius: 22px; padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 12px; }
-.path-card.is-done { border-color: var(--primary); }
+/* The same green as the daily puzzle's card, which it stands in for: Home always has one green card.
+   Everything on it is white or see-through black, in both themes. */
+.path-card { --text: #fff; --muted: rgba(255, 255, 255, 0.93); color: var(--text); background: linear-gradient(135deg, #2a7a5c, #1f5c45); border: 2px solid var(--accent); border-radius: 22px; padding: 12px 14px; box-shadow: var(--shadow); margin-bottom: 12px; }
+:root[data-theme="dark"] .path-card { background: linear-gradient(135deg, #2a7a5c, #164534); }
+.path-card.is-done { border-color: rgba(255, 255, 255, 0.35); }
 .path-head { display: flex; align-items: center; gap: 8px; }
 .path-head h2 { margin: 0; font-size: 1.25rem; flex: 1; }
 .path-count { color: var(--muted); font-weight: 600; white-space: nowrap; }
-.path-head .icon-button { width: 44px; height: 44px; min-width: 44px; font-size: 1rem; }
+.path-head .icon-button { width: 44px; height: 44px; min-width: 44px; font-size: 1rem; background: rgba(0, 0, 0, 0.24); color: #fff; box-shadow: none; }
 .path-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
-.path-step { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 14px; background: var(--bg); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
-.path-step.is-done { opacity: 0.7; }
+.path-step { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 14px; background: rgba(0, 0, 0, 0.26); color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.path-step.is-done { opacity: 0.8; }
 .path-step.is-done strong { text-decoration: line-through; text-decoration-thickness: 2px; }
 .path-icon { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; }
 .path-icon svg, .path-icon img { width: 36px; height: 36px; }
