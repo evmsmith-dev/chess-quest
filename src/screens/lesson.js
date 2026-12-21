@@ -1,4 +1,5 @@
 // Runs a Learn lesson: its Tip Card, then each task in turn.
+import { markPath } from "../lib/path.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, gameOutcome, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove } from "../chess/bot.js";
 import { starTargets, starMove, starPar, judgeMove, taskStartFen, parseUci } from "../lib/tasks.js";
@@ -186,6 +187,7 @@ function miss(message) {
 }
 
 function finishLesson() {
+  markPath("lesson");
   const stars = L.mistakes === 0 ? 3 : L.mistakes <= 2 ? 2 : 1;
   const progress = lessonProgress();
   const before = progress[L.lesson.id]?.stars || 0;

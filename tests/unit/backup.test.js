@@ -34,6 +34,7 @@ const PLAYER = {
   milestones: { bestStreak: 8, reviews: 2 },
   achievements: { "first-lesson": 100 },
   secondChances: { cards: [CARD], done: ["8/8/8/8/8/8/8/K1k5 w - -"] },
+  trainer: { rating: 820, tried: 30, solved: 21, streak: 2, best: 7, recent: ["abc1", "x9"] },
   rating: { value: 640, games: 12, best: 700, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 640, bot: "beginner", result: "win" }] },
   botStart: "skipped",
   gamePrefs: { level: "beginner", color: "w", coach: true, undo: true, hints: true },

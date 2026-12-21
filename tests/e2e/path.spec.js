@@ -1,0 +1,124 @@
+// Today's path on Home, and the Puzzle trainer.
+import { test, expect } from "@playwright/test";
+import { openApp, tapMove } from "./helpers.js";
+
+// The service worker would answer data/trainer.json from its cache instead of the route below.
+test.use({ serviceWorkers: "block" });
+
+// Two mate-in-1 puzzles stand in for data/trainer.json, so these tests don't depend on its contents.
+const TRAINER = [
+  { fen: "4k3/5R2/3B4/2N4P/8/P7/5PP1/6K1 w - - 1 71", line: ["f7f8"], theme: "mate1", rating: 400 },
+  { fen: "rk6/1p3pp1/4b2p/p7/8/K7/1r6/8 b - - 5 68", line: ["b2a2"], theme: "mate1", rating: 420 },
+];
+async function open(page, storage = {}) {
+  await page.route("**/data/trainer.json", (route) => route.fulfill({ json: TRAINER }));
+  // Today's daily puzzle already solved, so the path's puzzle step is a trainer puzzle.
+  const days = [-1, 0, 1].map((d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10));
+  await openApp(page, { clock: false, storage: { daily: Object.fromEntries(days.map((d) => [d, { puzzle: { mistakes: 0, hints: 0 } }])), ...storage } });
+}
+/** The puzzle on screen: true for the White one (Rf8#), false for the Black one (Ra2#). */
+async function whiteToMove(page) {
+  await expect(page.locator("#message")).toContainText("to move.");
+  await page.waitForTimeout(500); // a Black puzzle turns the board around first
+  return (await page.locator("#message").textContent()).includes("White to move");
+}
+const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`chessQuest_${k}`)), key);
+
+test("the Puzzle trainer: first try moves your level up, a miss moves it down, and Next brings another", async ({ page }) => {
+  await open(page);
+  await page.locator("#challenges-btn").click();
+  await expect(page.locator("#trainer-btn")).toContainText("level ≈400");
+  await page.locator("#trainer-btn").click();
+  await expect(page.locator("#play-title")).toContainText("Puzzle trainer");
+  await expect(page.locator("#play-sub")).toHaveText("Your level ≈400");
+  // Solve whichever of the two came up.
+  const white = await whiteToMove(page);
+  if (white) await tapMove(page, "f7", "f8"); else await tapMove(page, "b2", "a2");
+  await expect(page.locator("#message")).toContainText("is checkmate");
+  await expect(page.locator("#message")).toContainText("Your level ≈");
+  const first = await saved(page, "trainer");
+  expect(first.rating).toBeGreaterThan(400);
+  expect(first.streak).toBe(1);
+  await page.locator("#ctl-next").click();
+  await expect(page.locator("#play-sub")).toContainText("1 in a row");
+  // A wrong move, then the answer: not a first try.
+  const rook = await whiteToMove(page);
+  if (rook) { await tapMove(page, "f7", "f6"); await page.waitForTimeout(1200); await tapMove(page, "f7", "f8"); }
+  else { await tapMove(page, "b2", "b3"); await page.waitForTimeout(1200); await tapMove(page, "b2", "a2"); }
+  await expect(page.locator("#message")).toContainText("Solved!");
+  const second = await saved(page, "trainer");
+  expect(second.rating).toBeLessThan(first.rating);
+  expect(second.streak).toBe(0);
+  expect(second.tried).toBe(2);
+  // Skipping counts as not solved.
+  await page.locator("#ctl-next").click();
+  await page.locator("#controls").getByRole("button", { name: /Skip/ }).click();
+  expect((await saved(page, "trainer")).tried).toBe(3);
+});
+
+test("Today's path: three steps tick off, the day is celebrated once, and the badge is earned", async ({ page }) => {
+  await open(page);
+  const card = page.locator("#path-card");
+  await expect(card).toBeVisible();
+  await expect(page.locator("#path-count")).toHaveText("0 of 3");
+  await expect(page.locator('[data-path="lesson"]')).toBeVisible();
+  // The puzzle step opens the trainer; solving ticks it.
+  await page.locator('[data-path="puzzle"]').click();
+  await expect(page.locator("#play-title")).toContainText("Puzzle trainer");
+  const rook = await whiteToMove(page);
+  if (rook) await tapMove(page, "f7", "f8"); else await tapMove(page, "b2", "a2");
+  await expect(page.locator("#message")).toContainText("checkmate");
+  await page.locator("#controls").getByRole("button", { name: /Home/ }).click();
+  await expect(page.locator("#path-count")).toHaveText("1 of 3");
+  await expect(page.locator('[data-path="puzzle"]')).toHaveClass(/is-done/);
+  // The game step: a bot game finished (here, resigned) ticks it.
+  await page.locator('[data-path="game"]').click();
+  await page.locator("#start-game-btn").click();
+  await page.getByRole("button", { name: "Game menu" }).click();
+  await page.locator("#menu-resign").click();
+  await page.locator("#confirm-ok").click();
+  await expect(page.locator("#result-overlay")).toBeVisible();
+  await page.locator("#result-overlay .overlay-close").click();
+  await page.goBack();
+  await expect(page.locator("#path-count")).toHaveText("2 of 3");
+  // The lesson step, done by a lesson finished today.
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("chessQuest_path")); p.lesson = true; localStorage.setItem("chessQuest_path", JSON.stringify(p)); });
+  await page.reload();
+  await expect(page.locator("#path-count")).toHaveText("3 of 3");
+  await expect(page.locator("#path-done")).toBeVisible();
+  await expect(page.locator("#path-steps")).toBeHidden(); // folded to one line
+  expect((await saved(page, "path")).celebrated).toBe(true);
+});
+
+test("✕ hides the path until tomorrow, and Settings can switch it off", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#path-steps [data-path]")).toHaveCount(3);
+  await page.locator("#path-hide").click();
+  await expect(page.locator("#path-card")).toBeHidden();
+  expect((await saved(page, "path")).hidden).toBe(true);
+  await page.reload();
+  await expect(page.locator("#path-card")).toBeHidden();
+  await page.evaluate(() => localStorage.removeItem("chessQuest_path"));
+  await page.reload();
+  await expect(page.locator("#path-card")).toBeVisible();
+  await page.locator("#settings-btn").click();
+  await page.locator('#settings-overlay [data-setting="todayPath"]').uncheck();
+  await page.locator("#settings-overlay .overlay-close").click();
+  await expect(page.locator("#path-card")).toBeHidden();
+});
+
+test("until it's solved, the path's puzzle step is the daily puzzle", async ({ page }) => {
+  await page.route("**/data/trainer.json", (route) => route.fulfill({ json: TRAINER }));
+  await openApp(page, { clock: false });
+  await expect(page.locator('[data-path="puzzle"]')).toContainText("Today's daily puzzle");
+  await page.locator('[data-path="puzzle"]').click();
+  await expect(page.locator("#play-title")).toHaveText("Daily puzzle");
+});
+
+test("on a phone each step is one line", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone only");
+  await open(page);
+  await expect(page.locator('[data-path="game"] small')).toBeHidden();
+  const height = (await page.locator("#path-card").boundingBox()).height;
+  expect(height).toBeLessThan(260);
+});

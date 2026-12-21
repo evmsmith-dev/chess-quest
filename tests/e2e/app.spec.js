@@ -633,8 +633,16 @@ test("without a share sheet, the link is copied", async ({ page }) => {
   expect(await page.evaluate(() => window.__copied)).toBe(new URL("./", page.url()).href);
 });
 
-test("Home points new players at Learn, and the three ways to play share one card", async ({ page }) => {
+test("with Today's path, newcomers get one starting point, not two", async ({ page }) => {
   await openApp(page);
+  await expect(page.locator("#path-card")).toBeVisible();
+  await expect(page.locator('[data-path="lesson"]')).toContainText("Lesson:");
+  await expect(page.locator("#start-here")).toBeHidden();
+  await expect(page.locator("#learn-card")).not.toHaveClass(/is-featured/);
+});
+
+test("Home points new players at Learn, and the three ways to play share one card", async ({ page }) => {
+  await openApp(page, { storage: { settings: { todayPath: false } } });
   await expect(page.locator("#start-here")).toBeVisible();
   await expect(page.locator("#learn-card")).toHaveClass(/is-featured/);
   const top = async (selector) => (await page.locator(selector).boundingBox()).y;
@@ -651,7 +659,7 @@ test("Learn comes first on Home until you've settled in", async ({ page }) => {
     await page.goBack();
     await expect(page.locator("#home")).toBeVisible();
   };
-  await openApp(page);
+  await openApp(page, { storage: { settings: { todayPath: false } } }); // with the path on, it leads instead
   expect(await order()).toEqual(["learn-card", "daily"]);
   await reopen({ lessons: { board: { stars: 3 }, rook: { stars: 3 } } });
   expect(await order()).toEqual(["learn-card", "daily"]);

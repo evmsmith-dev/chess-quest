@@ -94,7 +94,7 @@ function cleanSettings(v) {
 function cleanPrefs(v) {
   if (!isObject(v) || typeof v.level !== "string" || !botById(v.level)) return null;
   const switches = ["coach", "undo", "hints"].filter((name) => typeof v[name] === "boolean");
-  return { level: v.level, ...(["w", "b", "random"].includes(v.color) ? { color: v.color } : {}), ...Object.fromEntries(switches.map((name) => [name, v[name]])) };
+  return { level: v.level, ...(["w", "b", "random"].includes(v.color) ? { color: v.color } : {}), ...Object.fromEntries(switches.map((name) => [name, v[name]])), ...([0, 5, 10, 15].includes(v.minutes) ? { minutes: v.minutes } : {}) };
 }
 
 // ---------- What's in a backup, and how two copies become one ----------
@@ -151,6 +151,17 @@ const PARTS = {
   milestones: { clean: (v) => cleanMap(v, (n) => count(n)), merge: (a, b) => mergeMaps(a, b, larger) },
   achievements: { clean: (v) => cleanMap(v, (t) => time(t) || null), merge: (a, b) => mergeMaps(a, b, smaller) },
   secondChances: { clean: cleanSecond, merge: mergeSecond },
+  // The trainer's level is an estimate, like the rating: keep the one from more puzzles.
+  trainer: {
+    clean: (v) => {
+      if (!isObject(v)) return null;
+      const [rating, tried, solved, streak, best] = [count(v.rating, 4000), count(v.tried), count(v.solved), count(v.streak), count(v.best)];
+      if ([rating, tried, solved, streak, best].includes(null)) return null;
+      const recent = Array.isArray(v.recent) ? v.recent.filter((id) => matches(id, /^[0-9a-z]{1,8}$/)).slice(-400) : [];
+      return { rating, tried, solved: Math.min(solved, tried), streak, best, recent };
+    },
+    merge: (a, b) => { const t = !a || (b && b.tried > a.tried) ? b : a; return t && { ...t, best: Math.max(a?.best || 0, b?.best || 0) }; },
+  },
   // A rating can't be added up: the one from more games is the better estimate.
   rating: { clean: cleanRating, merge: (a, b) => { const r = !a || (b && b.games > a.games) ? b : a; return r && { ...r, best: Math.max(a?.best || 0, b?.best || 0) }; } },
   // Choices: this device's own, if it has any.
