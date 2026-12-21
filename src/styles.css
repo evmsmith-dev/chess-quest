@@ -356,7 +356,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .board-screen {
   --bar-h: 34px;
   max-width: 760px;
-  height: 100dvh;
+  /* Pinned to the screen, so the page under it has no height and can't scroll. With a height of
+     100dvh the page could still be dragged on a Galaxy S26 (perhaps it reports more than it shows). */
+  position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: none;
   display: grid;
   grid-template-areas: "header" "board" "side";
   grid-template-rows: auto auto minmax(0, 1fr);
@@ -392,7 +394,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .thinking::after { content: "…"; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
 
-.side-col { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+.side-col { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
 /* Nothing in the panel gets squashed (a squashed message spills over the move list): when space
    runs out, the panel scrolls instead. */
 .side-col > * { flex-shrink: 0; }
