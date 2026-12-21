@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: an arrow going around, for mistakes to fix. Original drawing. -->
+<defs><radialGradient id="rf08a4b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f7bf9c"/><stop offset=".5" stop-color="#f08a4b"/><stop offset="1" stop-color="#ad6336"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<circle cx="100" cy="98" r="80" fill="url(#rf08a4b)"/><path d="M64 112 A40 40 0 1 0 72 68" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M68 40 V74 H102" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

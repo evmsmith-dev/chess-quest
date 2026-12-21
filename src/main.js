@@ -116,6 +116,8 @@ function renderHome() {
   byId("challenge-summary").innerHTML = total ? `${solvedCount} of ${total}<span class="visually-hidden"> solved</span>` : "";
   byId("challenge-tagline").hidden = solvedCount > 0;
 
+  renderFinished(!next, total > 0 && solvedCount === total);
+
   // Achievements.
   const earned = earnedBadges() || {};
   const badgeCount = BADGES.filter((b) => earned[b.id]).length;
@@ -127,6 +129,32 @@ function renderHome() {
   byId("rating-btn").hidden = !rating;
   if (rating) byId("rating-summary").textContent = `${ratingText(rating)} estimate`; // always called an estimate
 }
+
+/**
+ * Two full bars would look like the end of the game. Once every lesson or every challenge set is
+ * done, Learn and Challenges share a row, and what never runs out gets tiles of its own.
+ */
+function renderFinished(lessonsDone, setsDone) {
+  const finished = lessonsDone || setsDone;
+  document.querySelector(".mode-list").classList.toggle("is-finished", finished);
+  byId("practice-tiles").hidden = !finished;
+  if (!finished) return;
+  const check = '<span aria-hidden="true">✓</span> Done';
+  if (lessonsDone) {
+    const progress = lessonProgress();
+    const stars = ALL_LESSONS.reduce((n, l) => n + 3 - Math.min(3, progress[l.id]?.stars || 0), 0);
+    byId("learn-summary").innerHTML = stars ? `${homeIcon("star")} ${stars}<span class="visually-hidden"> star${stars === 1 ? "" : "s"}</span> to earn` : check;
+  }
+  if (setsDone) byId("challenge-summary").innerHTML = check;
+  byId("practice-trainer-note").textContent = `level ≈${trainerState().rating}`;
+  const { total, due, next } = secondStatus();
+  byId("practice-second-note").textContent = due ? `${due} to fix` : total ? `next ${inDays(daysUntil(next))}` : "none yet";
+  const best = Math.max(0, ...Object.values(drillBests()));
+  byId("practice-drill-note").textContent = best ? `best ${best}` : "3 minutes";
+}
+byId("practice-trainer-btn").addEventListener("click", () => startTrainer());
+byId("practice-second-btn").addEventListener("click", () => { if (secondStatus().due) startSecondChances(); else openSecondHelp(); });
+byId("practice-drill-btn").addEventListener("click", () => openDrillPicker());
 
 // ---------- Learn ----------
 
