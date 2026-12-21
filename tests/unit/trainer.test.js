@@ -56,6 +56,7 @@ test("solving moves the level up, missing moves it down, and streaks count first
 
 test("Today's path: a lesson, a puzzle and a game; a second puzzle once the lessons are done", () => {
   assert.deepEqual(pathSteps(todayPath()).map((s) => s.id), ["lesson", "puzzle", "game"]);
+  set("daily", { [todayPath().day]: { puzzle: { mistakes: 0, hints: 0 } } });
   markPath("puzzle");
   markPath("game");
   assert.equal(pathDone(todayPath()), false);
@@ -66,12 +67,35 @@ test("Today's path: a lesson, a puzzle and a game; a second puzzle once the less
   assert.equal(milestones().paths, 1);
   store.clear();
   set("lessons", Object.fromEntries(ALL_LESSONS.map((l) => [l.id, { stars: 3, at: 1 }])));
-  assert.deepEqual(pathSteps(todayPath()).map((s) => s.id), ["puzzle2", "puzzle", "game"]);
+  assert.deepEqual(pathSteps(todayPath()).map((s) => s.id), ["puzzle", "puzzle2", "game"]);
+  set("daily", { [todayPath().day]: { puzzle: { mistakes: 0, hints: 0 } } });
   markPath("puzzle");
   markPath("game");
   assert.equal(pathDone(todayPath()), false);
   markPath("puzzle");
   assert.equal(pathDone(todayPath()), true);
+});
+
+test("Today's path: only the daily puzzle ticks the daily puzzle's step", () => {
+  const done = () => pathSteps(todayPath()).filter((s) => s.done).map((s) => s.id);
+  const solveDaily = () => { set("daily", { [todayPath().day]: { puzzle: { mistakes: 0, hints: 0 } } }); markPath("puzzle"); };
+  store.clear();
+  markPath("lesson");
+  markPath("game");
+  markPath("puzzle"); // a trainer puzzle
+  assert.deepEqual(done(), ["lesson", "game"]);
+  assert.equal(milestones().paths || 0, 0);
+  solveDaily();
+  assert.deepEqual(done(), ["lesson", "puzzle", "game"]);
+  assert.equal(milestones().paths, 1);
+  // With every lesson done, the other puzzle ticks "One more puzzle".
+  store.clear();
+  set("lessons", Object.fromEntries(ALL_LESSONS.map((l) => [l.id, { stars: 3, at: 1 }])));
+  markPath("puzzle");
+  assert.deepEqual(done(), ["puzzle2"]);
+  solveDaily();
+  assert.deepEqual(done(), ["puzzle", "puzzle2"]);
+  store.clear();
 });
 
 test("Today's path starts again each day, and hiding lasts for the day", () => {

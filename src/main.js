@@ -224,14 +224,15 @@ function renderPath() {
   const days = `${streak} day${streak === 1 ? "" : "s"}`;
   const text = {
     lesson: () => [homeIcon("learn"), lesson ? `Lesson: ${lesson.title}` : "A lesson", "Learn something new"],
-    // Until it's solved, the daily puzzle is the puzzle step, so the two don't compete.
-    puzzle: () => (dailyOpen() ? [homeIcon("puzzle"), "Today's daily puzzle", "The same puzzle for everyone"]
+    // The puzzle step is the daily puzzle, to solve and then to play again. (Solved today before
+    // the path was there to tick: a trainer puzzle.)
+    puzzle: (done) => (done || dailyOpen() ? [homeIcon("puzzle"), "Today's daily puzzle", "The same puzzle for everyone"]
       : [homeIcon("puzzle"), "A puzzle at your level", theme && !path.lesson ? `On today's lesson: ${THEME_NAME[theme]}` : `Puzzle trainer · level ≈${trainerState().rating}`]),
     puzzle2: () => [homeIcon("puzzle"), "One more puzzle", "Puzzle trainer"],
     game: () => [botFace(bot.id), `A game against ${bot.name}`, "Win, lose or draw: it counts"],
   };
   byId("path-steps").innerHTML = steps.map((s) => {
-    const [icon, title, small] = text[s.id]();
+    const [icon, title, small] = text[s.id](s.done);
     const flame = s.id === "puzzle" && streak > 0;
     return `<li><button type="button" class="path-step${s.done ? " is-done" : ""}" data-path="${s.id}" aria-label="${title}${flame ? `, daily puzzle streak: ${days}` : ""}${s.done ? ", done" : ""}">
       <span class="path-icon" aria-hidden="true">${s.done ? homeIcon("done") : icon}</span>
@@ -268,7 +269,7 @@ byId("path-steps").addEventListener("click", (e) => {
     const bot = nextUpBot(readJson("games", {}));
     if (bot) chooseBot(bot.id);
     openNewGame();
-  } else if (step === "puzzle" && dailyOpen()) {
+  } else if (step === "puzzle" && (dailyOpen() || pathSteps(todayPath()).find((s) => s.id === "puzzle").done)) {
     byId("daily-btn").click();
   } else {
     const lesson = nextLesson();

@@ -29,6 +29,24 @@ test("the daily puzzle is on Home once: in Today's path, or on its own card", as
   await expect(page.locator("#daily-streak")).toContainText("2-day streak");
 });
 
+test("another puzzle doesn't tick the daily puzzle", async ({ page }) => {
+  await openApp(page, { storage: { ...PLAYER, path: { day: TODAY, lesson: true, puzzles: 1, game: true, hidden: false } } });
+  await expect(page.locator("#path-count")).toHaveText("2 of 3");
+  await expect(page.locator('[data-path="puzzle"]')).not.toHaveClass(/is-done/);
+  await page.locator('[data-path="puzzle"]').click();
+  await expect(page.locator("#play-title")).toHaveText("Daily puzzle");
+});
+
+test("the solved daily puzzle can be played again from the path", async ({ page }) => {
+  const daily = { ...PLAYER.daily, [TODAY]: { puzzle: { mistakes: 0, hints: 0 } } };
+  await openApp(page, { storage: { ...PLAYER, daily, path: { day: TODAY, lesson: false, puzzles: 1, game: false, hidden: false } } });
+  const step = page.locator('[data-path="puzzle"]');
+  await expect(step).toHaveClass(/is-done/);
+  await expect(step).toContainText("Today's daily puzzle");
+  await step.click();
+  await expect(page.locator("#play-title")).toHaveText("Daily puzzle"); // not the endless trainer
+});
+
 test("each card describes itself until something there is finished", async ({ page }) => {
   await openApp(page);
   for (const id of ["learn", "challenge", "play"]) await expect(page.locator(`#${id}-tagline`)).toBeVisible();
@@ -40,7 +58,8 @@ test("each card describes itself until something there is finished", async ({ pa
 
 test("a finished path cheers with the coach, or a check mark when he's switched off", async ({ page }) => {
   const path = { day: TODAY, lesson: true, puzzles: 1, game: true, hidden: false, celebrated: true };
-  await openApp(page, { storage: { ...PLAYER, path } });
+  const daily = { ...PLAYER.daily, [TODAY]: { puzzle: { mistakes: 0, hints: 0 } } };
+  await openApp(page, { storage: { ...PLAYER, daily, path } });
   await expect(page.locator("#path-done")).toContainText("All done today!");
   await expect(page.locator("#path-done-face .coach-img")).toBeVisible();
   await page.evaluate(() => localStorage.setItem("chessQuest_settings", JSON.stringify({ coach: false })));

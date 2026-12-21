@@ -14,13 +14,20 @@ export function todayPath(day = dateKey()) {
   return saved?.day === day ? saved : { day, lesson: false, puzzles: 0, game: false, hidden: false, celebrated: false };
 }
 
-/** Steps for today: [{ id: "lesson" | "puzzle" | "puzzle2" | "game", done }]. */
+/** True once the daily puzzle of `day` is solved. */
+const dailySolved = (day) => Boolean(readJson("daily", {})[day]?.puzzle);
+
+/**
+ * Steps for today: [{ id: "lesson" | "puzzle" | "puzzle2" | "game", done }]. The puzzle step is the
+ * daily puzzle until that's solved, so no other puzzle ticks it (Home shows the daily puzzle only
+ * here, and a tick would hide that the streak still needs it). Another puzzle ticks "puzzle2".
+ */
 export function pathSteps(path, left = lessonsLeft()) {
-  return [
-    left ? { id: "lesson", done: path.lesson } : { id: "puzzle2", done: path.puzzles >= 2 },
-    { id: "puzzle", done: path.puzzles >= 1 },
-    { id: "game", done: path.game },
-  ];
+  const daily = dailySolved(path.day);
+  const puzzle = { id: "puzzle", done: daily && path.puzzles >= 1 };
+  const game = { id: "game", done: path.game };
+  return left ? [{ id: "lesson", done: path.lesson }, puzzle, game]
+    : [puzzle, { id: "puzzle2", done: path.puzzles >= (daily ? 2 : 1) }, game];
 }
 
 export const pathDone = (path, left = lessonsLeft()) => pathSteps(path, left).every((s) => s.done);
@@ -29,12 +36,11 @@ export const pathDone = (path, left = lessonsLeft()) => pathSteps(path, left).ev
 export function markPath(step) {
   const path = todayPath();
   const left = lessonsLeft();
-  const wasDone = pathDone(path, left);
   if (step === "lesson") path.lesson = true;
   if (step === "puzzle") path.puzzles = Math.min(2, path.puzzles + 1);
   if (step === "game") path.game = true;
   writeJson("path", path);
-  if (!wasDone && pathDone(path, left) && !path.counted) {
+  if (pathDone(path, left) && !path.counted) {
     path.counted = true;
     writeJson("path", path);
     bump("paths");

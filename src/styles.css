@@ -219,6 +219,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .install-text h2 { margin: 0; font-size: 1.1rem; }
 .install-text p { margin: 2px 0 0; color: var(--muted); }
 .install-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.install-actions .link-button, .invite-actions .link-button { min-height: 44px; }
 .install-actions .primary { border: 0; border-radius: 999px; padding: 8px 18px; font-weight: 700; min-height: 44px; }
 
 /* ---------- List pages ---------- */
