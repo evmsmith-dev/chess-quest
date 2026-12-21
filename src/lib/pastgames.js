@@ -19,11 +19,11 @@ export const pastGames = () => {
 
 export const findPastGame = (id) => pastGames().find((g) => g.id === id) || null;
 
-/** Saves a finished game. Games with no moves, and an online game already saved, are skipped. */
+/** Saves a finished game. Games with no moves, and an online game this side already saved, are skipped. */
 export function addPastGame(game, now = Date.now()) {
   if (!game?.moves?.length) return null;
   const list = pastGames();
-  if (game.code && list.some((g) => g.code === game.code && g.moves.length === game.moves.length)) return null;
+  if (game.code && list.some((g) => g.code === game.code && g.you === game.you && g.moves.length === game.moves.length)) return null; // each side once
   const entry = { ...game, id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, date: now, kept: false };
   list.unshift(entry);
   let recent = 0;

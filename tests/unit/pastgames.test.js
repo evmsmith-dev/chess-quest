@@ -39,6 +39,7 @@ test(`up to ${MAX_KEPT} games can be kept`, () => {
 test("an online game is saved once, and notes are kept with the game", () => {
   assert.ok(addPastGame(game(1, { mode: "online", code: "ABC123" })));
   assert.equal(addPastGame(game(1, { mode: "online", code: "ABC123" })), null);
+  assert.ok(addPastGame(game(1, { mode: "online", code: "ABC123", you: "b" }))); // the other player, on a shared device
   const { id } = pastGames()[0];
   saveNotes(id, [{ ply: 3, kind: "opening", text: "x" }]);
   assert.equal(pastGames()[0].notes.length, 1);

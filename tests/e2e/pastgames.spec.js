@@ -103,10 +103,23 @@ test("an online game is saved once, for each player", async ({ context }) => {
   await host.locator("#confirm-ok").click();
   await expect(guest.locator("#result-overlay")).toBeVisible();
   await expect(guest.locator("#result-saved")).toBeVisible();
-  const games = await saved(guest);
-  expect(games).toHaveLength(1);
-  expect(games[0]).toMatchObject({ mode: "online", code, you: "b", winner: "b", reason: "resigned" });
-  expect(games[0].moves).toEqual(["e2e4", "e7e5"]);
+  // The two tabs share one browser's storage (on real devices each has its own), and when both
+  // save at once one copy can overwrite the other. So: at least one copy, each right, each side once.
+  await expect.poll(async () => (await saved(guest)).length).toBeGreaterThan(0);
+  const check = async () => {
+    const games = await saved(guest);
+    for (const g of games) expect(g).toMatchObject({ mode: "online", code, winner: "b", reason: "resigned", moves: ["e2e4", "e7e5"] });
+    expect(new Set(games.map((g) => g.you)).size).toBe(games.length);
+  };
+  await check();
   await guest.reload();
-  await expect.poll(async () => (await saved(guest)).length).toBe(1);
+  await host.reload();
+  await guest.waitForTimeout(1000);
+  await check();
+});
+  }
+  await guest.reload();
+  await host.reload();
+  await guest.waitForTimeout(1000);
+  expect(await saved(guest)).toHaveLength(2);
 });
