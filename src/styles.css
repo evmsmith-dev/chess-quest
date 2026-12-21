@@ -319,9 +319,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 #trainer-stats[hidden] { display: none; }
 #trainer-seen { grid-column: 1 / -1; }
 #trainer-seen .progress-bar { background: var(--card); }
-.trainer-how { margin-bottom: 14px; }
-.trainer-how .how-steps { padding: 0 8px 8px; }
-.trainer-how .how-steps li { background: var(--card); }
 #play-sub { container-type: inline-size; }
 @container (max-width: 13.5rem) { .wide-only { display: none; } } /* large text on a small phone */
 .level-bar { display: inline-block; vertical-align: middle; width: 64px; height: 8px; margin: 0 8px; border-radius: 999px; background: var(--primary-soft); overflow: hidden; }

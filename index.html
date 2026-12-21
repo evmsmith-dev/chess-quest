@@ -633,24 +633,35 @@
     </div>
   </div>
 
+  <!-- The "?": how it works. The player's own record is a pop-up of its own, from the level. -->
   <div id="trainer-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="trainer-heading" hidden>
     <div class="overlay-backdrop" data-close></div>
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
-      <h2 id="trainer-heading"><img class="heading-icon" src="icons/home/puzzle.svg" alt="" width="28" height="28"> Puzzle trainer</h2>
-      <p id="trainer-now" class="trainer-level"></p>
-      <div id="trainer-stats" class="result-stats"></div>
-      <details id="trainer-how" class="setting-fold trainer-how">
-        <summary><span class="fold-text"><strong>How it works</strong><small>Puzzles that match your level, and they never run out.</small></span></summary>
+      <h2 id="trainer-heading"><img class="heading-icon" src="icons/home/puzzle.svg" alt="" width="28" height="28"> How it works</h2>
+      <p>Puzzles that match your level, and they never run out.</p>
       <ol class="how-steps">
         <li><span class="how-picture" aria-hidden="true">⬆️</span><span><strong>Solve it on your first try</strong><small>You earn points. Every 100 points is a new level, with harder puzzles.</small></span></li>
         <li><span class="how-picture" aria-hidden="true">⬇️</span><span><strong>A wrong move, a hint or Skip</strong><small>You lose a few points, so puzzles never get too hard.</small></span></li>
         <li><span class="how-picture" aria-hidden="true"><img src="icons/home/rating.svg" alt="" width="40" height="40"></span><span><strong>It's not your Rating</strong><small>Your level comes from these puzzles. Your Rating comes from games against bots.</small></span></li>
       </ol>
-      </details>
       <div class="result-actions">
         <button type="button" id="trainer-ok" class="primary" data-close>Got it</button>
         <button type="button" id="trainer-rules" class="secondary" hidden>Rules of chess</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="record-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="record-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="record-heading"><img class="heading-icon" src="icons/home/puzzle.svg" alt="" width="28" height="28"> Your record</h2>
+      <p id="trainer-now" class="trainer-level"></p>
+      <div id="trainer-stats" class="result-stats"></div>
+      <p id="trainer-none" hidden>Solve your first puzzle to start your record.</p>
+      <div class="result-actions">
+        <button type="button" id="record-ok" class="primary" data-close>Got it</button>
       </div>
     </div>
   </div>

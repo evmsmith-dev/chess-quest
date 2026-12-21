@@ -20,6 +20,11 @@ const OPENERS = {
     await page.locator("#challenges-btn").click();
     await page.locator("#trainer-help").click();
   },
+  "record-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#trainer-btn").click();
+    await page.locator("#trainer-level-btn").click();
+  },
   "newgame-overlay": async (page) => page.locator("#new-game-btn").click(),
   "rating-overlay": async (page) => {
     await page.evaluate(() => localStorage.setItem("chessQuest_rating", JSON.stringify({ value: 640, games: 3, best: 660, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 632 }, { t: 3, r: 660 }, { t: 4, r: 640 }] })));

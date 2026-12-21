@@ -63,22 +63,23 @@ test("the Puzzle trainer explains itself the first time, and from its ?", async 
   await page.locator("#challenges-btn").click();
   await page.locator("#trainer-btn").click();
   await expect(page.locator("#trainer-overlay")).toBeVisible();
-  await expect(page.locator("#trainer-now")).toContainText("10 points to level 6");
-  await expect(page.locator("#trainer-now strong")).toHaveText("Level 5");
-  await expect(page.locator("#trainer-how")).toHaveAttribute("open", ""); // the first time
+  await expect(page.locator("#trainer-overlay .how-steps li")).toHaveCount(3);
   await expect(page.locator("#trainer-ok")).toBeInViewport({ ratio: 0.9 });
   await page.locator("#trainer-ok").click();
   await expect(page.locator("#trainer-overlay")).toBeHidden();
-  // The level at the top opens the record, with How it works folded.
+  // The level at the top opens the record.
   const target = await page.locator("#trainer-level-btn").evaluate((el) => { const b = el.getBoundingClientRect(); const hit = (y) => document.elementFromPoint(b.x + b.width / 2, y)?.closest("#trainer-level-btn"); return { tall: Boolean(hit(b.bottom - 43) && hit(b.bottom - 1)), onBoard: Boolean((() => { const board = document.querySelector("#board").getBoundingClientRect(); const x = Math.min(board.right - 2, Math.max(board.left + 2, b.x + b.width / 2)); return document.elementFromPoint(x, board.top + 2)?.closest("#trainer-level-btn"); })()) }; });
   expect(target, "44px to tap, none of it over the board").toEqual({ tall: true, onBoard: false });
   await page.locator("#trainer-level-btn").click();
   await expect(page.locator("#trainer-stats")).toHaveText(/Solved first try8Puzzles tried9Best run3Highest level5/);
-  await expect(page.locator("#trainer-how")).not.toHaveAttribute("open", "");
-  await page.locator("#trainer-ok").click();
-  // In the trainer the "?" explains the trainer, with the Rulebook one tap further.
+  await expect(page.locator("#trainer-now")).toContainText("10 points to level 6");
+  await expect(page.locator("#trainer-now strong")).toHaveText("Level 5");
+  await expect(page.locator("#trainer-overlay")).toBeHidden();
+  await page.locator("#record-ok").click();
+  // In the trainer the "?" only explains the trainer, with the Rulebook one tap further.
   await page.locator("#play-rules-btn").click();
   await expect(page.locator("#trainer-overlay")).toBeVisible();
+  await expect(page.locator("#record-overlay")).toBeHidden();
   await page.locator("#trainer-rules").click();
   await expect(page.locator("#rules")).toBeVisible();
   await page.goBack();
@@ -104,6 +105,11 @@ test("the trainer's record counts the puzzles there are, not a fixed number", as
   await open(page); // two puzzles stand in for the file
   await page.locator("#challenges-btn").click();
   await page.locator("#trainer-btn").click();
+  await whiteToMove(page);
+  await page.locator("#trainer-level-btn").click(); // nothing solved yet
+  await expect(page.locator("#trainer-none")).toBeVisible();
+  await expect(page.locator("#trainer-stats")).toBeHidden();
+  await page.locator("#record-ok").click();
   const seen = async () => {
     const white = await whiteToMove(page);
     if (white) await tapMove(page, "f7", "f8"); else await tapMove(page, "b2", "a2");
@@ -111,7 +117,7 @@ test("the trainer's record counts the puzzles there are, not a fixed number", as
     await page.locator("#trainer-level-btn").click();
     await expect(page.locator("#trainer-seen")).toBeVisible();
     const text = await page.locator("#trainer-seen strong").evaluate((el) => el.textContent + el.nextSibling.textContent.trimEnd());
-    await page.locator("#trainer-ok").click();
+    await page.locator("#record-ok").click();
     return text;
   };
   expect(await seen()).toBe("1 of 2");

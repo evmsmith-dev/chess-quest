@@ -119,15 +119,18 @@ export async function startTrainer({ prefer = null } = {}) {
   const puzzle = list.length && pickPuzzle(list, trainerState(), { prefer });
   if (!puzzle) return;
   startPuzzle(THEME_KIND[puzzle.theme] || "material", -1, { trainer: { puzzle } });
-  if (!readJson("trainerSeen", false)) openTrainerHelp({ how: true });
+  if (!readJson("trainerSeen", false)) openTrainerHelp();
 }
 
-/**
- * The player's record, with "How it works" folded under it (open the first time, when there's no
- * record yet). From the trainer's "?", its level, and the "?" on its Challenges card.
- */
-export function openTrainerHelp({ how = false } = {}) {
+/** How the trainer works: the first time, from its "?" and from the "?" on its Challenges card. */
+export function openTrainerHelp() {
   writeJson("trainerSeen", true);
+  document.getElementById("trainer-rules").hidden = !P?.trainer; // there, this pop-up's "?" stands in for the Rulebook's
+  openOverlay("trainer-overlay", { focus: "#trainer-ok" });
+}
+
+/** The player's record, from the level at the top of the trainer. */
+export function openTrainerRecord() {
   const { rating, tried, solved, best, top } = trainerState();
   const { level, points } = trainerLevel(rating);
   document.getElementById("trainer-now").innerHTML = `<strong>Level ${level}</strong><span class="level-bar" aria-hidden="true"><span style="width:${points}%"></span></span>${points < 100 ? `${100 - points} points to level ${level + 1}` : "The top level!"}`;
@@ -141,9 +144,8 @@ export function openTrainerHelp({ how = false } = {}) {
     document.getElementById("trainer-stats").insertAdjacentHTML("beforeend", `<div class="result-stat" id="trainer-seen"><span>Different puzzles seen</span><strong>${seen.seen.toLocaleString("en-US")}</strong> of ${seen.total.toLocaleString("en-US")}
       <div class="progress-bar small" aria-hidden="true"><span style="width:${(seen.seen / seen.total) * 100}%"></span></div></div>`);
   });
-  document.getElementById("trainer-how").open = how || !tried;
-  document.getElementById("trainer-rules").hidden = !P?.trainer; // there, this pop-up's "?" stands in for the Rulebook's
-  openOverlay("trainer-overlay", { focus: "#trainer-ok" });
+  document.getElementById("trainer-none").hidden = Boolean(tried);
+  openOverlay("record-overlay", { focus: "#record-ok" });
 }
 export const inTrainer = () => Boolean(P?.trainer);
 
