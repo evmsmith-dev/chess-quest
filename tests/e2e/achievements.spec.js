@@ -7,7 +7,7 @@ const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", impor
 
 test("solving a first puzzle earns a badge: banner, badge wall, Home summary", async ({ page }) => {
   await openApp(page, { storage: { achievements: {} } });
-  await expect(page.locator("#achievements-summary")).toHaveText("Badges for the chess skills you learn");
+  await expect(page.locator("#achievements-summary")).toContainText("0 of");
   await page.locator("#challenges-btn").click();
   await page.locator('[data-set="mate1"]').click();
   const uci = PUZZLES.mate1[0].line[0];

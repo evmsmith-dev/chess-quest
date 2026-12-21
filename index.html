@@ -34,7 +34,7 @@
   <main id="home" class="screen">
     <header class="home-header">
       <h1><span class="logo" aria-hidden="true">♞</span> Chess Quest</h1>
-      <button type="button" id="settings-btn" class="icon-button" aria-label="Settings">⚙️</button>
+      <button type="button" id="settings-btn" class="icon-button" aria-label="Settings"><img class="settings-icon" src="icons/home/settings.svg" alt="" width="28" height="28"></button>
     </header>
 
     <button type="button" id="continue-btn" class="continue-card" hidden></button>
@@ -50,16 +50,20 @@
     </section>
 
     <section id="path-card" class="path-card" aria-labelledby="path-title" hidden>
-      <div class="path-head">
+      <div id="path-head" class="path-head">
         <h2 id="path-title">Today's path</h2>
         <span id="path-count" class="path-count"></span>
         <button type="button" id="path-hide" class="icon-button small" aria-label="Hide Today's path until tomorrow">✕</button>
       </div>
       <ol id="path-steps" class="path-steps"></ol>
-      <p id="path-done" class="path-done" hidden>✅ <strong>All done for today!</strong> See you tomorrow.</p>
+      <div id="path-done" class="path-done" hidden>
+        <span id="path-done-face" class="path-done-face" aria-hidden="true"></span>
+        <p><strong>All done today!</strong><span id="path-done-note"></span></p>
+        <span id="path-done-streak" class="path-streak" hidden></span>
+      </div>
     </section>
 
-    <section class="daily-card" aria-labelledby="daily-title">
+    <section id="daily-card" class="daily-card" aria-labelledby="daily-title">
       <div class="daily-head">
         <h2 id="daily-title">Daily puzzle</h2>
         <span id="daily-date" class="daily-date"></span>
@@ -83,28 +87,37 @@
       </div>
     </section>
 
+    <!-- The descriptions show until the player has finished something there (renderHome). -->
     <div class="mode-list">
-      <section id="learn-card" class="mode-card">
-        <div class="mode-head"><span class="mode-emoji" aria-hidden="true">🎓</span><div><h2>Learn <span id="start-here" class="start-here" hidden>Start here</span></h2><p class="mode-tagline">Short lessons, from the first moves to checkmate.</p></div></div>
-        <div class="progress-bar" aria-hidden="true"><span id="learn-bar"></span></div>
-        <div class="mode-foot"><span id="learn-summary" class="mode-stat"></span><button type="button" id="learn-btn" class="play-btn">Start</button></div>
-      </section>
-      <section class="mode-card">
-        <div class="mode-head"><span class="mode-emoji" aria-hidden="true">🎯</span><div><h2>Challenges</h2><p class="mode-tagline">Puzzles with one best move. Can you find it?</p></div></div>
-        <div class="progress-bar" aria-hidden="true"><span id="challenge-bar"></span></div>
-        <div class="mode-foot"><span id="challenge-summary" class="mode-stat"></span><button type="button" id="challenges-btn" class="play-btn">Open</button></div>
-      </section>
+      <button type="button" id="learn-btn" class="mode-card slim-card">
+        <img class="mode-icon" src="icons/home/learn.svg" alt="" width="36" height="36">
+        <span class="slim-text">
+          <span class="slim-head"><strong>Learn</strong> <span id="start-here" class="start-here" hidden>Start here</span><span id="learn-summary" class="mode-stat"></span></span>
+          <small id="learn-tagline" class="mode-tagline">Short lessons, from the first moves to checkmate.</small>
+          <span class="progress-bar" aria-hidden="true"><span id="learn-bar"></span></span>
+        </span>
+      </button>
+      <button type="button" id="challenges-btn" class="mode-card slim-card">
+        <img class="mode-icon" src="icons/home/challenges.svg" alt="" width="36" height="36">
+        <span class="slim-text">
+          <span class="slim-head"><strong>Challenges</strong><span id="challenge-summary" class="mode-stat"></span></span>
+          <small id="challenge-tagline" class="mode-tagline">Puzzles with one best move. Can you find it?</small>
+          <span class="progress-bar" aria-hidden="true"><span id="challenge-bar"></span></span>
+        </span>
+      </button>
       <section class="mode-card play-card" aria-labelledby="play-heading">
-        <div class="mode-head"><span class="mode-emoji" aria-hidden="true">♟️</span><div><h2 id="play-heading">Play a game</h2><p id="play-summary" class="mode-tagline">A full game of chess. Who's your opponent?</p></div></div>
+        <div class="mode-head"><img class="mode-icon" src="icons/home/play.svg" alt="" width="36" height="36"><div><h2 id="play-heading">Play a game</h2><p id="play-tagline" class="mode-tagline">A full game of chess. Who's your opponent?</p></div></div>
         <div class="play-choices">
           <button type="button" id="new-game-btn" class="play-choice"><span class="play-choice-faces" aria-hidden="true"><img src="icons/characters/beginner.svg" alt="" width="26" height="26"><img src="icons/characters/pip.svg" alt="" width="26" height="26"><img src="icons/characters/intermediate.svg" alt="" width="26" height="26"></span>Bots</button>
           <button type="button" id="friend-btn" class="play-choice"><img class="play-choice-icon" src="icons/play/friend.svg" alt="" width="35" height="35">Friend here</button>
           <button type="button" id="online-btn" class="play-choice"><img class="play-choice-icon" src="icons/play/online.svg" alt="" width="35" height="35">Online</button>
         </div>
       </section>
-      <button type="button" id="rating-btn" class="link-row" hidden><span class="link-row-emoji" aria-hidden="true">📈</span><span class="link-row-text"><strong>Your rating <span class="estimate-tag">estimate</span></strong><small id="rating-summary"></small></span><span class="link-row-go" aria-hidden="true">›</span></button>
-      <button type="button" id="achievements-btn" class="link-row"><span class="link-row-emoji" aria-hidden="true">🏅</span><span class="link-row-text"><strong>Achievements</strong><small id="achievements-summary">Badges for the chess skills you learn</small></span><span class="link-row-go" aria-hidden="true">›</span></button>
-      <button type="button" id="rules-btn" class="link-row"><span class="link-row-emoji" aria-hidden="true">📖</span><span class="link-row-text"><strong>Rulebook</strong><small>Every rule of chess, with examples</small></span><span class="link-row-go" aria-hidden="true">›</span></button>
+      <div class="home-tiles">
+        <button type="button" id="rating-btn" class="home-tile" hidden><img class="tile-icon" src="icons/home/rating.svg" alt="" width="30" height="30"><strong>Rating</strong><small id="rating-summary"></small></button>
+        <button type="button" id="achievements-btn" class="home-tile"><img class="tile-icon" src="icons/home/badges.svg" alt="" width="30" height="30"><strong>Badges</strong><small id="achievements-summary"></small></button>
+        <button type="button" id="rules-btn" class="home-tile"><img class="tile-icon" src="icons/home/rules.svg" alt="" width="30" height="30"><strong>Rules</strong><small>How to play</small></button>
+      </div>
     </div>
   </main>
 
@@ -344,6 +357,7 @@
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="newgame-heading">Who will you play?</h2>
+      <p id="bots-won" class="bots-won" hidden></p>
       <div class="newgame-body">
         <div id="bot-picker" class="bot-picker" role="radiogroup" aria-labelledby="newgame-heading"></div>
         <div>

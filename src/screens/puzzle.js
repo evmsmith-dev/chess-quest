@@ -467,7 +467,7 @@ function solved(move, { forced = false } = {}) {
   play("win");
   buzz("win");
   const clean = P.mistakes === 0 && P.hints === 0;
-  markPath("puzzle");
+  if (!P.daily) markPath("puzzle");
   if (P.trainer) {
     const change = recordTrainer(clean);
     const theme = THEME_NAME[P.trainer.puzzle.theme];
@@ -495,6 +495,7 @@ function solved(move, { forced = false } = {}) {
   if (P.daily) {
     const record = recordDaily(dailyRecord(), P.daily, "puzzle", { mistakes: P.mistakes, hints: P.hints });
     writeJson("daily", record);
+    markPath("puzzle"); // after the record: the path's puzzle step needs it
     const { streak } = dailyStreak(P.daily);
     best("bestStreak", streak);
     window.confetti?.({ particleCount: 100, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
