@@ -32,8 +32,8 @@ import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/comm
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { secondStatus } from "./lib/second.js";
-import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, THEME_NAME } from "./screens/puzzle.js";
-import { trainerState } from "./lib/trainer.js";
+import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, openTrainerHelp, inTrainer, THEME_NAME } from "./screens/puzzle.js";
+import { trainerState, trainerLevel } from "./lib/trainer.js";
 import { todayPath, pathSteps, pathDone, markPath, setPathFlag } from "./lib/path.js";
 import { TACTIC_LESSON } from "./lib/tactics.js";
 
@@ -146,9 +146,11 @@ function renderFinished(lessonsDone, setsDone) {
     byId("learn-summary").innerHTML = stars ? `${homeIcon("star")} ${stars}<span class="visually-hidden"> star${stars === 1 ? "" : "s"}</span> to earn` : check;
   }
   if (setsDone) byId("challenge-summary").innerHTML = check;
-  byId("practice-trainer-note").textContent = `level ≈${trainerState().rating}`;
-  const { total, due, next } = secondStatus();
-  byId("practice-second-note").textContent = due ? `${due} to fix` : total ? `next ${inDays(daysUntil(next))}` : "none yet";
+  byId("practice-trainer-note").textContent = `level ${trainerLevel(trainerState().rating).level}`;
+  const { total, due, next, started } = secondStatus();
+  // The same order as on the Challenges page.
+  byId(started ? "practice-trainer-btn" : "practice-drill-btn").after(byId("practice-second-btn"));
+  byId("practice-second-note").textContent = due ? `${due} ready` : total ? `next ${inDays(daysUntil(next))}` : "none yet";
   const best = Math.max(0, ...Object.values(drillBests()));
   byId("practice-drill-note").textContent = best ? `best ${best}` : "3 minutes";
 }
@@ -221,7 +223,7 @@ byId("unit-list").addEventListener("click", (e) => {
 function secondCard() {
   const { total, due, next, started } = secondStatus();
   const status = due ? "" : total ? ` Next one ${inDays(daysUntil(next))}.` : started ? " All done! Review a game to find more." : " Tap to see how.";
-  const card = (id, end) => `<button type="button" class="set-card" id="${id}"><span class="set-emoji" aria-hidden="true">🔁</span>
+  const card = (id, end) => `<button type="button" class="set-card" id="${id}"><span class="set-emoji" aria-hidden="true">${homeIcon("again")}</span>
       <span class="set-text"><strong>Second chances</strong><small>Fix mistakes from your own games.${status}</small></span>
       <span class="set-count"${due ? "" : ' aria-hidden="true"'}>${end}</span></button>`;
   return due ? `<div class="second-row">${card("second-btn", `${due} ready`)}<button type="button" class="second-help" id="second-help" aria-label="How Second chances works"><span aria-hidden="true">?</span></button></div>`
@@ -263,7 +265,7 @@ function renderPath() {
     // The puzzle step is the daily puzzle, to solve and then to play again. (Solved today before
     // the path was there to tick: a trainer puzzle.)
     puzzle: (done) => (done || dailyOpen() ? [homeIcon("puzzle"), "Today's daily puzzle", "The same puzzle for everyone"]
-      : [homeIcon("puzzle"), "A puzzle at your level", theme && !path.lesson ? `On today's lesson: ${THEME_NAME[theme]}` : `Puzzle trainer · level ≈${trainerState().rating}`]),
+      : [homeIcon("puzzle"), "A puzzle at your level", theme && !path.lesson ? `On today's lesson: ${THEME_NAME[theme]}` : `Puzzle trainer · level ${trainerLevel(trainerState().rating).level}`]),
     puzzle2: () => [homeIcon("puzzle"), "One more puzzle", "Puzzle trainer"],
     game: () => [botFace(bot.id), `A game against ${bot.name}`, "Win, lose or draw: it counts"],
   };
@@ -327,19 +329,19 @@ onSettingsChange((settings, changes) => {
 function renderChallenges() {
   const tiers = ["Beginner", "Intermediate", "Advanced"];
   const trainer = trainerState();
-  const trainerCard = `<button type="button" class="set-card trainer-card" id="trainer-btn">
-      <span class="set-emoji" aria-hidden="true">🧩</span>
-      <span class="set-text"><strong>Puzzle trainer</strong><small>Endless puzzles at your level · level ≈${trainer.rating}${trainer.best ? ` · best run 🔥 ${trainer.best}` : ""}</small></span>
-      <span class="set-count" aria-hidden="true">➜</span>
-    </button>`;
-  const drill = `<button type="button" class="set-card drill-card" id="drill-btn">
-      <span class="set-emoji" aria-hidden="true">⚡</span>
+  const trainerCard = `<div class="second-row"><button type="button" class="set-card" id="trainer-btn">
+      <span class="set-emoji" aria-hidden="true">${homeIcon("puzzle")}</span>
+      <span class="set-text"><strong>Puzzle trainer</strong><small>Endless puzzles that match your level.${trainer.best ? ` Best run: 🔥&nbsp;${trainer.best}` : ""}</small></span>
+      <span class="set-count">level ${trainerLevel(trainer.rating).level}</span>
+    </button><button type="button" class="second-help" id="trainer-help" aria-label="How the Puzzle trainer works"><span aria-hidden="true">?</span></button></div>`;
+  const bestDrill = Math.max(0, ...Object.values(drillBests()));
+  const drill = `<button type="button" class="set-card" id="drill-btn">
+      <span class="set-emoji" aria-hidden="true">${homeIcon("drill")}</span>
       <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
-      <span class="set-count" aria-hidden="true">➜</span>
+      ${bestDrill ? `<span class="set-count">best ${bestDrill}</span>` : '<span class="set-count" aria-hidden="true">➜</span>'}
     </button>`;
-  // Second chances with positions ready stays first (they're due); then the trainer.
-  const due = secondStatus().due > 0;
-  byId("set-list").innerHTML = (due ? secondCard() + trainerCard + drill : trainerCard + (secondStatus().started ? secondCard() + drill : drill + secondCard())) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
+  // The same order as Home's practice tiles. Second chances is last until there's a first mistake to fix.
+  byId("set-list").innerHTML = (trainerCard + (secondStatus().started ? secondCard() + drill : drill + secondCard())) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
     const status = setStatus(set.id);
     const { total, solved: count } = status;
     const badge = status.perfect ? "👑 " : status.complete ? "✓ " : "";
@@ -370,6 +372,7 @@ function renderBosses() {
 }
 byId("set-list").addEventListener("click", (e) => {
   if (e.target.closest("#second-card, #second-help")) { openSecondHelp(); return; }
+  if (e.target.closest("#trainer-help")) { openTrainerHelp(); return; }
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
   if (e.target.closest("#trainer-btn")) { startTrainer(); return; }
@@ -396,7 +399,7 @@ function openSetMenu(kind) {
   byId("set-retry").hidden = !missed;
   byId("set-retry").innerHTML = `🎯 Retry missed (${missed})<small>The ones that took more than one try</small>`;
   const best = drillBests()[kind];
-  byId("set-drill").innerHTML = `⚡ Speed drill<small>${best ? `Your best: ${best}` : "3 minutes, 3 lives"}</small>`;
+  byId("set-drill").innerHTML = `${homeIcon("drill")} Speed drill<small>${best ? `Your best: ${best}` : "3 minutes, 3 lives"}</small>`;
   openOverlay("set-overlay", { focus: missed ? "#set-retry" : "#set-practice" });
 }
 byId("set-retry").addEventListener("click", () => { const k = setMenuKind; closeTopThen(() => startRetry(k)); });
@@ -1004,7 +1007,8 @@ byId("new-game-btn").addEventListener("click", () => openNewGame("bot"));
 byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
-byId("play-rules-btn").addEventListener("click", openRules);
+byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else openRules(); });
+byId("trainer-rules").addEventListener("click", () => closeTopThen(openRules));
 byId("daily-btn").addEventListener("click", () => {
   const daily = dailyPuzzle();
   if (daily) startPuzzle(daily.kind, daily.index, { daily: dateKey() });

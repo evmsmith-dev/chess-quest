@@ -65,6 +65,7 @@ export function setTitle(title, sub = "", face = "") {
   byId("play-title").textContent = title;
   if (face) byId("play-title").insertAdjacentHTML("afterbegin", face);
   byId("play-sub").textContent = sub;
+  byId("play-rules-btn").setAttribute("aria-label", "Rulebook"); // the Puzzle trainer changes it
 }
 
 /** The message box under the board. `tone` is "", "good", "bad" or "info". */

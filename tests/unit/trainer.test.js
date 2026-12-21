@@ -9,7 +9,7 @@ globalThis.localStorage = {
   removeItem: (k) => store.delete(k),
 };
 globalThis.dispatchEvent ||= () => true;
-const { trainerState, pickPuzzle, afterPuzzle, puzzleId } = await import("../../src/lib/trainer.js");
+const { trainerState, trainerLevel, pickPuzzle, afterPuzzle, puzzleId } = await import("../../src/lib/trainer.js");
 const { todayPath, pathSteps, pathDone, markPath, setPathFlag } = await import("../../src/lib/path.js");
 const { milestones } = await import("../../src/lib/achievements.js");
 const { ALL_LESSONS } = await import("../../src/content/lessons.js");
@@ -105,4 +105,11 @@ test("Today's path starts again each day, and hiding lasts for the day", () => {
   const tomorrow = todayPath("2999-01-01");
   assert.equal(tomorrow.hidden, false);
   assert.equal(tomorrow.game, false);
+});
+
+test("a trainer level is every 100 points, 1 to 26", () => {
+  assert.deepEqual(trainerLevel(100), { level: 1, points: 0 });
+  assert.deepEqual(trainerLevel(590), { level: 5, points: 90 });
+  assert.deepEqual(trainerLevel(600), { level: 6, points: 0 });
+  assert.deepEqual(trainerLevel(2600), { level: 26, points: 100 }); // the top
 });

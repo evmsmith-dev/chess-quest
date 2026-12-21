@@ -7,6 +7,8 @@ export async function openApp(page, { storage = {}, online = true, clock = true,
   // The one-time "How much chess have you played?" question is answered (skipped) unless a test
   // is about it.
   if (!askBotStart) storage = { botStart: "skipped", ...storage };
+  // The Puzzle trainer has explained itself, unless a test passes trainerSeen: false.
+  storage = { trainerSeen: true, ...storage };
   // Tests never touch the real Firebase project: they use the local backend, where tabs in one
   // browser play each other ("off" pretends Firebase isn't set up).
   void online;

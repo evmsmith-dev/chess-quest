@@ -96,7 +96,7 @@ test("speed drill: solve, lose lives, and the best score is kept", async ({ page
   await openChallenges(page);
   await page.locator("#drill-btn").click();
   await page.locator('[data-drill="mate1"]').click();
-  await expect(page.locator("#play-title")).toHaveText("⚡ Speed drill");
+  await expect(page.locator("#play-title")).toHaveText("Speed drill");
   await expect(page.locator("#ctl-hint")).toHaveCount(0);
   const order = zeroShuffle(range(MATE1));
   await solve(page, "mate1", order[0]);

@@ -9,7 +9,7 @@ import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
 import { coachLine } from "../ui/coach.js";
-import { coachFace } from "../ui/faces.js";
+import { coachFace, homeIcon } from "../ui/faces.js";
 import { setting } from "../lib/settings.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { openScreen } from "../ui/overlays.js";
@@ -74,13 +74,13 @@ function say(html, tone, { line = "", mood = "happy" } = {}) {
 
 const NOTHING_STOOD_OUT = "No single move stood out this time. Steady play counts too!";
 
-/** "🔁 Saved to Second chances", with the total at the last moment. */
+/** "Saved to Second chances", with the total at the last moment. */
 function savedNote(m) {
   const count = R.moments.filter((x) => x.saved).length;
   const last = m === R.moments[R.moments.length - 1];
   if (!count || (!last && !m.saved)) return "";
   const text = !last ? "Saved to Second chances." : `${count === 1 && m.saved ? "Saved" : `${count} position${count === 1 ? "" : "s"} saved`} to Second chances, for when you're ready.`;
-  return ` <small class="review-saved">🔁 ${text}</small>`;
+  return ` <small class="review-saved">${homeIcon("again")} ${text}</small>`;
 }
 
 async function analyse(mine) {

@@ -27,15 +27,16 @@ const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getIte
 test("the Puzzle trainer: first try moves your level up, a miss moves it down, and Next brings another", async ({ page }) => {
   await open(page);
   await page.locator("#challenges-btn").click();
-  await expect(page.locator("#trainer-btn")).toContainText("level ≈400");
+  await expect(page.locator("#trainer-btn")).toContainText("level 4");
   await page.locator("#trainer-btn").click();
   await expect(page.locator("#play-title")).toContainText("Puzzle trainer");
-  await expect(page.locator("#play-sub")).toHaveText("Your level ≈400");
+  await expect(page.locator("#play-sub")).toHaveText("Level 4");
+  await expect(page.locator("#play-sub .level-bar")).toHaveAttribute("aria-label", "0% of the way to the next level");
   // Solve whichever of the two came up.
   const white = await whiteToMove(page);
   if (white) await tapMove(page, "f7", "f8"); else await tapMove(page, "b2", "a2");
   await expect(page.locator("#message")).toContainText("is checkmate");
-  await expect(page.locator("#message")).toContainText("Your level ≈");
+  await expect(page.locator("#message")).toContainText(/\+\d+ points · \d+ to level 5/);
   const first = await saved(page, "trainer");
   expect(first.rating).toBeGreaterThan(400);
   expect(first.streak).toBe(1);
@@ -54,6 +55,39 @@ test("the Puzzle trainer: first try moves your level up, a miss moves it down, a
   await page.locator("#ctl-next").click();
   await page.locator("#controls").getByRole("button", { name: /Skip/ }).click();
   expect((await saved(page, "trainer")).tried).toBe(3);
+});
+
+test("the Puzzle trainer explains itself the first time, and from its ?", async ({ page }) => {
+  await page.route("**/data/trainer.json", (route) => route.fulfill({ json: TRAINER }));
+  await openApp(page, { clock: false, storage: { trainerSeen: false, trainer: { rating: 590, tried: 9, solved: 8, streak: 0, best: 3, recent: [] } } });
+  await page.locator("#challenges-btn").click();
+  await page.locator("#trainer-btn").click();
+  await expect(page.locator("#trainer-overlay")).toBeVisible();
+  await expect(page.locator("#trainer-now")).toHaveText("You're on level 5. 10 points to level 6.");
+  await expect(page.locator("#trainer-ok")).toBeInViewport({ ratio: 0.9 });
+  await page.locator("#trainer-ok").click();
+  await expect(page.locator("#trainer-overlay")).toBeHidden();
+  // In the trainer the "?" explains the trainer, with the Rulebook one tap further.
+  await page.locator("#play-rules-btn").click();
+  await expect(page.locator("#trainer-overlay")).toBeVisible();
+  await page.locator("#trainer-rules").click();
+  await expect(page.locator("#rules")).toBeVisible();
+  await page.goBack();
+  // A level gained says so, and Challenges shows it.
+  const white = await whiteToMove(page);
+  if (white) await tapMove(page, "f7", "f8"); else await tapMove(page, "b2", "a2");
+  await expect(page.locator("#message")).toContainText("Level 6!");
+  await expect(page.locator("#play-sub")).toContainText("Level 6");
+  await page.goBack();
+  await expect(page.locator("#trainer-btn .set-count")).toHaveText("level 6");
+  // Only the first time.
+  await page.locator("#trainer-btn").click();
+  await expect(page.locator("#message")).toContainText("to move.");
+  await expect(page.locator("#trainer-overlay")).toBeHidden();
+  await page.goBack();
+  await page.locator("#trainer-help").click();
+  await expect(page.locator("#trainer-overlay")).toBeVisible();
+  await expect(page.locator("#trainer-rules")).toBeHidden();
 });
 
 test("Today's path: three steps tick off, the day is celebrated once, and the badge is earned", async ({ page }) => {

@@ -8,6 +8,12 @@ const RECENT = 400; // puzzles not shown again until this many others have been
 export const MIN_RATING = 100;
 export const MAX_RATING = 2600;
 
+/**
+ * What players see instead of the number: a level for every 100 points, so it isn't taken for the
+ * estimated rating from bot games. `points` (0 to 99) is how far into the level they are.
+ */
+export const trainerLevel = (rating) => ({ level: Math.floor(rating / 100), points: rating >= MAX_RATING ? 100 : rating % 100 });
+
 /** A puzzle's id: from its position, so it stays the same whatever order the file is in. */
 export const puzzleId = (puzzle) => hashString(puzzle.fen).toString(36);
 

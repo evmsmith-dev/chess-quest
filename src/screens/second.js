@@ -10,6 +10,7 @@ import { confirm as askConfirm } from "./game.js";
 import { dateKey } from "../lib/random.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
+import { homeIcon } from "../ui/faces.js";
 
 let S = null;
 
@@ -34,7 +35,7 @@ function open() {
   const card = S.queue[S.at];
   Object.assign(S, { card, game: new Chess(card.fen), step: 0, hinter: createHinter(), settled: false, over: false, locked: false });
   S.token++;
-  setTitle("🔁 Second chances", `From your games · ${S.at + 1} of ${S.queue.length}`);
+  setTitle("Second chances", `From your games · ${S.at + 1} of ${S.queue.length}`, homeIcon("again"));
   board.setOrientation(card.color);
   position();
   const side = card.color === "w" ? "White" : "Black";
