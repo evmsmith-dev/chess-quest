@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a bright idea, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient><radialGradient id="ra9b7c0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d0d7dc"/><stop offset=".5" stop-color="#a9b7c0"/><stop offset="1" stop-color="#7a848a"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 4 V14 M26 34 L36 42 M174 34 L164 42 M10 94 H22 M190 94 H178" stroke="#ffc83d" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M100 24 C140 24 160 54 160 84 C160 112 138 122 134 146 H66 C62 122 40 112 40 84 C40 54 60 24 100 24 Z" fill="url(#rffc83d)" /><path d="M84 144 V108 L72 92 M116 144 V108 L128 92 M84 108 Q100 118 116 108" stroke="#b87a10" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/><rect x="66" y="144" width="68" height="16" rx="7" fill="url(#ra9b7c0)" /><rect x="72" y="162" width="56" height="16" rx="7" fill="url(#ra9b7c0)" /><ellipse cx="70" cy="60" rx="8" ry="16" fill="#fff" opacity="0.4" transform="rotate(25 70 60)"/>
+</svg>

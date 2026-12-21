@@ -638,12 +638,16 @@
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="trainer-heading"><img class="heading-icon" src="icons/home/puzzle.svg" alt="" width="28" height="28"> Puzzle trainer</h2>
-      <p class="overlay-note">Puzzles that match your level, and they never run out. <strong id="trainer-now"></strong></p>
+      <p id="trainer-now" class="trainer-level"></p>
+      <div id="trainer-stats" class="result-stats"></div>
+      <details id="trainer-how" class="setting-fold trainer-how">
+        <summary><span class="fold-text"><strong>How it works</strong><small>Puzzles that match your level, and they never run out.</small></span></summary>
       <ol class="how-steps">
         <li><span class="how-picture" aria-hidden="true">⬆️</span><span><strong>Solve it on your first try</strong><small>You earn points. Every 100 points is a new level, with harder puzzles.</small></span></li>
         <li><span class="how-picture" aria-hidden="true">⬇️</span><span><strong>A wrong move, a hint or Skip</strong><small>You lose a few points, so puzzles never get too hard.</small></span></li>
         <li><span class="how-picture" aria-hidden="true"><img src="icons/home/rating.svg" alt="" width="40" height="40"></span><span><strong>It's not your Rating</strong><small>Your level comes from these puzzles. Your Rating comes from games against bots.</small></span></li>
       </ol>
+      </details>
       <div class="result-actions">
         <button type="button" id="trainer-ok" class="primary" data-close>Got it</button>
         <button type="button" id="trainer-rules" class="secondary" hidden>Rules of chess</button>

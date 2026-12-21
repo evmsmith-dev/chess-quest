@@ -107,9 +107,27 @@ test("Today's path starts again each day, and hiding lasts for the day", () => {
   assert.equal(tomorrow.game, false);
 });
 
-test("a trainer level is every 100 points, 1 to 26", () => {
+test("a trainer level is every 100 points, 1 to 20", () => {
   assert.deepEqual(trainerLevel(100), { level: 1, points: 0 });
   assert.deepEqual(trainerLevel(590), { level: 5, points: 90 });
   assert.deepEqual(trainerLevel(600), { level: 6, points: 0 });
-  assert.deepEqual(trainerLevel(2600), { level: 26, points: 100 }); // the top
+  assert.deepEqual(trainerLevel(2000), { level: 20, points: 100 }); // the top
+});
+
+test("the record keeps the highest level, and older saves start from the level they're on", () => {
+  store.clear();
+  set("trainer", { rating: 590, tried: 9, solved: 8, streak: 0, best: 3, recent: [] }); // saved before `top`
+  assert.equal(trainerState().top, 590);
+  let s = afterPuzzle(trainerState(), { fen: "a", rating: 600 }, true);
+  const top = s.rating;
+  assert.ok(top > 590 && s.top === top && s.solved === 9);
+  s = afterPuzzle(s, { fen: "b", rating: 600 }, false);
+  assert.ok(s.rating < top);
+  assert.equal(s.top, top);
+  assert.deepEqual([s.solved, s.tried], [9, 11]);
+  // Level 20 is the top, also for a level saved when it was higher.
+  set("trainer", { rating: 2300, tried: 900, solved: 800, streak: 0, best: 30, recent: [] });
+  assert.deepEqual(trainerLevel(trainerState().rating), { level: 20, points: 100 });
+  assert.equal(trainerLevel(trainerState().top).level, 20);
+  store.clear();
 });

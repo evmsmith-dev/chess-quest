@@ -331,7 +331,7 @@ function renderChallenges() {
   const trainer = trainerState();
   const trainerCard = `<div class="second-row"><button type="button" class="set-card" id="trainer-btn">
       <span class="set-emoji" aria-hidden="true">${homeIcon("puzzle")}</span>
-      <span class="set-text"><strong>Puzzle trainer</strong><small>Endless puzzles that match your level.${trainer.best ? ` Best run: 🔥&nbsp;${trainer.best}` : ""}</small></span>
+      <span class="set-text"><strong>Puzzle trainer</strong><small>Endless puzzles that match your level.${trainer.solved ? ` <b>${trainer.solved}&nbsp;solved</b>` : ""}</small></span>
       <span class="set-count">level ${trainerLevel(trainer.rating).level}</span>
     </button><button type="button" class="second-help" id="trainer-help" aria-label="How the Puzzle trainer works"><span aria-hidden="true">?</span></button></div>`;
   const bestDrill = Math.max(0, ...Object.values(drillBests()));
@@ -1008,6 +1008,7 @@ byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
 byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else openRules(); });
+byId("play-sub").addEventListener("click", (e) => { if (e.target.closest("#trainer-level-btn")) openTrainerHelp(); });
 byId("trainer-rules").addEventListener("click", () => closeTopThen(openRules));
 byId("daily-btn").addEventListener("click", () => {
   const daily = dailyPuzzle();

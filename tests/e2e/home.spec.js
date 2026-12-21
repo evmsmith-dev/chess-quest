@@ -21,6 +21,15 @@ test("a returning player's Home fits a short phone without scrolling", async ({ 
   await expect(page.locator("#rules-btn")).toBeInViewport({ ratio: 1 });
 });
 
+test("a page that fits the screen can't be scrolled", async ({ page }, info) => {
+  test.skip(!["phone", "small-phone"].includes(info.project.name), "phones upright");
+  await openApp(page, { storage: { ...PLAYER, path: { day: TODAY, lesson: true, puzzles: 1, game: true, hidden: false, celebrated: true }, daily: { [TODAY]: { puzzle: { mistakes: 0, hints: 0 } } } } });
+  // The page is as tall as what's on it: nothing holds it to a whole screen (or a little more).
+  const { body, last } = await page.evaluate(() => ({ body: document.body.getBoundingClientRect().height, last: document.querySelector("#rules-btn").getBoundingClientRect().bottom }));
+  expect(body - last).toBeLessThanOrEqual(20);
+  expect(await page.evaluate(() => getComputedStyle(document.body).overscrollBehaviorY)).toBe("none");
+});
+
 test("the daily puzzle is on Home once: in Today's path, or on its own card", async ({ page }) => {
   await openApp(page, { storage: PLAYER });
   await expect(page.locator("#daily-card")).toBeHidden();

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a puzzle medal with the number 100, for a badge. Original drawing. -->
+<defs><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient><radialGradient id="r5cb85c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5d8a5"/><stop offset=".5" stop-color="#5cb85c"/><stop offset="1" stop-color="#428442"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M58 118 L42 184 L72 170 L92 186 L100 132 L108 186 L128 170 L158 184 L142 118 Z" fill="url(#r3b9be0)" /><circle cx="100" cy="82" r="74" fill="url(#r5cb85c)"/><circle cx="100" cy="82" r="59" fill="none" stroke="#2f7a3f" stroke-width="5" opacity=".6"/><path d="M52 68 L62 60 V106" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="92" cy="83" rx="13" ry="22" stroke="#fff" stroke-width="11" fill="none"/><ellipse cx="134" cy="83" rx="13" ry="22" stroke="#fff" stroke-width="11" fill="none"/>
+</svg>

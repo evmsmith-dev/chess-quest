@@ -6,7 +6,7 @@ import { hashString } from "./random.js";
 
 const RECENT = 400; // puzzles not shown again until this many others have been
 export const MIN_RATING = 100;
-export const MAX_RATING = 2600;
+export const MAX_RATING = 2000; // level 20: few puzzles are harder than this
 
 /**
  * What players see instead of the number: a level for every 100 points, so it isn't taken for the
@@ -23,10 +23,12 @@ function startRating() {
   return Number.isFinite(rating) ? Math.min(1800, Math.max(200, Math.round(rating))) : 400;
 }
 
-/** { rating, tried, solved, streak, best, recent: [ids] } */
+/** { rating, tried, solved, streak, best, top, recent: [ids] }. `solved` counts first tries; `top` is the highest rating. */
 export function trainerState() {
   const saved = readJson("trainer", null);
-  return { rating: startRating(), tried: 0, solved: 0, streak: 0, best: 0, recent: [], ...(saved || {}) };
+  const state = { rating: startRating(), tried: 0, solved: 0, streak: 0, best: 0, recent: [], ...(saved || {}) };
+  state.rating = Math.min(MAX_RATING, state.rating); // the top used to be higher
+  return { ...state, top: Math.min(MAX_RATING, Math.max(state.top || 0, state.rating)) }; // not saved before Dec 2026
 }
 
 /**
@@ -61,6 +63,7 @@ export function afterPuzzle(state, puzzle, clean) {
     solved: state.solved + (clean ? 1 : 0),
     streak,
     best: Math.max(state.best, streak),
+    top: Math.max(state.top || 0, state.rating, rating),
     recent: [...state.recent.filter((id) => id !== puzzleId(puzzle)), puzzleId(puzzle)].slice(-RECENT),
   };
 }
