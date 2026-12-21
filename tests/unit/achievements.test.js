@@ -1,6 +1,7 @@
 // Badges are worked out from saved progress; once earned they're kept.
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
 
 const store = new Map();
 globalThis.localStorage = {
@@ -19,7 +20,16 @@ beforeEach(() => store.clear());
 test("badges have unique ids, a group, a title and a hint", () => {
   const ids = new Set(BADGES.map((b) => b.id));
   assert.equal(ids.size, BADGES.length);
-  for (const b of BADGES) assert.ok(b.group && b.title && b.hint && b.emoji, b.id);
+  for (const b of BADGES) assert.ok(b.group && b.title && b.hint && (b.icon || b.bot), b.id);
+});
+
+test("every badge has its own drawing, and no emoji", () => {
+  const icons = BADGES.filter((b) => !b.bot).map((b) => b.icon);
+  assert.equal(new Set(icons).size, icons.length, "two badges share a picture");
+  for (const icon of icons) assert.ok(existsSync(new URL(`../../icons/${icon}.svg`, import.meta.url)), icon);
+  for (const b of BADGES) assert.equal(b.emoji, undefined, b.id);
+  // And no drawing is left over.
+  for (const file of readdirSync(new URL("../../icons/badges/", import.meta.url))) assert.ok(icons.includes(`badges/${file.replace(".svg", "")}`), file);
 });
 
 test("nothing is earned without progress; the first check is flagged", () => {

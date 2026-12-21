@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a chess king, for a badge. Original drawing. -->
+<defs><radialGradient id="r6d8aa8" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#afbfcf"/><stop offset=".5" stop-color="#6d8aa8"/><stop offset="1" stop-color="#4e6379"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="40" y="154" width="120" height="28" rx="13" fill="url(#r6d8aa8)" /><rect x="54" y="136" width="92" height="22" rx="10" fill="url(#r6d8aa8)" /><path d="M64 140 C68 118 40 104 40 78 C40 54 70 48 100 70 C130 48 160 54 160 78 C160 104 132 118 136 140 Z" fill="url(#r6d8aa8)" /><rect x="92" y="8" width="16" height="54" rx="6" fill="url(#rffc83d)" /><rect x="78" y="20" width="44" height="15" rx="6" fill="url(#rffc83d)" /><rect x="62" y="118" width="76" height="13" rx="6" fill="url(#rffc83d)" /><ellipse cx="66" cy="74" rx="12" ry="7" fill="#fff" opacity="0.4" transform="rotate(-30 66 74)"/>
+</svg>

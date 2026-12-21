@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a whirling star, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 176 C48 176 22 140 24 102 C26 64 58 40 92 42" stroke="#3b9be0" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M100 24 C152 24 178 60 176 98 C174 136 142 160 108 158" stroke="#8e6bd6" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round" /><polygon points="100.0,62.0 111.1,86.8 138.0,89.6 117.9,107.8 123.5,134.4 100.0,120.8 76.5,134.4 82.1,107.8 62.0,89.6 88.9,86.8" fill="url(#rffc83d)" stroke="url(#rffc83d)" stroke-width="8.0" stroke-linejoin="round"/>
+</svg>

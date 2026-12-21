@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a checkered flag, for a badge. Original drawing. -->
+<defs><radialGradient id="rb9783f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d8b595"/><stop offset=".5" stop-color="#b9783f"/><stop offset="1" stop-color="#85562d"/></radialGradient><radialGradient id="reef3f0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f6f8f7"/><stop offset=".5" stop-color="#eef3f0"/><stop offset="1" stop-color="#abafad"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="34" y="12" width="14" height="170" rx="7" fill="url(#rb9783f)" /><path d="M48 22 C80 4 112 40 176 20 V104 C112 124 80 88 48 106 Z" fill="url(#reef3f0)" /><path d="M48 22 C58 17 68 16 79 18 V46 C68 44 58 45 48 50 Z" fill="#3a4a55"/><path d="M111 27 C121 29 132 29 143 27 V55 C132 57 121 57 111 55 Z" fill="#3a4a55"/><path d="M79 46 C90 48 100 52 111 55 V83 C100 80 90 76 79 74 Z" fill="#3a4a55"/><path d="M143 55 C154 53 165 51 176 48 V76 C165 79 154 81 143 83 Z" fill="#3a4a55"/><path d="M48 78 C58 73 68 72 79 74 V98 C68 97 58 100 48 106 Z" fill="#3a4a55"/><path d="M111 83 C121 85 132 85 143 83 V111 C132 112 121 112 111 110 Z" fill="#3a4a55"/>
+</svg>

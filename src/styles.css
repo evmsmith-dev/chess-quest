@@ -829,10 +829,11 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .badge-group h3 { margin: 0 0 8px; font-size: 1rem; color: var(--muted); }
 .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 8px; border-radius: 16px; background: var(--card); min-height: 132px; }
-.badge-emoji { font-size: 2.1rem; line-height: 1.1; }
+.badge-picture { line-height: 0; }
+.badge-picture .bot-img { width: 3.4rem; height: 3.4rem; }
 .badge-title { font-weight: 700; }
 .badge-hint { font-size: 0.82rem; color: var(--muted); }
-.badge.is-locked .badge-emoji { filter: grayscale(1); opacity: 0.35; }
+.badge.is-locked .badge-picture { filter: grayscale(1); opacity: 0.35; }
 .badge.is-locked .badge-title { color: var(--muted); }
 .badge.is-earned { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); }
 
@@ -840,6 +841,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .badge-banner { position: fixed; z-index: 160; /* above pop-ups: badges are often earned as a lesson ends */ left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(94vw, 460px); display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 18px; background: var(--card); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 0.28); animation: badge-in 0.35s ease-out; }
 .badge-banner-body { flex: 1; min-width: 0; border: 0; background: none; color: inherit; text-align: left; padding: 4px 0; font: inherit; }
 .badge-banner-body strong { display: block; }
+.badge-banner-body strong .bot-img { margin-right: 0.15em; }
 .badge-banner-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 1rem; }
 @keyframes badge-in { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .badge-banner { animation: none; } }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a big wave, for a badge. Original drawing. -->
+<defs><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient><radialGradient id="r8fd0ff" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#c1e5ff"/><stop offset=".5" stop-color="#8fd0ff"/><stop offset="1" stop-color="#6796b8"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M10 176 C10 96 48 30 112 26 C152 24 182 50 180 82 C178 108 150 114 142 96 C138 84 146 76 154 78 C146 62 116 64 106 90 C96 120 126 146 190 144 V166 Q190 176 180 176 Z" fill="url(#r3b9be0)" /><path d="M34 150 C36 104 62 62 104 48 M62 158 C60 124 74 92 90 78" stroke="#cfeaff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/><circle cx="168" cy="34" r="8" fill="url(#r8fd0ff)"/><circle cx="186" cy="54" r="5" fill="url(#r8fd0ff)"/>
+</svg>

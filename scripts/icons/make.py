@@ -1,7 +1,8 @@
 # Draws Home's icons in the bots' style (soft radial shading, no outlines), so they look the same on
 # every device, unlike emoji: Friend here and Online in icons/play, the rest in icons/home.
-# Usage: python3 scripts/icons/make.py icons/play icons/home
-import math, sys, os
+# The badges (Achievements) go in icons/badges.
+# Usage: python3 scripts/icons/make.py icons/play icons/home icons/badges
+import math, os, re, sys
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 
 def shade(hex_):
@@ -88,3 +89,64 @@ home('drill', 'a lightning bolt, for Speed drill', [y], shadow +
  f'<path d="M116 14 L40 108 H90 L78 182 L162 80 H108 Z" fill="{F(y)}" stroke="{y}" stroke-width="12" stroke-linejoin="round"/>\n')
 home('star', 'a star, for a bot won against', [y],
  f'<path d="M100 18 L125 71 L183 79 L141 120 L151 178 L100 150 L49 178 L59 120 L17 79 L75 71 Z" fill="{F(y)}" stroke="{y}" stroke-width="16" stroke-linejoin="round"/>\n')
+
+# Badges (icons/badges). The bots' badges use the bots' faces, and some share an icon above
+# (`icon` in src/lib/achievements.js). `badge` finds the colors a drawing uses by itself.
+out = sys.argv[3]; os.makedirs(out, exist_ok=True)
+def badge(name, note, body, ground=True):
+    svg(name, f"{note}, for a badge", ["#" + c for c in dict.fromkeys(re.findall(r"url\(#r([0-9a-f]{6})\)", body))], (shadow if ground else "") + body + "\n")
+
+GOLD, RED, BLUE, GREEN, TEAL, PURPLE, ORANGE, PINK, PAPER, WOOD, IVORY, STONE, NIGHT = "#ffc83d", "#e8524a", "#3b9be0", "#5cb85c", "#2f9e8f", "#8e6bd6", "#f08a4b", "#f08fae", "#eef3f0", "#b9783f", "#e9d9bd", "#a9b7c0", "#4a6078"
+def rect(x, y, w, h, r_, c, more=""): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r_}" fill="{F(c)}" {more}/>'
+def shape(d, c, more=""): return f'<path d="{d}" fill="{F(c)}" {more}/>'
+def line(d, c, w_, more=""): return f'<path d="{d}" stroke="{c}" stroke-width="{w_}" fill="none" stroke-linecap="round" stroke-linejoin="round" {more}/>'
+def ball(x, y, r_, c): return f'<circle cx="{x}" cy="{y}" r="{r_}" fill="{F(c)}"/>'
+def glint(x, y, rx=14, ry=7, a=-30, o=.4): return f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="#fff" opacity="{o}" transform="rotate({a} {x} {y})"/>'
+def star_at(x, y, R, c, inner=.47):
+    pts = " ".join(f"{x + q * math.sin(k * math.pi / 5):.1f},{y - q * math.cos(k * math.pi / 5):.1f}" for k in range(10) for q in [R if k % 2 == 0 else R * inner])
+    return f'<polygon points="{pts}" fill="{F(c)}" stroke="{F(c)}" stroke-width="{R * .2:.1f}" stroke-linejoin="round"/>'
+def move(x, y, s, body, turn=0): return f'<g transform="translate({x} {y}) scale({s}) rotate({turn} 100 100)">{body}</g>'
+PIECE = "M34 66 Q34 56 44 56 H76 C82 56 82 50 78 44 C68 26 82 10 98 10 C114 10 128 26 118 44 C114 50 114 56 120 56 H138 Q148 56 148 66 V92 C148 98 154 98 160 94 C178 84 194 98 194 114 C194 130 178 144 160 134 C154 130 148 130 148 136 V170 Q148 180 138 180 H44 Q34 180 34 170 V138 C34 132 40 132 46 136 C62 144 76 132 76 116 C76 100 62 88 46 96 C40 100 34 100 34 94 Z"
+HEART = "M100 176 C40 132 14 100 14 66 C14 36 36 18 60 18 C78 18 92 28 100 42 C108 28 122 18 140 18 C164 18 186 36 186 66 C186 100 160 132 100 176 Z"
+def pawn(c): return (shape("M74 92 H126 C126 124 136 138 150 154 H50 C64 138 74 124 74 92 Z", c) + rect(38, 148, 124, 34, 15, c) + rect(62, 80, 76, 18, 9, c) + ball(100, 50, 36, c) + glint(86, 36, 13, 8))
+SLATE = "#6d8aa8"
+def base(c): return rect(40, 154, 120, 28, 13, c) + rect(54, 136, 92, 22, 10, c)
+
+# Learn
+badge("map", "a folded map with a path", shape("M14 44 L70 26 V160 L14 178 Z", "#8fcf8a") + shape("M70 26 L130 44 V178 L70 160 Z", "#b7e0a0") + shape("M130 44 L186 26 V160 L130 178 Z", "#8fcf8a")
+      + line("M36 146 C52 110 78 140 92 108 S122 84 140 76", "#fff", 10, 'stroke-dasharray="2 19"') + shape("M154 22 C174 22 186 36 186 52 C186 74 154 100 154 100 C154 100 122 74 122 52 C122 36 134 22 154 22 Z", RED) + '<circle cx="154" cy="52" r="12" fill="#fff"/>')
+badge("book", "a green book", rect(34, 18, 136, 162, 14, "#3f8f4f") + rect(46, 150, 122, 24, 6, PAPER) + shape("M34 32 Q34 18 48 18 H156 Q170 18 170 32 V150 H52 Q34 150 34 166 Z", GREEN) + '<path d="M58 18 V150" stroke="#2f7a3f" stroke-width="6" opacity=".5"/>' + star_at(114, 84, 32, GOLD))
+badge("books", "a stack of books", rect(22, 136, 156, 42, 10, BLUE) + rect(38, 146, 134, 22, 4, PAPER) + rect(36, 92, 140, 42, 10, RED) + rect(42, 102, 118, 22, 4, PAPER) + rect(26, 48, 140, 42, 10, GREEN) + rect(42, 58, 118, 22, 4, PAPER) + star_at(98, 26, 19, GOLD))
+badge("knight", "a chess knight", base(PURPLE) + shape("M58 140 C60 110 84 100 90 82 C76 90 66 98 54 98 C38 98 32 82 40 70 L72 34 C74 24 74 16 78 10 L96 24 C140 26 156 66 148 140 Z", PURPLE) + '<circle cx="82" cy="50" r="6.5" fill="#33244f"/>' + line("M118 40 C134 60 136 90 132 124", "#5d3fa6", 9, 'opacity=".55"') + glint(100, 40, 10, 5, 20))
+badge("flag", "a checkered flag", rect(34, 12, 14, 170, 7, WOOD) + shape("M48 22 C80 4 112 40 176 20 V104 C112 124 80 88 48 106 Z", PAPER)
+      + ''.join(f'<path d="{d}" fill="#3a4a55"/>' for d in ["M48 22 C58 17 68 16 79 18 V46 C68 44 58 45 48 50 Z", "M111 27 C121 29 132 29 143 27 V55 C132 57 121 57 111 55 Z", "M79 46 C90 48 100 52 111 55 V83 C100 80 90 76 79 74 Z", "M143 55 C154 53 165 51 176 48 V76 C165 79 154 81 143 83 Z", "M48 78 C58 73 68 72 79 74 V98 C68 97 58 100 48 106 Z", "M111 83 C121 85 132 85 143 83 V111 C132 112 121 112 111 110 Z"]))
+badge("brain", "a clever brain", shape("M98 30 C84 12 54 18 50 40 C28 42 18 64 28 82 C12 98 18 126 40 132 C46 156 80 162 98 146 Z", PINK) + shape("M102 30 C116 12 146 18 150 40 C172 42 182 64 172 82 C188 98 182 126 160 132 C154 156 120 162 102 146 Z", PINK)
+      + line("M100 34 V146 M50 42 C62 42 70 50 70 62 M28 84 C44 78 58 84 62 98 M42 130 C44 116 56 110 68 114 M98 78 C88 76 82 84 84 94 M150 42 C138 42 130 50 130 62 M172 84 C156 78 142 84 138 98 M158 130 C156 116 144 110 132 114 M102 100 C112 98 118 106 116 116", "#b9506f", 7, 'opacity=".75"') + glint(62, 34, 11, 6))
+badge("castle", "a castle tower", shape("M54 78 H146 L154 178 H46 Z", STONE) + shape("M38 22 H64 V40 H86 V22 H114 V40 H136 V22 H162 V76 Q162 84 154 84 H46 Q38 84 38 76 Z", STONE) + '<path d="M80 178 V138 Q80 118 100 118 Q120 118 120 138 V178 Z" fill="#4d5f6b"/>' + rect(92, 92, 16, 18, 7, GOLD) + line("M58 126 H70 M132 146 H144 M60 156 H70 M132 108 H142", "#7f909b", 7))
+badge("graduate", "a happy graduate", person(100, 92, 1.12, TEAL) + shape("M100 12 L174 44 L100 76 L26 44 Z", NIGHT) + shape("M62 58 V74 C78 84 122 84 138 74 V58 L100 75 Z", NIGHT) + line("M100 44 L158 54 V86", GOLD, 6) + ball(158, 92, 9, GOLD))
+badge("shining-star", "a shining star", line("M100 6 V20 M22 48 L34 56 M178 48 L166 56 M30 160 L42 150 M170 160 L158 150", GOLD, 9) + star_at(100, 104, 72, GOLD) + '<circle cx="82" cy="98" r="6.5" fill="#6b4a00"/><circle cx="118" cy="98" r="6.5" fill="#6b4a00"/>' + line("M84 116 Q100 132 116 116", "#6b4a00", 6))
+# Puzzles
+badge("zone", "a whirling star", line("M100 176 C48 176 22 140 24 102 C26 64 58 40 92 42", BLUE, 13) + line("M100 24 C152 24 178 60 176 98 C174 136 142 160 108 158", PURPLE, 13) + star_at(100, 102, 40, GOLD))
+badge("puzzle-heart", "a puzzle piece with a heart", shape(PIECE, BLUE) + move(42, 74, .5, shape(HEART, RED) + glint(56, 48, 18, 10)))
+badge("puzzle-gold", "a golden puzzle piece with a crown", move(14, 34, .82, shape(PIECE, GOLD) + glint(60, 76, 16, 8)) + shape("M54 58 L46 14 L74 32 L94 4 L114 32 L142 14 L134 58 Q94 68 54 58 Z", PURPLE) + ball(94, 40, 8, PAPER))
+badge("crown", "a crown", shape("M24 60 L62 92 L100 24 L138 92 L176 60 L162 150 H38 Z", GOLD, f'stroke="{GOLD}" stroke-width="8" stroke-linejoin="round"') + rect(32, 144, 136, 32, 12, "#e8a820") + ball(24, 52, 12, RED) + ball(100, 20, 13, BLUE) + ball(176, 52, 12, RED) + ball(66, 160, 8, GREEN) + ball(100, 160, 8, RED) + ball(134, 160, 8, GREEN))
+badge("queen", "a chess queen", base(IVORY) + shape("M66 140 C72 116 60 92 42 58 L70 74 L78 38 L100 68 L122 38 L130 74 L158 58 C140 92 128 116 134 140 Z", IVORY, f'stroke="{IVORY}" stroke-width="6" stroke-linejoin="round"') + ball(40, 50, 11, GOLD) + ball(77, 30, 11, GOLD) + ball(123, 30, 11, GOLD) + ball(160, 50, 11, GOLD) + rect(64, 118, 72, 13, 6, GOLD))
+badge("fork", "a fork", line("M100 108 V170", "#8fa3b0", 22) + shape("M58 14 Q66 8 74 14 V62 H91 V14 Q100 8 109 14 V62 H126 V14 Q134 8 142 14 V76 C142 104 124 118 100 118 C76 118 58 104 58 76 Z", STONE) + rect(88, 112, 24, 70, 12, STONE) + glint(76, 86, 6, 14, 0))
+badge("shield", "a shield", shape("M100 10 C124 28 152 34 176 34 V96 C176 142 142 172 100 188 C58 172 24 142 24 96 V34 C48 34 76 28 100 10 Z", GOLD) + shape("M100 28 C120 42 142 47 160 48 V96 C160 132 134 156 100 170 C66 156 40 132 40 96 V48 C58 47 80 42 100 28 Z", BLUE) + line("M66 100 L92 126 L136 74", "#fff", 17))
+badge("wave", "a big wave", shape("M10 176 C10 96 48 30 112 26 C152 24 182 50 180 82 C178 108 150 114 142 96 C138 84 146 76 154 78 C146 62 116 64 106 90 C96 120 126 146 190 144 V166 Q190 176 180 176 Z", BLUE) + line("M34 150 C36 104 62 62 104 48 M62 158 C60 124 74 92 90 78", "#cfeaff", 8, 'opacity=".8"') + ball(168, 34, 8, "#8fd0ff") + ball(186, 54, 5, "#8fd0ff"))
+badge("storm", "a cloud with lightning", shape("M104 96 L66 148 H94 L82 188 L136 130 H108 L122 96 Z", GOLD, f'stroke="{GOLD}" stroke-width="6" stroke-linejoin="round"') + ball(62, 76, 38, "#8fa6bd") + ball(136, 78, 36, "#8fa6bd") + ball(98, 54, 42, "#8fa6bd") + rect(34, 74, 134, 42, 21, "#8fa6bd") + glint(80, 34, 15, 8), False)
+def calendar(body, c): return rect(20, 28, 160, 152, 20, PAPER) + shape("M20 68 V48 Q20 28 40 28 H160 Q180 28 180 48 V68 Z", c) + rect(54, 12, 14, 36, 7, NIGHT) + rect(132, 12, 14, 36, 7, NIGHT) + body
+badge("calendar", "a calendar with one star", calendar(star_at(100, 124, 34, GOLD), RED))
+badge("week", "a calendar with seven days ticked", calendar("".join(ball(46 + 36 * (k % 4), 98 + 34 * (k // 4), 12, GREEN) + line(f"M{40 + 36 * (k % 4)} {98 + 34 * (k // 4)} l4 5 l8 -9", "#fff", 4.5) for k in range(4)) + "".join(ball(64 + 36 * k, 140, 12, GREEN) + line(f"M{58 + 36 * k} 140 l4 5 l8 -9", "#fff", 4.5) for k in range(3)), BLUE))
+# Endgames
+badge("king", "a chess king", base(SLATE) + shape("M64 140 C68 118 40 104 40 78 C40 54 70 48 100 70 C130 48 160 54 160 78 C160 104 132 118 136 140 Z", SLATE) + rect(92, 8, 16, 54, 6, GOLD) + rect(78, 20, 44, 15, 6, GOLD) + rect(62, 118, 76, 13, 6, GOLD) + glint(66, 74, 12, 7))
+badge("trophy", "a trophy", line("M52 36 H22 C20 76 40 96 68 100 M148 36 H178 C180 76 160 96 132 100", "#e0a51f", 13) + shape("M46 16 H154 V62 C154 100 132 122 114 126 V150 H86 V126 C68 122 46 100 46 62 Z", GOLD) + rect(56, 148, 88, 34, 10, WOOD) + star_at(100, 62, 22, "#fff0b8") + glint(64, 48, 6, 18, 0))
+badge("pawn-up", "a pawn on its way up", move(-14, 22, .86, pawn(IVORY)) + shape("M152 18 L190 66 H168 V128 Q168 136 160 136 H144 Q136 136 136 128 V66 H114 Z", GREEN, f'stroke="{GREEN}" stroke-width="6" stroke-linejoin="round"'))
+badge("diamond", "a diamond", '<g stroke-linejoin="round">' + shape("M50 30 H150 L190 78 L100 180 L10 78 Z", "#5cc8ea") + '<path d="M10 78 H190 L100 180 Z" fill="#2f9fd0" opacity=".45"/><path d="M50 30 L68 78 L100 30 L132 78 L150 30 Z" fill="#fff" opacity=".45"/><path d="M68 78 H132 L100 180 Z" fill="#fff" opacity=".28"/></g>' + line("M168 14 V34 M158 24 H178", "#bfeaff", 6))
+# Play
+badge("ten", "a medal with the number ten", shape("M58 118 L42 184 L72 170 L92 186 L100 132 L108 186 L128 170 L158 184 L142 118 Z", RED) + ball(100, 82, 72, GOLD) + '<circle cx="100" cy="82" r="56" fill="none" stroke="#c98d10" stroke-width="5" opacity=".55"/>' + line("M64 66 L78 56 V108", "#6b4a00", 13) + '<ellipse cx="120" cy="82" rx="18" ry="26" stroke="#6b4a00" stroke-width="13" fill="none"/>')
+badge("heart", "a golden heart", shape(HEART, GOLD) + glint(54, 50, 18, 10) + '<circle cx="80" cy="84" r="7" fill="#6b4a00"/><circle cx="120" cy="84" r="7" fill="#6b4a00"/>' + line("M82 104 Q100 122 118 104", "#6b4a00", 7))
+badge("magnifier", "a magnifying glass over a pawn", line("M130 130 L172 172", "#b9783f", 26) + ball(82, 82, 70, NIGHT) + ball(82, 82, 55, "#cfe9f5") + move(39, 34, .43, pawn(TEAL)) + glint(56, 50, 14, 7, -40, .7))
+# Bots
+badge("ladder", "a ladder to a star", line("M62 182 L78 58 M138 182 L122 58", WOOD, 14) + line("M66 156 H134 M70 128 H130 M73 100 H127 M76 74 H124", "#d79a5c", 12) + star_at(100, 32, 26, GOLD))
+badge("summit", "a mountain with a flag on top", shape("M8 178 L66 84 L92 118 L122 52 L192 178 Z", "#7d92a8", 'stroke="#7d92a8" stroke-width="6" stroke-linejoin="round"') + '<path d="M122 52 L98 104 L112 98 L122 110 L134 96 L148 100 Z M66 84 L52 107 L62 104 L70 112 L80 102 Z" fill="#fff"/>' + rect(118, 8, 8, 48, 4, WOOD) + shape("M126 10 L164 24 L126 38 Z", RED))

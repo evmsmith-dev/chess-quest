@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a diamond, for a badge. Original drawing. -->
+<defs><radialGradient id="r5cc8ea" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5e1f3"/><stop offset=".5" stop-color="#5cc8ea"/><stop offset="1" stop-color="#4290a8"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<g stroke-linejoin="round"><path d="M50 30 H150 L190 78 L100 180 L10 78 Z" fill="url(#r5cc8ea)" /><path d="M10 78 H190 L100 180 Z" fill="#2f9fd0" opacity=".45"/><path d="M50 30 L68 78 L100 30 L132 78 L150 30 Z" fill="#fff" opacity=".45"/><path d="M68 78 H132 L100 180 Z" fill="#fff" opacity=".28"/></g><path d="M168 14 V34 M158 24 H178" stroke="#bfeaff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

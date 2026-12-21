@@ -14,7 +14,8 @@ test("solving a first puzzle earns a badge: banner, badge wall, Home summary", a
   await tapMove(page, uci.slice(0, 2), uci.slice(2, 4));
   await page.clock.runFor(1000);
   await expect(page.locator("#badge-banner")).toBeVisible();
-  await expect(page.locator("#badge-banner")).toContainText("Badge earned: 🧩 Puzzle solver");
+  await expect(page.locator("#badge-banner")).toContainText("Badge earned: Puzzle solver");
+  await expect(page.locator('#badge-banner img[src="icons/home/puzzle.svg"]')).toBeVisible();
   await page.locator("#badge-banner-body").click();
   await expect(page.locator("#achievements")).toBeVisible();
   await expect(page.locator('[data-badge="first-puzzle"]')).toHaveClass(/is-earned/);
@@ -67,7 +68,7 @@ test("with the coach off: plain Tip Cards, banners without the coach, a plain ba
     dispatchEvent(new Event("chessquest:progress"));
   });
   await page.clock.runFor(1000);
-  await expect(page.locator("#badge-banner")).toContainText("Badge earned: 🎓 First step");
+  await expect(page.locator("#badge-banner")).toContainText("Badge earned: First step");
   await expect(page.locator("#badge-banner-coach")).toBeHidden();
   await expect(page.locator("#badge-banner")).not.toContainText("!  ");
   await page.locator("#badge-banner-body").click();

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a cloud with lightning, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient><radialGradient id="r8fa6bd" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#c1cedb"/><stop offset=".5" stop-color="#8fa6bd"/><stop offset="1" stop-color="#677888"/></radialGradient></defs>
+<path d="M104 96 L66 148 H94 L82 188 L136 130 H108 L122 96 Z" fill="url(#rffc83d)" stroke="#ffc83d" stroke-width="6" stroke-linejoin="round"/><circle cx="62" cy="76" r="38" fill="url(#r8fa6bd)"/><circle cx="136" cy="78" r="36" fill="url(#r8fa6bd)"/><circle cx="98" cy="54" r="42" fill="url(#r8fa6bd)"/><rect x="34" y="74" width="134" height="42" rx="21" fill="url(#r8fa6bd)" /><ellipse cx="80" cy="34" rx="15" ry="8" fill="#fff" opacity="0.4" transform="rotate(-30 80 34)"/>
+</svg>

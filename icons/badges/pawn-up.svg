@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a pawn on its way up, for a badge. Original drawing. -->
+<defs><radialGradient id="re9d9bd" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f3eadb"/><stop offset=".5" stop-color="#e9d9bd"/><stop offset="1" stop-color="#a89c88"/></radialGradient><radialGradient id="r5cb85c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5d8a5"/><stop offset=".5" stop-color="#5cb85c"/><stop offset="1" stop-color="#428442"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<g transform="translate(-14 22) scale(0.86) rotate(0 100 100)"><path d="M74 92 H126 C126 124 136 138 150 154 H50 C64 138 74 124 74 92 Z" fill="url(#re9d9bd)" /><rect x="38" y="148" width="124" height="34" rx="15" fill="url(#re9d9bd)" /><rect x="62" y="80" width="76" height="18" rx="9" fill="url(#re9d9bd)" /><circle cx="100" cy="50" r="36" fill="url(#re9d9bd)"/><ellipse cx="86" cy="36" rx="13" ry="8" fill="#fff" opacity="0.4" transform="rotate(-30 86 36)"/></g><path d="M152 18 L190 66 H168 V128 Q168 136 160 136 H144 Q136 136 136 128 V66 H114 Z" fill="url(#r5cb85c)" stroke="#5cb85c" stroke-width="6" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a clever brain, for a badge. Original drawing. -->
+<defs><radialGradient id="rf08fae" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f7c1d2"/><stop offset=".5" stop-color="#f08fae"/><stop offset="1" stop-color="#ad677d"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M98 30 C84 12 54 18 50 40 C28 42 18 64 28 82 C12 98 18 126 40 132 C46 156 80 162 98 146 Z" fill="url(#rf08fae)" /><path d="M102 30 C116 12 146 18 150 40 C172 42 182 64 172 82 C188 98 182 126 160 132 C154 156 120 162 102 146 Z" fill="url(#rf08fae)" /><path d="M100 34 V146 M50 42 C62 42 70 50 70 62 M28 84 C44 78 58 84 62 98 M42 130 C44 116 56 110 68 114 M98 78 C88 76 82 84 84 94 M150 42 C138 42 130 50 130 62 M172 84 C156 78 142 84 138 98 M158 130 C156 116 144 110 132 114 M102 100 C112 98 118 106 116 116" stroke="#b9506f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/><ellipse cx="62" cy="34" rx="11" ry="6" fill="#fff" opacity="0.4" transform="rotate(-30 62 34)"/>
+</svg>

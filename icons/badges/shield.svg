@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a shield, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 10 C124 28 152 34 176 34 V96 C176 142 142 172 100 188 C58 172 24 142 24 96 V34 C48 34 76 28 100 10 Z" fill="url(#rffc83d)" /><path d="M100 28 C120 42 142 47 160 48 V96 C160 132 134 156 100 170 C66 156 40 132 40 96 V48 C58 47 80 42 100 28 Z" fill="url(#r3b9be0)" /><path d="M66 100 L92 126 L136 74" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

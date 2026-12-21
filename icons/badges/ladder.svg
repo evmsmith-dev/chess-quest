@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a ladder to a star, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M62 182 L78 58 M138 182 L122 58" stroke="#b9783f" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M66 156 H134 M70 128 H130 M73 100 H127 M76 74 H124" stroke="#d79a5c" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round" /><polygon points="100.0,6.0 107.2,22.1 124.7,24.0 111.6,35.8 115.3,53.0 100.0,44.2 84.7,53.0 88.4,35.8 75.3,24.0 92.8,22.1" fill="url(#rffc83d)" stroke="url(#rffc83d)" stroke-width="5.2" stroke-linejoin="round"/>
+</svg>
