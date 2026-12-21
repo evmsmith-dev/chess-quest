@@ -95,7 +95,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25 # firebase-tools 16 needs Java 25 or newer
       - run: npm ci
       - name: Test the database rules in the emulator
         run: npm run test:rules
