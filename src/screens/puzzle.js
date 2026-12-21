@@ -3,7 +3,7 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
 import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
-import { openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
+import { openOverlay, openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { recordDaily, streakInfo } from "../lib/progress.js";
 import { best } from "../lib/achievements.js";
@@ -11,8 +11,9 @@ import { dateKey, hashString } from "../lib/random.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { getBackend, onlineConfigured } from "../online/backend.js";
-import { trainerState, pickPuzzle, afterPuzzle, saveTrainer, puzzleId } from "../lib/trainer.js";
+import { trainerState, trainerLevel, pickPuzzle, afterPuzzle, saveTrainer, puzzleId } from "../lib/trainer.js";
 import { markPath } from "../lib/path.js";
+import { homeIcon } from "../ui/faces.js";
 
 /**
  * Adds this solve to today's anonymous counts (once per device per day) and returns the counts:
@@ -118,7 +119,18 @@ export async function startTrainer({ prefer = null } = {}) {
   const puzzle = list.length && pickPuzzle(list, trainerState(), { prefer });
   if (!puzzle) return;
   startPuzzle(THEME_KIND[puzzle.theme] || "material", -1, { trainer: { puzzle } });
+  if (!readJson("trainerSeen", false)) openTrainerHelp();
 }
+
+/** "How it works": the first time the trainer opens, and from its "?". */
+export function openTrainerHelp() {
+  writeJson("trainerSeen", true);
+  const { level, points } = trainerLevel(trainerState().rating);
+  document.getElementById("trainer-now").textContent = points < 100 ? `You're on level ${level}. ${100 - points} points to level ${level + 1}.` : `You're on level ${level}, the top level!`;
+  document.getElementById("trainer-rules").hidden = !P?.trainer; // there, this pop-up's "?" stands in for the Rulebook's
+  openOverlay("trainer-overlay", { focus: "#trainer-ok" });
+}
+export const inTrainer = () => Boolean(P?.trainer);
 
 /** Records a trainer puzzle once: solved on the first try without hints, or not. Returns the change. */
 function recordTrainer(clean) {
@@ -132,7 +144,20 @@ function recordTrainer(clean) {
 
 function trainerTitle() {
   const s = trainerState();
-  setTitle("🧩 Puzzle trainer", `Your level ≈${s.rating}${s.streak ? ` · 🔥 ${s.streak} in a row` : ""}`);
+  const { level, points } = trainerLevel(s.rating);
+  setTitle("Puzzle trainer", "", homeIcon("puzzle"));
+  document.getElementById("play-sub").innerHTML = `Level ${level}<span class="level-bar" role="img" aria-label="${points}% of the way to the next level"><span style="width:${points}%"></span></span>${s.streak ? `🔥&nbsp;${s.streak}<span class="wide-only">&nbsp;in a row</span>` : ""}`;
+  document.getElementById("play-rules-btn").setAttribute("aria-label", "How the Puzzle trainer works");
+}
+
+/** After a puzzle: a new level, or the points and how many are left to the next one. */
+function levelNews(change) {
+  const { rating } = trainerState();
+  const { level, points } = trainerLevel(rating);
+  const before = trainerLevel(rating - change).level;
+  if (level > before) return `<strong>⬆️ Level ${level}!</strong> Puzzles get a little harder.`;
+  if (level < before) return `Level ${level} for now. Puzzles get a little easier.`;
+  return `${change >= 0 ? "+" : "−"}${Math.abs(change)} points${points < 100 ? ` · ${100 - points} to level ${level + 1}` : ""}`;
 }
 
 /** Solved puzzle indexes per set: { mate1: [0, 3], … }. */
@@ -225,7 +250,7 @@ export function startPuzzle(kind, index, { daily = null, round = null, drill = n
   const color = P.game.turn();
   P.color = color;
   if (trainer) trainerTitle();
-  else if (drill) setTitle("⚡ Speed drill", drillLine(drill));
+  else if (drill) setTitle("Speed drill", drillLine(drill), homeIcon("drill"));
   else if (round) setTitle(set.title, `${round.mode === "retry" ? "Retry missed" : "Practice"} · ${round.done + 1} of ${round.total}`);
   else setTitle(daily ? "Daily puzzle" : set.title, daily ? `${set.title} · ${dateLabel(daily)}` : `${set.tier} · Puzzle ${index + 1} of ${puzzleList(kind).length}`);
   board.setOrientation(color);
@@ -472,7 +497,7 @@ function solved(move, { forced = false } = {}) {
     const change = recordTrainer(clean);
     const theme = THEME_NAME[P.trainer.puzzle.theme];
     trainerTitle();
-    setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.trainer.puzzle.theme.startsWith("mate") ? ` That was ${theme}.` : P.trainer.puzzle.theme === "defend" ? " You held on." : ""} <span class="task-meta">Your level ≈${trainerState().rating} (${change >= 0 ? "+" : "−"}${Math.abs(change)})</span>`, "good");
+    setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.trainer.puzzle.theme.startsWith("mate") ? ` That was ${theme}.` : P.trainer.puzzle.theme === "defend" ? " You held on." : ""} <span class="task-meta">${levelNews(change)}</span>`, "good");
     controls(true);
     document.getElementById("ctl-next")?.focus({ preventScroll: true });
     hooks.onChange();
@@ -562,7 +587,7 @@ export function startDrill(kind) {
   setMessage(`⚡ <strong>Go!</strong> Solve as many as you can in ${DRILL_MS / 60000} minutes. ${DRILL_LIVES} mistakes and the drill ends.`);
   drillTimer = setInterval(() => {
     if (!P?.drill || P.drill !== d) return;
-    setTitle("⚡ Speed drill", drillLine(d));
+    document.getElementById("play-sub").textContent = drillLine(d); // only the clock: the title stays put
     if (Date.now() >= d.ends) endDrill(d);
   }, 250);
 }
@@ -581,7 +606,7 @@ function drillHit(move) {
   board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(P.game) });
   play("correct");
   setMessage(`✅ ${move.san}! <strong>${d.solved} solved.</strong>`, "good");
-  setTitle("⚡ Speed drill", drillLine(d));
+  setTitle("Speed drill", drillLine(d), homeIcon("drill"));
   const token = P.token;
   setTimeout(() => { if (P && P.token === token && !d.over) drillPuzzle(d); }, 450);
 }
@@ -602,7 +627,7 @@ function drillMiss(move) {
   board.setPieces(piecesFromFen(P.game.fen()), { animate: false });
   board.setHighlights({ lastMove: [right.from, right.to], good: right.to, bad: move.to, check: checkSquare(P.game) });
   setMessage(`❌ ${move.san} isn't it. The answer was <strong>${right.san}</strong>.`, "bad");
-  setTitle("⚡ Speed drill", drillLine(d));
+  setTitle("Speed drill", drillLine(d), homeIcon("drill"));
   const token = P.token;
   if (d.lives <= 0) { setTimeout(() => { if (!d.over) endDrill(d); }, 1200); return; }
   setTimeout(() => { if (P && P.token === token && !d.over) drillPuzzle(d); }, 1400);
@@ -620,7 +645,7 @@ function endDrill(d) {
   if (best) { bests[d.kind] = d.solved; writeJson("drillBest", bests); }
   const set = SETS.find((x) => x.id === d.kind);
   const why = d.lives <= 0 ? "Out of lives." : Date.now() >= d.ends ? "Time's up!" : "Drill stopped.";
-  setTitle("⚡ Speed drill", `${set.title} · ✅ ${d.solved}`);
+  setTitle("Speed drill", `${set.title} · ✅ ${d.solved}`, homeIcon("drill"));
   setMessage(`${why} You solved <strong>${d.solved}</strong>.`, "info");
   setControls([{ label: "↺ Again", kind: "primary", onClick: () => startDrill(d.kind) }, { label: "🎯 Challenges", onClick: () => backTo("challenges") }]);
   if (best && d.solved > 0) {

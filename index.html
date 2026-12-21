@@ -107,8 +107,8 @@
       </button>
       <!-- Once every lesson or every challenge set is finished: what never runs out. -->
       <div id="practice-tiles" class="home-tiles" role="group" aria-label="Keep practicing" hidden>
-        <button type="button" id="practice-trainer-btn" class="home-tile"><img class="tile-icon" src="icons/home/puzzle.svg" alt="" width="30" height="30"><strong>Endless</strong><small id="practice-trainer-note"></small></button>
-        <button type="button" id="practice-second-btn" class="home-tile"><img class="tile-icon" src="icons/home/again.svg" alt="" width="30" height="30"><strong>Mistakes</strong><small id="practice-second-note"></small></button>
+        <button type="button" id="practice-trainer-btn" class="home-tile"><img class="tile-icon" src="icons/home/puzzle.svg" alt="" width="30" height="30"><strong>Puzzle trainer</strong><small id="practice-trainer-note"></small></button>
+        <button type="button" id="practice-second-btn" class="home-tile"><img class="tile-icon" src="icons/home/again.svg" alt="" width="30" height="30"><strong>Second chances</strong><small id="practice-second-note"></small></button>
         <button type="button" id="practice-drill-btn" class="home-tile"><img class="tile-icon" src="icons/home/drill.svg" alt="" width="30" height="30"><strong>Speed drill</strong><small id="practice-drill-note"></small></button>
       </div>
       <section class="mode-card play-card" aria-labelledby="play-heading">
@@ -609,7 +609,7 @@
     <div class="overlay-backdrop" data-close></div>
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
-      <h2 id="drill-heading">⚡ Speed drill</h2>
+      <h2 id="drill-heading"><img class="heading-icon" src="icons/home/drill.svg" alt="" width="28" height="28"> Speed drill</h2>
       <p class="overlay-note">Solve as many puzzles as you can in 3 minutes. Three mistakes and it's over. Pick a set:</p>
       <div id="drill-list" class="menu-list"></div>
     </div>
@@ -619,7 +619,7 @@
     <div class="overlay-backdrop" data-close></div>
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
-      <h2 id="second-heading">🔁 Second chances</h2>
+      <h2 id="second-heading"><img class="heading-icon" src="icons/home/again.svg" alt="" width="28" height="28"> Second chances</h2>
       <p class="overlay-note">Everyone misses good moves. Here you get to try yours again!</p>
       <ol class="how-steps">
         <li><span class="how-picture" id="second-step-bot" aria-hidden="true"></span><span><strong>Play a game</strong><small>Against a bot, or a friend online.</small></span></li>
@@ -629,6 +629,24 @@
       <div class="result-actions">
         <button type="button" id="second-ok" class="primary" data-close>Got it</button>
         <button type="button" id="second-play" class="primary">Play a game</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="trainer-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="trainer-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="trainer-heading"><img class="heading-icon" src="icons/home/puzzle.svg" alt="" width="28" height="28"> Puzzle trainer</h2>
+      <p class="overlay-note">Puzzles that match your level, and they never run out. <strong id="trainer-now"></strong></p>
+      <ol class="how-steps">
+        <li><span class="how-picture" aria-hidden="true">⬆️</span><span><strong>Solve it on your first try</strong><small>You earn points. Every 100 points is a new level, with harder puzzles.</small></span></li>
+        <li><span class="how-picture" aria-hidden="true">⬇️</span><span><strong>A wrong move, a hint or Skip</strong><small>You lose a few points, so puzzles never get too hard.</small></span></li>
+        <li><span class="how-picture" aria-hidden="true"><img src="icons/home/rating.svg" alt="" width="40" height="40"></span><span><strong>It's not your Rating</strong><small>Your level comes from these puzzles. Your Rating comes from games against bots.</small></span></li>
+      </ol>
+      <div class="result-actions">
+        <button type="button" id="trainer-ok" class="primary" data-close>Got it</button>
+        <button type="button" id="trainer-rules" class="secondary" hidden>Rules of chess</button>
       </div>
     </div>
   </div>

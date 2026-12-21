@@ -126,7 +126,14 @@ test("a finished player's Home fits a short phone, and large text", async ({ pag
 
 test("each practice tile opens its practice, and Back to Challenges works from there", async ({ page }) => {
   await openApp(page, { storage: { ...PLAYER, lessons: LESSONS, secondChances: { cards: [DUE], done: [] } } });
-  await expect(page.locator("#practice-second-note")).toHaveText("1 to fix");
+  await expect(page.locator("#practice-second-note")).toHaveText("1 ready");
+  // The same names, order and numbers as on the Challenges page.
+  const names = await page.locator("#practice-tiles strong").allTextContents();
+  const notes = await page.locator("#practice-tiles small").allTextContents();
+  await page.locator("#challenges-btn").click();
+  expect(await page.locator("#set-list .set-card strong").evaluateAll((all) => all.slice(0, 3).map((e) => e.textContent))).toEqual(names);
+  expect(await page.locator("#set-list .set-count").evaluateAll((all) => all.slice(0, 2).map((e) => e.textContent))).toEqual(notes.slice(0, 2));
+  await page.goBack();
   await page.locator("#practice-drill-btn").click();
   await expect(page.locator("#drill-overlay")).toBeVisible();
   await page.locator("#drill-overlay .overlay-close").click();
