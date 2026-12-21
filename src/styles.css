@@ -151,6 +151,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .path-done { display: flex; align-items: center; gap: 12px; }
 .path-done p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; color: var(--muted); line-height: 1.3; }
 .path-done strong { font-size: 1.2rem; color: var(--text); }
+.path-done .path-streak { flex-direction: column; align-items: flex-end; }
+.path-done .path-streak > span { display: inline-flex; align-items: center; gap: 3px; }
 .path-done-face { flex: none; line-height: 0; }
 .path-done-face .bot-img { width: 44px; height: 44px; }
 /* Phones: one line per step. */
@@ -248,6 +250,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   cursor: pointer; list-style: none; border-radius: 12px;
 }
 .unit-title::-webkit-details-marker { display: none; }
+/* The tier tag goes below the name when they don't fit side by side. */
+.unit-name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
 .unit-title h3 { margin: 0; font-size: inherit; min-width: 0; }
 .unit-title::after { content: "›"; flex: none; width: 1em; text-align: center; font-size: 1.5rem; line-height: 1; font-weight: 700; color: var(--muted); transform: rotate(90deg); transition: transform 0.15s; }
 .unit[open] > .unit-title::after { transform: rotate(-90deg); }
@@ -273,7 +277,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .lesson-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lesson-text small { color: var(--muted); }
 .lesson-stars { color: #f2a900; letter-spacing: 1px; font-size: 1.05rem; }
-.lesson-stars .dim { color: var(--border); }
+.lesson-stars .dim { color: var(--muted); }
+.unit-title .bot-img, .learn-stars .bot-img { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.learn-stars { margin: 0 4px 14px; color: var(--muted); line-height: 1.35; }
+.learn-stars strong { color: var(--text); }
 .lesson-next { background: var(--accent); color: var(--accent-text); font-weight: 700; border-radius: 999px; padding: 2px 12px; font-size: 0.9rem; }
 
 .tier-title { margin: 6px 0 8px; color: var(--muted); font-size: 1.05rem; }
