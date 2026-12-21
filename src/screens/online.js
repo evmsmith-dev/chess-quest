@@ -142,7 +142,7 @@ export async function openOnlineGame(code, color, { friendName = null, inviteId 
   writeJson("onlineGame", { code, color, friendId });
   hooks.onChange();
   if (O) leave();
-  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], notice: "", lowTime: lowTimeWarning() };
+  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], asking: null, notice: "", lowTime: lowTimeWarning() };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   setTitle("Online game", `Game code ${code}`);
@@ -234,22 +234,53 @@ function addPremove(from, to, promotion) {
   render();
 }
 
-/** On your turn: plays the first premove, or clears them all if it isn't legal. True if it played. */
+/** The first premove if it's your turn and it's legal. If it isn't legal, they're all cleared. */
+function readyPremove() {
+  if (!O.premoves.length || O.sending || O.broken || O.reclaiming || !myTurn()) return null;
+  const { from, to, promotion } = O.premoves[0];
+  if (O.game.moves({ square: from, verbose: true }).some((m) => m.to === to && m.promotion === promotion)) return O.premoves[0];
+  clearPremoves(`Your premove isn't possible now, so ${O.premoves.length > 1 ? "your premoves were" : "it was"} cleared.`);
+  return null;
+}
+
+/** On your turn: plays the first premove by itself (askPremove() asks first, if the setting says so). */
 function playPremove() {
-  if (!O.premoves.length || O.sending || O.broken || O.reclaiming || !myTurn()) return false;
-  const [{ from, to, promotion }, ...rest] = O.premoves;
-  const legal = O.game.moves({ square: from, verbose: true }).some((m) => m.to === to && m.promotion === promotion);
-  if (!legal) {
-    const several = rest.length > 0;
-    clearPremoves(`Your premove isn't possible now, so ${several ? "your premoves were" : "it was"} cleared.`);
-    return false;
-  }
+  const next = readyPremove();
+  if (next && setting("autoPremoves")) sendPremove(next);
+}
+
+function sendPremove({ from, to, promotion }) {
   const theirs = O.game.history().at(-1);
+  const later = O.premoves.length - 1;
   O.premoves = withPieceLeft(piecesFromFen(O.game.fen()), O.premoves, O.color).slice(1);
-  const lost = O.premoves.length < rest.length;
+  const lost = O.premoves.length < later;
   sendMove({ from, to, promotion }, { premove: true });
   O.notice = `${theirs ? `They played ${theirs}. ` : ""}Your premove played: ${O.game.history().at(-1)}.${lost ? " A later premove was cleared, because that piece was captured." : ""}`;
-  return true;
+  render();
+}
+
+/**
+ * With "Play premoves automatically" off: shows the first premove on the board and waits for ✓ or ✕
+ * (the clock keeps running). ✕, or touching the board, clears the later ones too: they counted on it.
+ * Called after render(), which has taken in the opponent's move.
+ */
+async function askPremove() {
+  if (!O || O.asking || O.reviewing || setting("autoPremoves")) return;
+  const next = readyPremove();
+  if (!next) return;
+  const mine = O;
+  const fen = O.game.fen();
+  const theirs = O.game.history().at(-1);
+  const trial = new Chess(fen);
+  const move = trial.move(next);
+  O.asking = `${theirs ? `They played ${theirs}. ` : ""}<strong>Play your premove, ${move.san}?</strong>`;
+  setMessage(O.asking, "task");
+  const yes = await confirmMove(piecesFromFen(trial.fen()), move, { always: true });
+  mine.asking = null;
+  if (O !== mine) return;
+  if (yes && O.game.fen() === fen && readyPremove() === next) { sendPremove(next); return; }
+  clearPremoves("Premove cancelled.");
+  render();
 }
 
 /** What to say while waiting, with the Cancel button if any premoves are set up. */
@@ -257,7 +288,8 @@ function waitingMessage(away) {
   const notice = `${O.notice ? `${O.notice} ` : ""}${O.rec.drawOffer === O.color ? "You offered a draw. " : ""}`;
   const n = O.premoves.length;
   if (n) {
-    return `${notice}<strong>${n} ${n === 1 ? "premove" : "premoves"} ready.</strong> ${away ? "Your opponent is offline." : n < MAX_PREMOVES ? "You can add another." : "That's the most you can set up."}`
+    const ask = setting("autoPremoves") ? "" : "You'll be asked before it plays. ";
+    return `${notice}<strong>${n} ${n === 1 ? "premove" : "premoves"} ready.</strong> ${ask}${away ? "Your opponent is offline." : n < MAX_PREMOVES ? "You can add another." : "That's the most you can set up."}`
       + `<button type="button" class="inline-btn" id="premove-cancel">✕ Cancel ${n === 1 ? "premove" : "premoves"}</button>`;
   }
   if (away) return `${notice}Your opponent is offline. The game waits until they're back.`;
@@ -359,6 +391,7 @@ function update(rec) {
   render();
   O.seen = { myTurn: myTurn(), status: rec.status, rematch: rec.rematch || null };
   if (before) alertIfNeeded(before, O.seen);
+  askPremove();
   if (rec.status === "over" && !O.shownResult) finished();
 }
 
@@ -427,6 +460,7 @@ async function sendMove(spec, { premove = false, placed = false } = {}) {
   // The opponent may have answered before this move was confirmed: the next premove's turn.
   else playPremove();
   render();
+  askPremove();
 }
 
 // ---------- Drawing the screen ----------
@@ -487,7 +521,8 @@ function render() {
   }
   const you = O.color === "w" ? "White" : "Black";
   if (!O.sending) {
-    if (rec.drawOffer === O.color && !O.premoves.length) setMessage("You offered a draw. Waiting for an answer…", "info");
+    if (O.asking) setMessage(O.asking, "task"); // a premove waiting for ✓
+    else if (rec.drawOffer === O.color && !O.premoves.length) setMessage("You offered a draw. Waiting for an answer…", "info");
     else if (game.turn() === O.color) setMessage(game.inCheck() ? `${O.notice ? `${O.notice} ` : ""}You're in check! Protect your king.` : `${O.notice ? `${O.notice} ` : ""}${last ? `${last.san}. ` : ""}Your move. You play ${you}.`);
     else setMessage(waitingMessage(away));
   }

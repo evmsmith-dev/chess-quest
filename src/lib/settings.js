@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS = {
   dragMoves: true, // pieces can be dragged as well as tapped
   confirmMoves: false, // games: a move waits for ✓ before it's played
   premoves: false, // online games: set up the next moves while the opponent thinks
+  autoPremoves: true, // online games: premoves play by themselves; off, each one waits for ✓
   largeText: false,
   todayPath: true, // Today's path on Home
   board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood" or "greenmarble"

@@ -143,3 +143,77 @@ test("with a large phone font, the premove message and Cancel fit", async ({ con
   expect(await cancel.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("with Play premoves automatically off, each premove waits for ✓ on your turn", async ({ context }) => {
+  const { host, guest } = await twoPlayers(context, { premoves: true, autoPremoves: false });
+  await tapMove(guest, "e7", "e5");
+  await expect(guest.locator("#message")).toContainText("1 premove ready. You'll be asked before it plays.");
+  await tapMove(guest, "g8", "f6");
+  await tapMove(host, "e2", "e4");
+  await expect(guest.locator("#message")).toContainText("They played e4. Play your premove, e5?");
+  await expect.poll(() => pieceOn(guest, "e5")).toBe("bp"); // shown, not played
+  expect(await pieceOn(guest, "g8")).toBe("bn");
+  await host.waitForTimeout(500);
+  expect(await pieceOn(host, "e7")).toBe("bp");
+  await guest.locator("#move-confirm-ok").click();
+  await expect.poll(() => pieceOn(host, "e5")).toBe("bp");
+  await expect(guest.locator("#message")).toContainText("Your premove played: e5. 1 premove ready");
+  await expect(guest.locator("#move-confirm-ok")).toHaveCount(0);
+
+  // ✕ clears it, and it's an ordinary turn. The usual buttons are back.
+  await tapMove(host, "d2", "d4");
+  await expect(guest.locator("#move-confirm-ok")).toHaveText("✓ Play Nf6");
+  await guest.locator("#move-confirm-no").click();
+  await expect(guest.locator("#message")).toContainText("Premove cancelled. d4. Your move.");
+  await expect.poll(() => pieceOn(guest, "g8")).toBe("bn");
+  expect(await premoveSquares(guest)).toEqual([]);
+  await expect(guest.locator("#ctl-draw")).toBeVisible();
+  await tapMove(guest, "e5", "d4");
+  await expect.poll(() => pieceOn(host, "d4")).toBe("bp");
+});
+
+test("a waiting premove: touching the board clears it, and a game that ends stops asking", async ({ context }) => {
+  const { host, guest } = await twoPlayers(context, { premoves: true, autoPremoves: false });
+  await tapMove(guest, "e7", "e5");
+  await tapMove(host, "e2", "e4");
+  await expect(guest.locator("#move-confirm-ok")).toBeVisible();
+  await square(guest, "d7").click();
+  await expect(guest.locator("#message")).toContainText("Premove cancelled.");
+  await tapMove(guest, "d7", "d5");
+  await expect.poll(() => pieceOn(host, "d5")).toBe("bp");
+
+  await tapMove(guest, "d8", "d6");
+  await tapMove(host, "a2", "a3");
+  await expect(guest.locator("#move-confirm-ok")).toHaveText("✓ Play Qd6");
+  await host.locator("#controls").getByRole("button", { name: /Resign/ }).click();
+  await host.locator("#confirm-ok").click();
+  await expect(guest.locator("#result-overlay")).toBeVisible();
+  await expect(guest.locator("#move-confirm-ok")).toHaveCount(0);
+  expect(await pieceOn(guest, "d8")).toBe("bq");
+});
+
+test("the switch shows only under Premoves when that's on, and only for online games", async ({ context }) => {
+  const { guest } = await twoPlayers(context);
+  await guest.locator("#controls").getByRole("button", { name: "Game menu" }).click();
+  await guest.locator("#menu-moving").click();
+  const auto = guest.locator('#moving-overlay [data-setting="autoPremoves"]');
+  await expect(auto).toBeChecked(); // as before, unless it's switched off
+  await guest.locator('#moving-overlay [data-setting="premoves"]').uncheck();
+  await expect(auto).toBeHidden();
+  await guest.keyboard.press("Escape");
+  await guest.goBack();
+  await openSettings(guest, "online");
+  const inSettings = guest.locator('#settings-overlay [data-setting="autoPremoves"]');
+  await expect(inSettings).toBeHidden();
+  await guest.locator('#settings-overlay [data-setting="premoves"]').check();
+  await expect(inSettings).toBeVisible();
+  await guest.keyboard.press("Escape");
+  // A game against a bot never shows either switch.
+  await guest.locator("#new-game-btn").click();
+  await guest.locator("#newgame-overlay .play-btn, #start-game-btn").first().click();
+  await guest.locator("#controls").getByRole("button", { name: "Game menu" }).click();
+  await guest.locator("#menu-moving").click();
+  await expect(guest.locator("#moving-overlay")).toBeVisible();
+  await expect(guest.locator("#moving-premoves")).toBeHidden();
+  await expect(auto).toBeHidden();
+});

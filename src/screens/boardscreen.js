@@ -207,10 +207,11 @@ let savedControls = []; // the game's buttons, back after ✓ or ✕
 
 /**
  * With "Confirm moves" on, shows the move on the board and waits for ✓ (true) or ✕ (false).
- * `pieces` is the position after it, `move` chess.js's move. Without the setting: true at once.
+ * `pieces` is the position after it, `move` chess.js's move. Without the setting: true at once,
+ * unless `always` (a premove that waits for ✓).
  */
-export function confirmMove(pieces, move) {
-  if (!setting("confirmMoves")) return Promise.resolve(true);
+export function confirmMove(pieces, move, { always = false } = {}) {
+  if (!always && !setting("confirmMoves")) return Promise.resolve(true);
   cancelConfirm();
   board.deselect();
   board.setMovable(null);
