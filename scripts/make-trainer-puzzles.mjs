@@ -32,7 +32,12 @@ import { lineTheme, passFen } from "../src/lib/puzzle-themes.js";
 // "defend" (find the only move that doesn't lose) or "both".
 const SKIP = new Set((process.env.SKIP_THEMES || "").split(",").filter(Boolean));
 const MODE = process.env.MODE || "attack";
+// RATING_MIN / RATING_MAX: keep only puzzles whose bot-ladder rating (scripts/ladder-rating.mjs)
+// is in this range, e.g. 700 and 1499 for intermediate players.
+const RATING_MIN = Number(process.env.RATING_MIN) || 0;
+const RATING_MAX = Number(process.env.RATING_MAX) || 9999;
 import { BOTS } from "../src/content/bots.js";
+import { ladderRating } from "./ladder-rating.mjs";
 
 const [seedArg, minutesArg, outArg] = process.argv.slice(2);
 const SEED = Number(seedArg || 1);
@@ -235,6 +240,13 @@ async function makeDefence(fen) {
   return { fen, line: [best.uci], theme: "defend", rating, ...(others.length ? { accept: [others] } : {}) };
 }
 
+// Rates by the bot ladder only when a range is asked for (it takes a few seconds).
+function inRange(p) {
+  if (!process.env.RATING_MIN && !process.env.RATING_MAX) return true;
+  p.rating = ladderRating(p, searcher);
+  return p.rating >= RATING_MIN && p.rating <= RATING_MAX;
+}
+
 // ---------- Bot games ----------
 
 async function playGame() {
@@ -248,14 +260,15 @@ async function playGame() {
     const key = fen.split(" ").slice(0, 2).join(" ");
     if (ply >= 8 && !seen.has(key)) {
       seen.add(key);
-      const defence = MODE !== "attack" && mustDefend(fen) ? await makeDefence(fen) : null;
+      let defence = MODE !== "attack" && mustDefend(fen) ? await makeDefence(fen) : null;
+      if (defence && !inRange(defence)) defence = null;
       if (defence) {
         found.push(defence);
         await writeFile(OUT, JSON.stringify(found));
         console.log(found.length, "defend", defence.rating, defence.fen, defence.line.join(" "));
       } else if (MODE !== "defend" && promising(fen)) {
         const puzzle = await makePuzzle(fen);
-        if (puzzle) {
+        if (puzzle && inRange(puzzle)) {
           found.push(puzzle);
           await writeFile(OUT, JSON.stringify(found));
           console.log(found.length, puzzle.theme, puzzle.rating, puzzle.fen, puzzle.line.join(" "));
