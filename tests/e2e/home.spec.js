@@ -170,3 +170,36 @@ test("the path's card is green like the daily puzzle's, and easy to read in both
     expect(worst, `contrast, ${theme}`).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+test("Learn shows where the stars left to earn are", async ({ page }) => {
+  // Two stars in the first five lessons, three in the rest.
+  await openApp(page, { storage: { ...PLAYER, lessons: LESSONS } });
+  await page.locator("#learn-btn").click();
+  await expect(page.locator("#learn-stars")).toContainText("5 stars to earn.");
+  const counts = await page.locator(".unit-title small").allInnerTexts();
+  const toEarn = counts.map((t) => Number(t.match(/(\d+)[^\d]*to earn/)?.[1] || 0));
+  expect(toEarn.reduce((a, b) => a + b, 0)).toBe(5);
+  expect(counts.at(-1)).toContain("Done");
+  // The first unit with stars to earn is open, and its lessons show which are missing one.
+  await expect(page.locator(".unit").first()).toHaveAttribute("open", "");
+  await expect(page.locator(`[data-lesson="${ALL_LESSONS[0].id}"] .lesson-stars`)).toHaveText("★★☆");
+  await expect(page.locator(".unit[open]")).toHaveCount(1);
+  // Nothing sticks out with large text.
+  await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  const out = await page.evaluate(() => [...document.querySelectorAll(".unit-title")].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()));
+  expect(out).toEqual([]);
+  const covered = await page.evaluate(() => [...document.querySelectorAll(".unit-title")].filter((t) => {
+    const range = document.createRange();
+    range.selectNodeContents(t.querySelector("h3"));
+    const name = range.getBoundingClientRect();
+    return [...t.querySelectorAll(".tier-tag, small")].some((e) => { const r = e.getBoundingClientRect(); return r.left < name.right && r.right > name.left && r.top < name.bottom && r.bottom > name.top; });
+  }).map((t) => t.textContent.trim()));
+  expect(covered).toEqual([]);
+});
+
+test("Learn doesn't count stars before every lesson is done", async ({ page }) => {
+  await openApp(page, { storage: PLAYER });
+  await page.locator("#learn-btn").click();
+  await expect(page.locator("#learn-stars")).toBeHidden();
+});

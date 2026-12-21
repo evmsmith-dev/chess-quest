@@ -142,7 +142,7 @@ function renderFinished(lessonsDone, setsDone) {
   const check = '<span aria-hidden="true">✓</span> Done';
   if (lessonsDone) {
     const progress = lessonProgress();
-    const stars = ALL_LESSONS.reduce((n, l) => n + 3 - Math.min(3, progress[l.id]?.stars || 0), 0);
+    const stars = starsLeft(ALL_LESSONS, progress);
     byId("learn-summary").innerHTML = stars ? `${homeIcon("star")} ${stars}<span class="visually-hidden"> star${stars === 1 ? "" : "s"}</span> to earn` : check;
   }
   if (setsDone) byId("challenge-summary").innerHTML = check;
@@ -158,6 +158,9 @@ byId("practice-drill-btn").addEventListener("click", () => openDrillPicker());
 
 // ---------- Learn ----------
 
+/** Stars still to earn in these lessons (three each). */
+const starsLeft = (lessons, progress) => lessons.reduce((n, l) => n + 3 - Math.min(3, progress[l.id]?.stars || 0), 0);
+
 /** A lesson's picture: a few squares of a board (see lesson-art.js). Decoration only. */
 function lessonArt(id) {
   const rows = (LESSON_ART[id] || "wp").split("/").map((row) => row.trim().split(/\s+/));
@@ -169,19 +172,23 @@ function lessonArt(id) {
 }
 
 // Units the player opened or closed by hand, until the app is closed. Otherwise only the unit
-// with the next lesson is open.
+// with the next lesson is open, or once every lesson is done, the first with stars to earn.
 const unitOpen = new Map();
 
 function renderLearn() {
   const progress = lessonProgress();
   const next = nextLesson();
+  const left = next ? 0 : starsLeft(ALL_LESSONS, progress);
+  byId("learn-stars").hidden = !left;
+  byId("learn-stars").innerHTML = `${homeIcon("star")} <strong>${left} star${left === 1 ? "" : "s"} to earn.</strong> Play a lesson again without mistakes to get all three.`;
+  const openUnit = UNITS.find((u) => (next ? u.lessons.some((l) => l.id === next.id) : starsLeft(u.lessons, progress)));
   let number = 0;
   byId("unit-list").innerHTML = UNITS.map((unit) => {
     const lessons = unit.lessons.map((lesson) => {
       number++;
       const p = progress[lesson.id];
       const isNext = next && next.id === lesson.id;
-      const stars = p ? `<span class="lesson-stars" aria-label="${p.stars} of 3 stars">${"★".repeat(p.stars)}<span class="dim">${"★".repeat(3 - p.stars)}</span></span>` : isNext ? '<span class="lesson-next">Next</span>' : "";
+      const stars = p ? `<span class="lesson-stars" aria-label="${p.stars} of 3 stars">${"★".repeat(p.stars)}<span class="dim">${"☆".repeat(3 - p.stars)}</span></span>` : isNext ? '<span class="lesson-next">Next</span>' : "";
       return `<button type="button" class="lesson-node${p ? " is-done" : ""}${isNext ? " is-next" : ""}" data-lesson="${lesson.id}">
         ${lessonArt(lesson.id)}
         <span class="lesson-text"><strong>${escapeHtml(lesson.title)}</strong><small>Lesson ${number} · ${lesson.tasks.length} task${lesson.tasks.length === 1 ? "" : "s"}</small></span>
@@ -190,10 +197,11 @@ function renderLearn() {
     }).join("");
     const size = unit.lessons.length;
     const doneHere = unit.lessons.filter((l) => progress[l.id]).length;
-    const open = unitOpen.get(unit.id) ?? unit.lessons.some((l) => l.id === next?.id);
-    const count = doneHere === size ? '<span aria-hidden="true">✓</span> Done' : doneHere ? `${doneHere} of ${size}` : `${size} lessons`;
-    return `<details class="unit${doneHere === size ? " is-done" : ""}" data-unit="${unit.id}"${open ? " open" : ""}>
-      <summary class="unit-title"><span aria-hidden="true">${unit.emoji}</span><h3>${escapeHtml(unit.title)}</h3>${unit.tier ? `<span class="tier-tag">${unit.tier}</span>` : ""}<small>${count}</small></summary>
+    const open = unitOpen.get(unit.id) ?? unit === openUnit;
+    const toEarn = doneHere === size ? starsLeft(unit.lessons, progress) : 0;
+    const count = toEarn ? `${homeIcon("star")} ${toEarn}<span class="visually-hidden"> star${toEarn === 1 ? "" : "s"}</span> to earn` : doneHere === size ? '<span aria-hidden="true">✓</span> Done' : doneHere ? `${doneHere} of ${size}` : `${size} lessons`;
+    return `<details class="unit${doneHere === size && !toEarn ? " is-done" : ""}" data-unit="${unit.id}"${open ? " open" : ""}>
+      <summary class="unit-title"><span aria-hidden="true">${unit.emoji}</span><span class="unit-name"><h3>${escapeHtml(unit.title)}</h3>${unit.tier ? `<span class="tier-tag">${unit.tier}</span>` : ""}</span><small>${count}</small></summary>
       <div class="lesson-path">${lessons}</div></details>`;
   }).join("");
 }
@@ -276,9 +284,9 @@ function renderPath() {
   byId("path-head").hidden = all;
   if (all) {
     byId("path-done-face").innerHTML = setting("coach") ? coachFace(64, "cheer") : homeIcon("done");
-    byId("path-done-note").textContent = `See you tomorrow.${freezes ? ` 🧊 ${freezes}` : ""}`;
+    byId("path-done-note").textContent = "See you tomorrow.";
     byId("path-done-streak").hidden = !streak;
-    byId("path-done-streak").innerHTML = `${homeIcon("streak")}<span class="visually-hidden">Daily puzzle streak: </span>${days}`;
+    byId("path-done-streak").innerHTML = `<span>${homeIcon("streak")}<span class="visually-hidden">Daily puzzle streak: </span>${days}</span>${freezes ? `<span>🧊 ${freezes}</span>` : ""}`;
   }
   card.classList.toggle("is-done", all);
   if (all && !path.celebrated) {
