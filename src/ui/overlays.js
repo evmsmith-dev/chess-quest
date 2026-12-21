@@ -100,10 +100,10 @@ export function backToHome(then) {
   if (steps) history.go(-steps);
 }
 
-/** Closes pop-ups and screens down to (and showing) the screen `id`, if it's open. */
+/** Closes pop-ups and screens down to the screen `id`. If it isn't open (a round started from Home), opens it. */
 export function backTo(id) {
   const index = screens.map((s) => s.id).lastIndexOf(id);
-  if (index < 0) return;
+  if (index < 0) { backToHome(() => openScreen(id)); return; }
   const steps = overlays.length + screens.length - 1 - index;
   if (steps) history.go(-steps);
 }

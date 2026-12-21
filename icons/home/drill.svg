@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a lightning bolt, for Speed drill. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M116 14 L40 108 H90 L78 182 L162 80 H108 Z" fill="url(#rffc83d)" stroke="#ffc83d" stroke-width="12" stroke-linejoin="round"/>
+</svg>

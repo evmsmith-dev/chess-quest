@@ -1,6 +1,8 @@
 // Home's layout: one screen on a phone, descriptions only for newcomers, tiles at the end.
 import { test, expect } from "@playwright/test";
-import { openApp, TODAY } from "./helpers.js";
+import { readFileSync } from "node:fs";
+import { openApp, tapMove, TODAY } from "./helpers.js";
+import { ALL_LESSONS } from "../../src/content/lessons.js";
 
 const PLAYER = {
   lessons: { board: { stars: 3 }, rook: { stars: 3 } }, puzzles: { mate1: [0, 1] },
@@ -75,7 +77,7 @@ test("the tiles share a row, open their pages, and fit with large text", async (
     expect(await wide(page), `sideways scroll at ${size}`).toBeLessThanOrEqual(0);
     const cut = await page.evaluate(() => [...document.querySelectorAll("#home button")].filter((b) => b.offsetParent && (b.scrollWidth > b.clientWidth + 1 || b.offsetHeight < 44)).map((b) => b.id || b.textContent));
     expect(cut, `cut off or too small at ${size}`).toEqual([]);
-    const tops = await page.locator(".home-tile").evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().top)));
+    const tops = await page.locator("#rating-btn, #achievements-btn, #rules-btn").evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().top)));
     expect(new Set(tops).size).toBe(1);
   }
   // Every drawn icon on Home loads.
@@ -85,4 +87,61 @@ test("the tiles share a row, open their pages, and fit with large text", async (
   await page.locator("#rating-overlay .overlay-close").click();
   await page.locator("#rules-btn").click();
   await expect(page.locator("#rules")).toBeVisible();
+});
+
+// ---------- Everything finished ----------
+const LESSONS = Object.fromEntries(ALL_LESSONS.map((l, i) => [l.id, { stars: i < 5 ? 2 : 3 }]));
+const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url)));
+const SOLVED = Object.fromEntries(Object.entries(PUZZLES).map(([kind, list]) => [kind, list.map((_, i) => i)]));
+const DUE = { id: "q", fen: "4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1", color: "w", kind: "blunder", played: "d2d3", playedSan: "Rd3", good: ["d2d5"], line: null, mateIn: null, text: "Your opponent's queen on d5 could be won: Rxd5.", step: 0, due: TODAY };
+
+test("practice tiles appear once every lesson, or every challenge set, is finished", async ({ page }) => {
+  await openApp(page, { storage: PLAYER });
+  await expect(page.locator("#practice-tiles")).toBeHidden();
+  const again = async (data) => {
+    await page.evaluate((data) => { for (const [k, v] of Object.entries(data)) localStorage.setItem(`chessQuest_${k}`, JSON.stringify(v)); }, data);
+    await page.reload();
+  };
+  await again({ lessons: LESSONS });
+  await expect(page.locator("#practice-tiles")).toBeVisible();
+  await expect(page.locator("#learn-summary")).toHaveText("5 stars to earn");
+  await expect(page.locator("#challenge-summary")).toHaveText("2 of 414 solved");
+  await again({ lessons: PLAYER.lessons, puzzles: SOLVED });
+  await expect(page.locator("#practice-tiles")).toBeVisible();
+  await expect(page.locator("#learn-summary")).toHaveText("2 of 54 lessons");
+  await expect(page.locator("#challenge-summary")).toHaveText("✓ Done");
+});
+
+test("a finished player's Home fits a short phone, and large text", async ({ page }, info) => {
+  await openApp(page, { storage: { ...PLAYER, lessons: LESSONS } });
+  if (["phone", "small-phone"].includes(info.project.name)) {
+    await page.setViewportSize({ width: 384, height: 740 });
+    await expect(page.locator("#rules-btn")).toBeInViewport({ ratio: 1 });
+  }
+  await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  const cut = await page.evaluate(() => [...document.querySelectorAll("#home button")].filter((b) => b.offsetParent && (b.scrollWidth > b.clientWidth + 1 || b.offsetHeight < 44)).map((b) => b.id || b.textContent));
+  expect(cut).toEqual([]);
+});
+
+test("each practice tile opens its practice, and Back to Challenges works from there", async ({ page }) => {
+  await openApp(page, { storage: { ...PLAYER, lessons: LESSONS, secondChances: { cards: [DUE], done: [] } } });
+  await expect(page.locator("#practice-second-note")).toHaveText("1 to fix");
+  await page.locator("#practice-drill-btn").click();
+  await expect(page.locator("#drill-overlay")).toBeVisible();
+  await page.locator("#drill-overlay .overlay-close").click();
+  await page.locator("#practice-trainer-btn").click();
+  await expect(page.locator("#play-title")).toContainText("Puzzle trainer");
+  await page.goBack();
+  await page.locator("#practice-second-btn").click();
+  await expect(page.locator("#play-sub")).toContainText("1 of 1");
+  await tapMove(page, "d2", "d5");
+  await page.locator("#ctl-next").click();
+  await page.locator("#result-primary").click(); // Back to Challenges, which wasn't open
+  await expect(page.locator("#challenges")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#home")).toBeVisible();
+  // Nothing left to fix today: the tile explains instead.
+  await page.locator("#practice-second-btn").click();
+  await expect(page.locator("#second-overlay")).toBeVisible();
 });

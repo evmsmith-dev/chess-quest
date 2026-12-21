@@ -200,6 +200,17 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* Friend here and Online: drawn in the same style (icons/play, made by scripts/icons/make.py). */
 .play-choice-icon { width: 2.2rem; height: 2.2rem; margin: -0.1rem 0; }
 .play-choice:active { transform: scale(0.97); }
+/* Every lesson or every challenge set finished: the two share a row, which makes room for the
+   practice tiles. With large text the icon goes above the words. */
+.is-finished { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.is-finished > .play-card, .is-finished > .home-tiles { grid-column: 1 / -1; }
+.is-finished .slim-card { flex-wrap: wrap; gap: 4px 10px; padding: 10px 12px; }
+.is-finished .slim-text { flex: 1 1 5.8rem; }
+.is-finished .slim-head { flex-direction: column; gap: 1px; }
+.is-finished .slim-head strong { font-size: 1.1rem; }
+.is-finished .slim-head .mode-stat { margin: 0; }
+.is-finished .slim-text .progress-bar { display: none; }
+.mode-stat .bot-img { width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
 /* Rating (once there is one), Badges and Rules: small tiles that share one row. */
 .home-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .home-tile {

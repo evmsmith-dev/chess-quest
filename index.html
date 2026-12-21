@@ -105,6 +105,12 @@
           <span class="progress-bar" aria-hidden="true"><span id="challenge-bar"></span></span>
         </span>
       </button>
+      <!-- Once every lesson or every challenge set is finished: what never runs out. -->
+      <div id="practice-tiles" class="home-tiles" role="group" aria-label="Keep practicing" hidden>
+        <button type="button" id="practice-trainer-btn" class="home-tile"><img class="tile-icon" src="icons/home/puzzle.svg" alt="" width="30" height="30"><strong>Endless</strong><small id="practice-trainer-note"></small></button>
+        <button type="button" id="practice-second-btn" class="home-tile"><img class="tile-icon" src="icons/home/again.svg" alt="" width="30" height="30"><strong>Mistakes</strong><small id="practice-second-note"></small></button>
+        <button type="button" id="practice-drill-btn" class="home-tile"><img class="tile-icon" src="icons/home/drill.svg" alt="" width="30" height="30"><strong>Speed drill</strong><small id="practice-drill-note"></small></button>
+      </div>
       <section class="mode-card play-card" aria-labelledby="play-heading">
         <div class="mode-head"><img class="mode-icon" src="icons/home/play.svg" alt="" width="36" height="36"><div><h2 id="play-heading">Play a game</h2><p id="play-tagline" class="mode-tagline">A full game of chess. Who's your opponent?</p></div></div>
         <div class="play-choices">

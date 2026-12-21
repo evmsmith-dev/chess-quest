@@ -82,5 +82,9 @@ pz='#5cb85c'
 home('puzzle','a jigsaw piece, for a puzzle',[pz],shadow+
  f'<path d="M34 66 Q34 56 44 56 H76 C82 56 82 50 78 44 C68 26 82 10 98 10 C114 10 128 26 118 44 C114 50 114 56 120 56 H138 Q148 56 148 66 V92 C148 98 154 98 160 94 C178 84 194 98 194 114 C194 130 178 144 160 134 C154 130 148 130 148 136 V170 Q148 180 138 180 H44 Q34 180 34 170 V138 C34 132 40 132 46 136 C62 144 76 132 76 116 C76 100 62 88 46 96 C40 100 34 100 34 94 Z" fill="{F(pz)}"/>\n')
 home('done','a check mark, for finished',[pz],shadow+f'<circle cx="100" cy="98" r="80" fill="{F(pz)}"/><path d="M62 102 L90 130 L140 70" stroke="#fff" stroke-width="19" fill="none" stroke-linecap="round" stroke-linejoin="round"/>\n')
+home('again', 'an arrow going around, for mistakes to fix', [o], shadow +
+ f'<circle cx="100" cy="98" r="80" fill="{F(o)}"/><path d="M64 112 A40 40 0 1 0 72 68" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M68 40 V74 H102" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>\n')
+home('drill', 'a lightning bolt, for Speed drill', [y], shadow +
+ f'<path d="M116 14 L40 108 H90 L78 182 L162 80 H108 Z" fill="{F(y)}" stroke="{y}" stroke-width="12" stroke-linejoin="round"/>\n')
 home('star', 'a star, for a bot won against', [y],
  f'<path d="M100 18 L125 71 L183 79 L141 120 L151 178 L100 150 L49 178 L59 120 L17 79 L75 71 Z" fill="{F(y)}" stroke="{y}" stroke-width="16" stroke-linejoin="round"/>\n')
