@@ -32,7 +32,7 @@ import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/comm
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { secondStatus } from "./lib/second.js";
-import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, openTrainerHelp, inTrainer, THEME_NAME } from "./screens/puzzle.js";
+import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, openTrainerHelp, openTrainerRecord, inTrainer, THEME_NAME } from "./screens/puzzle.js";
 import { trainerState, trainerLevel } from "./lib/trainer.js";
 import { todayPath, pathSteps, pathDone, markPath, setPathFlag } from "./lib/path.js";
 import { TACTIC_LESSON } from "./lib/tactics.js";
@@ -1008,7 +1008,7 @@ byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
 byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else openRules(); });
-byId("play-sub").addEventListener("click", (e) => { if (e.target.closest("#trainer-level-btn")) openTrainerHelp(); });
+byId("play-sub").addEventListener("click", (e) => { if (e.target.closest("#trainer-level-btn")) openTrainerRecord(); });
 byId("trainer-rules").addEventListener("click", () => closeTopThen(openRules));
 byId("daily-btn").addEventListener("click", () => {
   const daily = dailyPuzzle();
