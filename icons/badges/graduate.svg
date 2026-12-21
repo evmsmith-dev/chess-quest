@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a happy graduate, for a badge. Original drawing. -->
+<defs><radialGradient id="r2f9e8f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#8dcac1"/><stop offset=".5" stop-color="#2f9e8f"/><stop offset="1" stop-color="#227267"/></radialGradient><radialGradient id="rf6c79b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fae0c8"/><stop offset=".5" stop-color="#f6c79b"/><stop offset="1" stop-color="#b18f70"/></radialGradient><radialGradient id="r6b4630" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ae998d"/><stop offset=".5" stop-color="#6b4630"/><stop offset="1" stop-color="#4d3223"/></radialGradient><radialGradient id="r4a6078" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#9ba8b5"/><stop offset=".5" stop-color="#4a6078"/><stop offset="1" stop-color="#354556"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M61.919999999999995 188.32 C59.67999999999999 141.28 77.6 125.6 100 125.6 C122.4 125.6 140.32 141.28 138.08 188.32 Z" fill="url(#r2f9e8f)"/>
+<circle cx="100" cy="92" r="30.240000000000002" fill="url(#rf6c79b)"/>
+<path d="M69.75999999999999 89.76 C68.64 58.4 131.36 58.4 130.24 89.76 C117.92 76.32 88.8 74.08 69.75999999999999 89.76 Z" fill="url(#r6b4630)"/>
+<circle cx="89.92" cy="96.48" r="4.032000000000001" fill="#3a2a22"/><circle cx="110.08" cy="96.48" r="4.032000000000001" fill="#3a2a22"/>
+<path d="M91.03999999999999 106.56 Q100 114.4 108.96000000000001 106.56" stroke="#3a2a22" stroke-width="3.3600000000000003" fill="none" stroke-linecap="round"/>
+<path d="M100 12 L174 44 L100 76 L26 44 Z" fill="url(#r4a6078)" /><path d="M62 58 V74 C78 84 122 84 138 74 V58 L100 75 Z" fill="url(#r4a6078)" /><path d="M100 44 L158 54 V86" stroke="#ffc83d" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" /><circle cx="158" cy="92" r="9" fill="url(#rffc83d)"/>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a folded map with a path, for a badge. Original drawing. -->
+<defs><radialGradient id="r8fcf8a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#c1e5bf"/><stop offset=".5" stop-color="#8fcf8a"/><stop offset="1" stop-color="#679563"/></radialGradient><radialGradient id="rb7e0a0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d7eecb"/><stop offset=".5" stop-color="#b7e0a0"/><stop offset="1" stop-color="#84a173"/></radialGradient><radialGradient id="re8524a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2a09b"/><stop offset=".5" stop-color="#e8524a"/><stop offset="1" stop-color="#a73b35"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M14 44 L70 26 V160 L14 178 Z" fill="url(#r8fcf8a)" /><path d="M70 26 L130 44 V178 L70 160 Z" fill="url(#rb7e0a0)" /><path d="M130 44 L186 26 V160 L130 178 Z" fill="url(#r8fcf8a)" /><path d="M36 146 C52 110 78 140 92 108 S122 84 140 76" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 19"/><path d="M154 22 C174 22 186 36 186 52 C186 74 154 100 154 100 C154 100 122 74 122 52 C122 36 134 22 154 22 Z" fill="url(#re8524a)" /><circle cx="154" cy="52" r="12" fill="#fff"/>
+</svg>

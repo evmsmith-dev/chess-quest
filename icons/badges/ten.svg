@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a medal with the number ten, for a badge. Original drawing. -->
+<defs><radialGradient id="re8524a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2a09b"/><stop offset=".5" stop-color="#e8524a"/><stop offset="1" stop-color="#a73b35"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M58 118 L42 184 L72 170 L92 186 L100 132 L108 186 L128 170 L158 184 L142 118 Z" fill="url(#re8524a)" /><circle cx="100" cy="82" r="72" fill="url(#rffc83d)"/><circle cx="100" cy="82" r="56" fill="none" stroke="#c98d10" stroke-width="5" opacity=".55"/><path d="M64 66 L78 56 V108" stroke="#6b4a00" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="120" cy="82" rx="18" ry="26" stroke="#6b4a00" stroke-width="13" fill="none"/>
+</svg>

@@ -1041,16 +1041,16 @@ document.addEventListener("visibilitychange", () => {
 let puzzlesReady = false;
 const setSizes = () => Object.fromEntries(SETS.map((s) => [s.id, puzzleList(s.id).length]));
 
-/** A badge's picture: its emoji, or the bot for a "win against" badge. */
-const badgePicture = (badge) => (badge.bot ? botFace(badge.bot) : badge.emoji);
+/** A badge's picture: its drawing, or the bot for a "win against" badge. */
+const badgePicture = (badge) => (badge.bot ? botFace(badge.bot) : `<img class="bot-img" src="icons/${badge.icon}.svg" alt="" decoding="sync" draggable="false">`);
 function runBadgeCheck() {
   if (!puzzlesReady) return; // set sizes are needed first
   const { fresh, first } = checkBadges(setSizes());
   if (first && fresh.length) {
     // Progress from before badges existed: one summary, not a flood.
-    showBadgeBanner(`<strong>🏅 You've already earned ${fresh.length} badge${fresh.length === 1 ? "" : "s"}!</strong><small>${cheer()}Tap to see them.</small>`);
+    showBadgeBanner(`<strong>${homeIcon("badges")} You've already earned ${fresh.length} badge${fresh.length === 1 ? "" : "s"}!</strong><small>${cheer()}Tap to see them.</small>`);
   } else {
-    for (const badge of fresh) showBadgeBanner(`<strong>🏅 Badge earned: ${badgePicture(badge)} ${badge.title}</strong><small>${cheer()}Tap to see all your badges.</small>`);
+    for (const badge of fresh) showBadgeBanner(`<strong>${badgePicture(badge)} Badge earned: ${badge.title}</strong><small>${cheer()}Tap to see all your badges.</small>`);
   }
   if (fresh.length) {
     if (currentScreen() === "home") renderHome();
@@ -1119,7 +1119,7 @@ function renderAchievements() {
     return `<section class="badge-group"><h3>${group} · ${got} of ${list.length}</h3><div class="badge-grid">${list.map((b) => {
       const when = earned[b.id];
       return `<div class="badge ${when ? "is-earned" : "is-locked"}" data-badge="${b.id}">
-        <span class="badge-emoji" aria-hidden="true">${badgePicture(b)}</span>
+        <span class="badge-picture" aria-hidden="true">${badgePicture(b)}</span>
         <span class="badge-title">${when ? "" : '<span class="visually-hidden">Locked: </span>'}${b.title}</span>
         <span class="badge-hint">${when ? `Earned ${new Date(when).toLocaleDateString()}` : b.hint}</span>
       </div>`;

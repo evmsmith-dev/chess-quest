@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a golden heart, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 176 C40 132 14 100 14 66 C14 36 36 18 60 18 C78 18 92 28 100 42 C108 28 122 18 140 18 C164 18 186 36 186 66 C186 100 160 132 100 176 Z" fill="url(#rffc83d)" /><ellipse cx="54" cy="50" rx="18" ry="10" fill="#fff" opacity="0.4" transform="rotate(-30 54 50)"/><circle cx="80" cy="84" r="7" fill="#6b4a00"/><circle cx="120" cy="84" r="7" fill="#6b4a00"/><path d="M82 104 Q100 122 118 104" stroke="#6b4a00" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

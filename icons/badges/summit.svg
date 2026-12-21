@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a mountain with a flag on top, for a badge. Original drawing. -->
+<defs><radialGradient id="r7d92a8" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#b8c3cf"/><stop offset=".5" stop-color="#7d92a8"/><stop offset="1" stop-color="#5a6979"/></radialGradient><radialGradient id="rb9783f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d8b595"/><stop offset=".5" stop-color="#b9783f"/><stop offset="1" stop-color="#85562d"/></radialGradient><radialGradient id="re8524a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2a09b"/><stop offset=".5" stop-color="#e8524a"/><stop offset="1" stop-color="#a73b35"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M8 178 L66 84 L92 118 L122 52 L192 178 Z" fill="url(#r7d92a8)" stroke="#7d92a8" stroke-width="6" stroke-linejoin="round"/><path d="M122 52 L98 104 L112 98 L122 110 L134 96 L148 100 Z M66 84 L52 107 L62 104 L70 112 L80 102 Z" fill="#fff"/><rect x="118" y="8" width="8" height="48" rx="4" fill="url(#rb9783f)" /><path d="M126 10 L164 24 L126 38 Z" fill="url(#re8524a)" />
+</svg>

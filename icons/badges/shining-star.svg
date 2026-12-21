@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a shining star, for a badge. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 6 V20 M22 48 L34 56 M178 48 L166 56 M30 160 L42 150 M170 160 L158 150" stroke="#ffc83d" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" /><polygon points="100.0,32.0 119.9,76.6 168.5,81.8 132.2,114.5 142.3,162.2 100.0,137.8 57.7,162.2 67.8,114.5 31.5,81.8 80.1,76.6" fill="url(#rffc83d)" stroke="url(#rffc83d)" stroke-width="14.4" stroke-linejoin="round"/><circle cx="82" cy="98" r="6.5" fill="#6b4a00"/><circle cx="118" cy="98" r="6.5" fill="#6b4a00"/><path d="M84 116 Q100 132 116 116" stroke="#6b4a00" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

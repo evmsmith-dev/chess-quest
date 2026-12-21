@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a chess knight, for a badge. Original drawing. -->
+<defs><radialGradient id="r8e6bd6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#c1aee8"/><stop offset=".5" stop-color="#8e6bd6"/><stop offset="1" stop-color="#664d9a"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="40" y="154" width="120" height="28" rx="13" fill="url(#r8e6bd6)" /><rect x="54" y="136" width="92" height="22" rx="10" fill="url(#r8e6bd6)" /><path d="M58 140 C60 110 84 100 90 82 C76 90 66 98 54 98 C38 98 32 82 40 70 L72 34 C74 24 74 16 78 10 L96 24 C140 26 156 66 148 140 Z" fill="url(#r8e6bd6)" /><circle cx="82" cy="50" r="6.5" fill="#33244f"/><path d="M118 40 C134 60 136 90 132 124" stroke="#5d3fa6" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><ellipse cx="100" cy="40" rx="10" ry="5" fill="#fff" opacity="0.4" transform="rotate(20 100 40)"/>
+</svg>
