@@ -4,7 +4,7 @@
 import { readJson, writeJson } from "../storage.js";
 import { hashString } from "./random.js";
 
-const RECENT = 400; // puzzles not shown again until this many others have been
+const REPEAT_GAP = 200; // a puzzle comes back only after this many others
 export const MIN_RATING = 100;
 export const MAX_RATING = 2000; // level 20: few puzzles are harder than this
 
@@ -23,7 +23,10 @@ function startRating() {
   return Number.isFinite(rating) ? Math.min(1800, Math.max(200, Math.round(rating))) : 400;
 }
 
-/** { rating, tried, solved, streak, best, top, recent: [ids] }. `solved` counts first tries; `top` is the highest rating. */
+/**
+ * { rating, tried, solved, streak, best, top, recent: [ids] }. `solved` counts first tries; `top` is the
+ * highest rating; `recent` is every puzzle seen, latest last (before Dec 2026, only the last 400).
+ */
 export function trainerState() {
   const saved = readJson("trainer", null);
   const state = { rating: startRating(), tried: 0, solved: 0, streak: 0, best: 0, recent: [], ...(saved || {}) };
@@ -32,22 +35,39 @@ export function trainerState() {
 }
 
 /**
- * A puzzle near `state.rating`, not seen lately. `prefer` is a theme (e.g. "fork") to choose from
- * first, when there are enough of them nearby.
+ * How many of the puzzles in `list` the player has seen: { seen, total }. Both are counted from the
+ * list itself, so the numbers stay right when puzzles are added or dropped.
+ */
+export function trainerSeen(list, state) {
+  const seen = new Set(state.recent);
+  return { seen: list.filter((p) => seen.has(puzzleId(p))).length, total: list.length };
+}
+
+/**
+ * A puzzle near `state.rating`. New ones come first; a puzzle comes back only when nothing new is
+ * near, longest ago first and never within REPEAT_GAP puzzles (if there are enough). `prefer` is a
+ * theme (e.g. "fork") to choose from first.
  */
 export function pickPuzzle(list, state, { prefer = null, rand = Math.random } = {}) {
-  const recent = new Set(state.recent);
-  const fresh = list.filter((p) => !recent.has(puzzleId(p)));
-  const pool = fresh.length ? fresh : list;
-  for (const pass of prefer ? [prefer, null] : [null]) {
-    const themed = pass ? pool.filter((p) => p.theme === pass) : pool;
-    for (let width = 100; width <= 600; width += 100) {
-      const near = themed.filter((p) => Math.abs(p.rating - state.rating) <= width);
-      if (near.length >= (pass ? 1 : 5)) return near[Math.floor(rand() * near.length)];
-    }
+  const lastSeen = new Map(state.recent.map((id, i) => [id, i])); // later = more recent
+  const all = list.map((p) => ({ p, away: Math.abs(p.rating - state.rating), seen: lastSeen.get(puzzleId(p)) ?? -1 }));
+  const any = (some) => some[Math.floor(rand() * some.length)].p;
+  const longAgo = (x) => x.seen < state.recent.length - REPEAT_GAP;
+  const byAge = (a, b) => a.seen - b.seen;
+  for (const theme of prefer ? [prefer, null] : [null]) {
+    const pool = theme ? all.filter((x) => x.p.theme === theme) : all;
+    const fresh = pool.filter((x) => x.seen < 0);
+    const near = (some, width) => some.filter((x) => x.away <= width);
+    // New ones, from as near as gives some variety.
+    for (const width of [100, 200, 300]) if (near(fresh, width).length >= (theme ? 1 : 5)) return any(near(fresh, width));
+    if (near(fresh, 300).length) return any(near(fresh, 300));
+    const again = near(pool, 300).filter((x) => x.seen >= 0 && longAgo(x)).sort(byAge);
+    if (again.length) return any(again.slice(0, 5));
+    if (near(fresh, 600).length) return any(near(fresh, 600));
   }
-  // Nothing near: the closest one.
-  return [...pool].sort((a, b) => Math.abs(a.rating - state.rating) - Math.abs(b.rating - state.rating))[0] || null;
+  // Nothing near: the closest one that's new or was long ago, or else the one seen longest ago.
+  const rest = all.filter((x) => x.seen < 0 || longAgo(x)).sort((a, b) => a.away - b.away);
+  return (rest[0] || all.sort(byAge)[0])?.p || null;
 }
 
 /** The state after a puzzle: `clean` = solved on the first try without hints. */
@@ -64,7 +84,7 @@ export function afterPuzzle(state, puzzle, clean) {
     streak,
     best: Math.max(state.best, streak),
     top: Math.max(state.top || 0, state.rating, rating),
-    recent: [...state.recent.filter((id) => id !== puzzleId(puzzle)), puzzleId(puzzle)].slice(-RECENT),
+    recent: [...state.recent.filter((id) => id !== puzzleId(puzzle)), puzzleId(puzzle)],
   };
 }
 

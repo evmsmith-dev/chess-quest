@@ -68,6 +68,16 @@ test("every saved key is either in the backup or left out on purpose", () => {
   for (const key of sets) assert.ok(key in PLAYER || LEFT_OUT.includes(key) || key === "friendRecords", `${key} needs an entry in PARTS (src/lib/backup.js)`);
 });
 
+test("restoring brings together the trainer puzzles seen on both", () => {
+  const trainer = (tried, recent) => ({ rating: 600, tried, solved: 1, streak: 0, best: 1, top: 600, recent });
+  store.clear();
+  store.set("chessQuest_trainer", JSON.stringify(trainer(3, ["a", "b", "c"])));
+  const { text } = makeBackup();
+  store.set("chessQuest_trainer", JSON.stringify(trainer(4, ["c", "d", "e", "f"])));
+  restoreBackup(readBackup(text));
+  assert.deepEqual(JSON.parse(store.get("chessQuest_trainer")).recent, ["a", "b", "c", "d", "e", "f"]);
+});
+
 test("restoring keeps the best of both", () => {
   put({
     ...PLAYER,

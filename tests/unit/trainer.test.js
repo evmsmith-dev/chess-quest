@@ -9,7 +9,7 @@ globalThis.localStorage = {
   removeItem: (k) => store.delete(k),
 };
 globalThis.dispatchEvent ||= () => true;
-const { trainerState, trainerLevel, pickPuzzle, afterPuzzle, puzzleId } = await import("../../src/lib/trainer.js");
+const { trainerState, trainerLevel, trainerSeen, pickPuzzle, afterPuzzle, puzzleId } = await import("../../src/lib/trainer.js");
 const { todayPath, pathSteps, pathDone, markPath, setPathFlag } = await import("../../src/lib/path.js");
 const { milestones } = await import("../../src/lib/achievements.js");
 const { ALL_LESSONS } = await import("../../src/content/lessons.js");
@@ -130,4 +130,27 @@ test("the record keeps the highest level, and older saves start from the level t
   assert.deepEqual(trainerLevel(trainerState().rating), { level: 20, points: 100 });
   assert.equal(trainerLevel(trainerState().top).level, 20);
   store.clear();
+});
+
+test("new puzzles come first, then the ones seen longest ago", () => {
+  const near = Array.from({ length: 300 }, (_, i) => P(900 + (i % 200), "fork", 1000 + i));
+  let s = { ...trainerState(), rating: 1000, recent: [] };
+  const shown = [];
+  const play = () => { const p = pickPuzzle(near, s, { rand }); shown.push(puzzleId(p)); s = { ...afterPuzzle(s, p, true), rating: 1000 }; };
+  for (let i = 0; i < 300; i++) play();
+  assert.equal(new Set(shown).size, 300, "no repeats while there are new ones");
+  assert.deepEqual(trainerSeen(near, s), { seen: 300, total: 300 });
+  for (let i = 0; i < 100; i++) play();
+  for (let i = 300; i < 400; i++) assert.ok(!shown.slice(i - 200, i).includes(shown[i]), "at least 200 others in between");
+  assert.equal(s.recent.length, 300, "each puzzle is remembered once");
+  // Puzzles added later come first again, and the total follows the list.
+  const added = [P(1000, "pin", 5000), P(1010, "pin", 5001)];
+  const more = [...near, ...added];
+  assert.deepEqual(trainerSeen(more, s), { seen: 300, total: 302 });
+  assert.ok(added.includes(pickPuzzle(more, s, { rand })));
+  // A dropped puzzle doesn't count as seen.
+  assert.deepEqual(trainerSeen(near.slice(10), s), { seen: 290, total: 290 });
+  // Very few puzzles: still always one.
+  assert.ok(pickPuzzle(near.slice(0, 1), { ...s, recent: [puzzleId(near[0])] }, { rand }));
+  assert.equal(pickPuzzle([], s), null);
 });
