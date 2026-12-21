@@ -158,9 +158,10 @@ const PARTS = {
       const [rating, tried, solved, streak, best] = [count(v.rating, 4000), count(v.tried), count(v.solved), count(v.streak), count(v.best)];
       if ([rating, tried, solved, streak, best].includes(null)) return null;
       const recent = Array.isArray(v.recent) ? v.recent.filter((id) => matches(id, /^[0-9a-z]{1,8}$/)).slice(-400) : [];
-      return { rating, tried, solved: Math.min(solved, tried), streak, best, recent };
+      const top = Math.max(rating, count(v.top, 4000) ?? 0); // older backups don't have it
+      return { rating, tried, solved: Math.min(solved, tried), streak, best, top, recent };
     },
-    merge: (a, b) => { const t = !a || (b && b.tried > a.tried) ? b : a; return t && { ...t, best: Math.max(a?.best || 0, b?.best || 0) }; },
+    merge: (a, b) => { const t = !a || (b && b.tried > a.tried) ? b : a; return t && { ...t, best: Math.max(a?.best || 0, b?.best || 0), top: Math.max(a?.top || 0, b?.top || 0, t.rating) }; },
   },
   // A rating can't be added up: the one from more games is the better estimate.
   rating: { clean: cleanRating, merge: (a, b) => { const r = !a || (b && b.games > a.games) ? b : a; return r && { ...r, best: Math.max(a?.best || 0, b?.best || 0) }; } },

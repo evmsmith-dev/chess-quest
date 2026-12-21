@@ -119,14 +119,22 @@ export async function startTrainer({ prefer = null } = {}) {
   const puzzle = list.length && pickPuzzle(list, trainerState(), { prefer });
   if (!puzzle) return;
   startPuzzle(THEME_KIND[puzzle.theme] || "material", -1, { trainer: { puzzle } });
-  if (!readJson("trainerSeen", false)) openTrainerHelp();
+  if (!readJson("trainerSeen", false)) openTrainerHelp({ how: true });
 }
 
-/** "How it works": the first time the trainer opens, and from its "?". */
-export function openTrainerHelp() {
+/**
+ * The player's record, with "How it works" folded under it (open the first time, when there's no
+ * record yet). From the trainer's "?", its level, and the "?" on its Challenges card.
+ */
+export function openTrainerHelp({ how = false } = {}) {
   writeJson("trainerSeen", true);
-  const { level, points } = trainerLevel(trainerState().rating);
-  document.getElementById("trainer-now").textContent = points < 100 ? `You're on level ${level}. ${100 - points} points to level ${level + 1}.` : `You're on level ${level}, the top level!`;
+  const { rating, tried, solved, best, top } = trainerState();
+  const { level, points } = trainerLevel(rating);
+  document.getElementById("trainer-now").innerHTML = `<strong>Level ${level}</strong><span class="level-bar" aria-hidden="true"><span style="width:${points}%"></span></span>${points < 100 ? `${100 - points} points to level ${level + 1}` : "The top level!"}`;
+  const stats = [["Solved first try", solved], ["Puzzles tried", tried], ["Best run", best], ["Highest level", trainerLevel(top).level]];
+  document.getElementById("trainer-stats").innerHTML = stats.map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
+  document.getElementById("trainer-stats").hidden = !tried;
+  document.getElementById("trainer-how").open = how || !tried;
   document.getElementById("trainer-rules").hidden = !P?.trainer; // there, this pop-up's "?" stands in for the Rulebook's
   openOverlay("trainer-overlay", { focus: "#trainer-ok" });
 }
@@ -146,7 +154,7 @@ function trainerTitle() {
   const s = trainerState();
   const { level, points } = trainerLevel(s.rating);
   setTitle("Puzzle trainer", "", homeIcon("puzzle"));
-  document.getElementById("play-sub").innerHTML = `Level ${level}<span class="level-bar" role="img" aria-label="${points}% of the way to the next level"><span style="width:${points}%"></span></span>${s.streak ? `🔥&nbsp;${s.streak}<span class="wide-only">&nbsp;in a row</span>` : ""}`;
+  document.getElementById("play-sub").innerHTML = `<button type="button" class="level-btn" id="trainer-level-btn">Level ${level}<span class="level-bar" role="img" aria-label="${points}% of the way to the next level"><span style="width:${points}%"></span></span>${s.streak ? `🔥&nbsp;${s.streak}<span class="wide-only">&nbsp;in a row</span>` : ""}<span class="visually-hidden">: your record</span></button>`;
   document.getElementById("play-rules-btn").setAttribute("aria-label", "How the Puzzle trainer works");
 }
 

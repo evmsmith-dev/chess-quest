@@ -62,12 +62,11 @@ html { -webkit-text-size-adjust: 100%; }
 html.large-text { font-size: 118%; }
 body {
   margin: 0;
-  min-height: 100dvh;
-  background: var(--bg);
+  background: var(--bg); /* covers the whole screen without a min-height, which could let a short page scroll */
   color: var(--text);
   font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
+  overscroll-behavior-y: none; /* and no stretching when a page that fits is dragged */
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.55; }
@@ -309,7 +308,18 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .how-picture .bot-img { width: 48px; height: 48px; }
 .set-emoji .bot-img { width: 42px; height: 42px; display: block; margin: 0 auto; }
 .review-saved .bot-img, #set-drill .bot-img, .heading-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
-/* The Puzzle trainer's level, under its title. */
+/* The Puzzle trainer's level, under its title: tapping it opens the player's record (44px to tap). */
+#play-sub:has(.level-btn) { overflow: visible; }
+.level-btn { position: relative; border: 0; padding: 0; background: none; color: inherit; font: inherit; white-space: nowrap; }
+.level-btn::after { content: ""; position: absolute; inset: -28px -10px 0; } /* up over the title, never down over the board */
+.trainer-level { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; margin: 0 0 14px; color: var(--muted); }
+.trainer-level strong { font-size: 1.25rem; color: var(--text); }
+.trainer-level .level-bar { flex: 1 1 64px; max-width: 160px; height: 10px; margin: 0 10px; }
+#trainer-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#trainer-stats[hidden] { display: none; }
+.trainer-how { margin-bottom: 14px; }
+.trainer-how .how-steps { padding: 0 8px 8px; }
+.trainer-how .how-steps li { background: var(--card); }
 #play-sub { container-type: inline-size; }
 @container (max-width: 13.5rem) { .wide-only { display: none; } } /* large text on a small phone */
 .level-bar { display: inline-block; vertical-align: middle; width: 64px; height: 8px; margin: 0 8px; border-radius: 999px; background: var(--primary-soft); overflow: hidden; }

@@ -5,7 +5,7 @@
 import { BOTS, botById } from "../content/bots.js";
 import { readJson, writeJson } from "../storage.js";
 import { UNITS, ALL_LESSONS } from "../content/lessons.js";
-import { BOSSES, ADVANCED_BOSSES } from "../content/bosses.js";
+import { BOSSES, OPENING_BOSSES, ADVANCED_BOSSES } from "../content/bosses.js";
 
 /** Small counters for events that aren't otherwise saved: { onlineGames: 2, … }. */
 export const milestones = () => readJson("milestones", {});
@@ -104,6 +104,13 @@ export const BADGES = [
   { id: "ladder-climber", group: "Bots", icon: "badges/ladder", title: "Ladder climber", hint: "Win against every Beginner and Intermediate bot.", earned: (s) => BOTS.filter((b) => b.tier === "core").every((b) => s.wins(b.id) >= 1) },
   { id: "summit", group: "Bots", icon: "badges/summit", title: "Summit", hint: "Win against every Advanced bot.", earned: (s) => BOTS.filter((b) => b.tier === "advanced").every((b) => s.wins(b.id) >= 1) },
   { id: "reviewer", group: "Play", icon: "badges/magnifier", title: "Learning from games", hint: "Look back at a game with Game review.", earned: (s) => (s.m.reviews || 0) >= 1 },
+  // Added Dec 2026
+  { id: "trainer-100", group: "Puzzles", icon: "badges/hundred", title: "Century", hint: "Solve 100 Puzzle trainer puzzles on the first try.", earned: () => (readJson("trainer", null)?.solved || 0) >= 100 },
+  // 20 puzzles first: a strong player's level can start near 10.
+  { id: "trainer-level-10", group: "Puzzles", icon: "badges/steps", title: "Double digits", hint: "Reach level 10 in the Puzzle trainer, after at least 20 puzzles.", earned: () => { const t = readJson("trainer", null); return (t?.tried || 0) >= 20 && Math.max(t.top || 0, t.rating) >= 1000; } },
+  { id: "second-25", group: "Puzzles", icon: "badges/bulb", title: "Lesson learned", hint: "Learn 25 positions in Second chances.", earned: (s) => (s.m.secondLearned || 0) >= 25 },
+  { id: "opening-explorer", group: "Learn", icon: "badges/compass", title: "Opening explorer", hint: "Finish the More openings unit.", earned: (s) => s.unitDone("more-openings") },
+  { id: "opening-star", group: "Play", icon: "badges/rocket", title: "Opening star", hint: "Earn 3 stars on an opening boss in Challenges.", earned: (s) => OPENING_BOSSES.some((b) => s.bosses[b.id]?.stars === 3) },
 ];
 export const BADGE_GROUPS = ["Learn", "Puzzles", "Endgames", "Play", "Bots"];
 

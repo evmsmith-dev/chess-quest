@@ -90,3 +90,21 @@ test("unit titles don't repeat their tier tag, and unit badge hints name real un
     if (m) assert.ok(titles.has(m[1]), `${badge.id} hint names unknown unit "${m[1]}"`);
   }
 });
+
+test("the Puzzle trainer, opening and Second chances badges", () => {
+  checkBadges(SIZES);
+  const fresh = () => checkBadges(SIZES).fresh.map((b) => b.id).sort();
+  const trainer = (more) => set("trainer", { rating: 1000, tried: 19, solved: 15, streak: 0, best: 5, recent: [], ...more });
+  trainer({}); // a strong player's level can start this high
+  assert.deepEqual(fresh(), []);
+  trainer({ tried: 20, rating: 950, top: 1010 }); // reached, then dropped
+  assert.deepEqual(fresh(), ["trainer-level-10"]);
+  trainer({ tried: 120, solved: 100 });
+  assert.deepEqual(fresh(), ["trainer-100"]);
+  set("milestones", { secondLearned: 25 });
+  assert.deepEqual(fresh(), ["second-25", "second-chances"]);
+  set("bosses", { "boss-opening-white": { stars: 2, best: 3 } });
+  assert.ok(!fresh().includes("opening-star"));
+  set("bosses", { "boss-opening-white": { stars: 3, best: 4 } });
+  assert.deepEqual(fresh(), ["opening-star"]);
+});
