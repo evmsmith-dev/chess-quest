@@ -189,6 +189,8 @@
       <div id="bar-top" class="player-bar"></div>
       <div class="board-wrap"><div id="board" class="board"></div></div>
       <div id="bar-bottom" class="player-bar"></div>
+      <!-- Who's ahead in pieces, from this player's side (Board and pieces → Material bar). -->
+      <div id="material-bar" class="material-bar" role="img" hidden><span class="material-fill" hidden></span></div>
     </div>
 
     <div class="side-col">
@@ -322,6 +324,7 @@
         </div>
         <div class="toggles look-coords">
           <label class="toggle"><span>Board coordinates<small>Letters and numbers on the edge</small></span><input type="checkbox" data-setting="coordinates"></label>
+          <label class="toggle"><span>Material bar<small>In games: who’s ahead in pieces. It fills with the leader’s color, to the right if that’s you</small></span><input type="checkbox" data-setting="materialBar"></label>
         </div>
       </div>
     </div>

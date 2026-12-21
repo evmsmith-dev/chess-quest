@@ -354,6 +354,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
    header and panel on the right. */
 .board-screen {
   --bar-h: 34px;
+  --mat-bar: 22px;
+  --mat-h: 0px; /* the material bar with its margins, when it shows */
   max-width: 760px;
   /* Pinned to the screen, so the page under it has no height and can't scroll. With a height of
      100dvh the page could still be dragged on a Galaxy S26 (perhaps it reports more than it shows). */
@@ -365,6 +367,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   gap: 6px;
   padding-bottom: calc(10px + env(safe-area-inset-bottom));
 }
+.board-screen.has-material { --mat-h: calc(var(--mat-bar) + 12px); }
 .play-header { grid-area: header; display: flex; align-items: center; gap: 10px; }
 .play-title { flex: 1; text-align: center; min-width: 0; }
 .play-title h2 { margin: 0; font-size: 1.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -374,7 +377,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .board-col {
   grid-area: board; justify-self: center;
   /* As wide as the screen, but short enough to leave room for the header and panel. */
-  width: min(100%, calc(100dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  width: min(100%, calc(100dvh - 290px - var(--mat-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   min-width: 240px;
   display: flex; flex-direction: column; gap: 4px;
 }
@@ -385,10 +388,23 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .bar-avatar { font-size: 1.3rem; }
 .bar-avatar .bot-img, .friend-avatar .bot-img { display: block; }
 .bar-name { font-weight: 600; white-space: nowrap; }
-.bar-caps { display: flex; align-items: center; flex: 1; min-width: 0; overflow: hidden; }
-.bar-caps .cap { width: 20px; height: 20px; margin-right: -6px; display: inline-flex; }
+.bar-caps { display: flex; align-items: center; flex: 1; min-width: 0; }
+.caps { display: flex; align-items: center; min-width: 0; overflow: hidden; padding: 1px 9px 1px 1px; }
+/* One kind of piece overlaps; a new kind starts after a small gap. */
+.bar-caps .cap { width: 20px; height: 20px; margin-right: -9px; display: inline-flex; flex: none; }
+.bar-caps .cap.is-new { margin-left: 8px; }
+:root[data-theme="dark"] .cap svg { filter: drop-shadow(0 0 0.7px #fff) drop-shadow(0 0 0.7px #fff); } /* black pieces on a dark page */
 .bar-caps .cap svg { width: 100%; height: 100%; }
-.bar-plus { margin-left: 10px; font-weight: 700; color: var(--muted); font-size: 0.9rem; }
+.bar-plus { flex: none; margin-left: 6px; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+/* Who's ahead in pieces. The green is the same in both themes: white, black and the page all stand
+   out on it (3 to 1 or more), which black on a dark page doesn't. The yellow mark is even. */
+.material-bar { position: relative; flex: none; height: var(--mat-bar); margin: 3px 4px 5px; border-radius: 9px; background: #5b8c72; }
+.material-bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 5px; margin-left: -2.5px; border-radius: 3px; background: #ffc83d; box-shadow: 0 0 0 1.5px #0b0b0b; }
+.material-fill { min-width: 12px; position: absolute; top: 4px; bottom: 4px; border-radius: 5px; transition: width 0.3s; }
+.material-fill.is-white { background: #fff; }
+.material-fill.is-black { background: #0b0b0b; }
+.material-fill.is-ahead { left: 50%; }
+.material-fill.is-behind { right: 50%; }
 .bar-status { font-weight: 600; color: var(--primary); font-size: 0.9rem; }
 .thinking::after { content: "…"; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.2em; overflow: hidden; vertical-align: bottom; }
 @keyframes dots { from { width: 0; } to { width: 1.2em; } }
@@ -463,6 +479,21 @@ button.mv { font: inherit; font-weight: 600; color: inherit; background: none; b
 .move-step { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: var(--card); color: var(--text); font-size: 1rem; }
 .view-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--accent); background: var(--card); font-weight: 600; }
 .view-bar button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font-weight: 700; }
+/* Held upright, "Looking back" takes the place of the message, which is about the game as it
+   is now: with both, the panel would have to scroll. */
+@media (orientation: portrait) {
+  #play.is-viewing #message { display: none; }
+  #play.is-viewing .view-bar { padding: 4px 10px; }
+}
+/* Narrow phones: the four buttons of an online game share one row, and so does "Looking back". */
+@media (max-width: 374px) { .game-controls { gap: 6px; } .game-controls .control { padding-left: 6px; padding-right: 6px; } .view-bar { font-size: 0.92rem; } .view-bar button { padding: 0 10px; font-size: inherit; } }
+/* Short phones (a small phone's browser): a slimmer bar and a slightly smaller board, so the panel still fits. */
+@media (orientation: portrait) and (max-width: 699px) and (max-height: 720px) {
+  .board-screen.has-material { --mat-bar: 14px; }
+  .has-material .side-col { gap: 6px; }
+  .has-material .message { padding: 8px 14px; min-height: 40px; }
+  .has-material .board-col { width: min(100%, max(292px, calc(100dvh - 370px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+}
 #play.is-viewing .board-wrap { outline: 4px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
 .game-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: auto; }
@@ -898,7 +929,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .board-screen { --bar-h: 40px; }
   .bar-caps .cap { width: 24px; height: 24px; }
   /* Taller bars and buttons on tablets: leave the panel a little more room. */
-  .board-col { width: min(100%, calc(100dvh - 370px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+  .board-col { width: min(100%, calc(100dvh - 370px - var(--mat-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 }
 /* Tall enough to have space left over: Home sits in the middle instead of at the top. */
 @media (min-width: 700px) and (min-height: 600px) {
@@ -922,7 +953,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   }
   .board-col {
     align-self: center;
-    width: calc(100dvh - 2 * var(--bar-h) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    width: calc(100dvh - 2 * var(--bar-h) - 24px - var(--mat-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     max-width: 60vw;
   }
   .board-screen.no-board { grid-template-areas: "header" "side"; grid-template-columns: minmax(0, 640px); }
@@ -946,6 +977,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 }
 /* A phone on its side is short: tighten everything. */
 @media (orientation: landscape) and (max-height: 500px) {
+  .board-screen { --mat-bar: 14px; }
   .play-header .icon-button { width: 40px; height: 40px; }
   .play-title h2 { font-size: 1.1rem; }
   .message { padding: 8px 12px; min-height: 0; font-size: 0.95rem; }

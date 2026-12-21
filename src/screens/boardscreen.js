@@ -7,7 +7,7 @@ import { setting, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { coachFace } from "../ui/faces.js";
-import { Chess, piecesFromFen, checkSquare } from "../chess/rules.js";
+import { Chess, piecesFromFen, checkSquare, capturedPieces, materialBalance } from "../chess/rules.js";
 
 const byId = (id) => document.getElementById(id);
 let mode = null;
@@ -28,7 +28,7 @@ export const board = new Board(byId("board"), {
 });
 const applyView = () => board.setTilted(setting("boardView") === "tilted");
 applyView();
-onSettingsChange(applyView);
+onSettingsChange(() => { applyView(); drawMaterial(); });
 
 /**
  * Makes `handlers` the active mode: { getTargets, onMove, onIllegal, onTap, leave, refresh }.
@@ -102,19 +102,49 @@ export function setControlDisabled(id, disabled) {
   if (el) el.disabled = disabled;
 }
 
-/** The bars above and below the board: { name, emoji, captured: ["q", …], color, plus, status }.
- * `emoji` can also be a picture (HTML from faces.js). */
-export function setBars(top, bottom) {
+let players = null; // the two sides in the bars, and the game they're playing
+
+/** The bars above and below the board: { name, emoji, color, status }, and the chess.js `game`,
+ * which gives the captured pieces and who's ahead. `emoji` can also be a picture (HTML from faces.js). */
+export function setBars(top, bottom, game = null) {
+  players = game && { top: top.color, bottom: bottom.color, you: bottom.name === "You", game };
   for (const [id, info] of [["bar-top", top], ["bar-bottom", bottom]]) {
     const el = byId(id);
     el.hidden = !info;
     if (!info) { el.replaceChildren(); continue; }
-    const captured = (info.captured || []).map((t) => `<span class="cap">${pieceSvg((info.color === "w" ? "b" : "w") + t)}</span>`).join("");
     el.innerHTML = `<span class="bar-avatar" aria-hidden="true">${info.emoji || ""}</span>`
       + `<span class="bar-name">${info.name}</span>`
-      + `<span class="bar-caps" aria-label="Captured pieces">${captured}${info.plus ? `<span class="bar-plus">+${info.plus}</span>` : ""}</span>`
+      + '<span class="bar-caps"></span>'
       + `<span class="bar-status">${info.status || ""}</span>`;
   }
+  drawMaterial();
+}
+
+const FULL_LEAD = 15; // points ahead that fill the material bar to its end
+
+/** Captured pieces, "+5" by the leader, and the material bar: for the game, or for the move being looked back at. */
+function drawMaterial() {
+  const el = byId("material-bar");
+  el.hidden = !players || !setting("materialBar");
+  byId("play").classList.toggle("has-material", !el.hidden);
+  if (!players) return;
+  const { top, bottom, you } = players;
+  const game = view === null ? players.game : new Chess(viewedFen());
+  const caps = capturedPieces(game);
+  const balance = materialBalance(game); // from White's side
+  const lead = (color) => (color === "w" ? balance : -balance);
+  for (const [id, color] of [["bar-top", top], ["bar-bottom", bottom]]) {
+    const taken = caps[color].map((type, i, all) => `<span class="cap${i && type !== all[i - 1] ? " is-new" : ""}">${pieceSvg((color === "w" ? "b" : "w") + type)}</span>`).join("");
+    document.querySelector(`#${id} .bar-caps`).innerHTML = `<span class="caps" role="img" aria-label="Captured pieces">${taken}</span>${lead(color) > 0 ? `<span class="bar-plus">+${lead(color)}</span>` : ""}`;
+  }
+  // From the side of the player at the bottom: right when they're ahead, left when they're behind.
+  const mine = lead(bottom);
+  const fill = el.firstElementChild;
+  fill.hidden = !mine;
+  fill.className = `material-fill is-${balance > 0 ? "white" : "black"} is-${mine > 0 ? "ahead" : "behind"}`;
+  fill.style.width = `${(Math.min(Math.abs(mine), FULL_LEAD) / FULL_LEAD) * 50}%`;
+  const by = `by ${Math.abs(mine)}`;
+  el.setAttribute("aria-label", !mine ? "Even in pieces" : you ? `You're ${mine > 0 ? "ahead" : "behind"} ${by} in pieces` : `${balance > 0 ? "White" : "Black"} is ahead ${by} in pieces`);
 }
 
 /**
@@ -163,13 +193,16 @@ function lookAt(ply) {
   showView();
 }
 
+const viewedFen = () => (view === 0 ? live.history[0].before : live.history[view - 1].after);
+
 function showView() {
   const { history } = live;
-  const fen = view === 0 ? history[0].before : history[view - 1].after;
+  const fen = viewedFen();
   const last = history[view - 1];
   board.setPieces(piecesFromFen(fen), { animate: false });
   board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(new Chess(fen)) });
   byId("play").classList.add("is-viewing");
+  drawMaterial();
   for (const el of document.querySelectorAll("#move-list .mv[data-ply]")) el.classList.toggle("is-viewed", Number(el.dataset.ply) === view);
   const number = Math.ceil(view / 2);
   byId("view-text").textContent = last ? `Looking back: ${number}.${last.color === "b" ? ".." : ""} ${last.san}` : "Looking back: the start";
@@ -187,6 +220,7 @@ function stopViewing(refresh) {
   byId("view-bar").hidden = true;
   for (const el of document.querySelectorAll("#move-list .is-viewed")) el.classList.remove("is-viewed");
   if (live) byId("move-prev").disabled = !live.history.length;
+  drawMaterial();
   if (refresh) mode?.refresh?.();
 }
 
