@@ -12,7 +12,8 @@
 // Then scripts/rate-trainer-puzzles.mjs rates them and scripts/check-trainer-puzzles.mjs applies the
 // "would a person see it?" rules (src/lib/puzzle-sense.js).
 //   - It matters: the player isn't already more than 2 points ahead.
-// Later moves in a line can have other moves that win just as much: they go in `accept`.
+// Other moves that win too are listed in `accept`, `forced` and `also` (scripts/other-wins.mjs), so the
+// trainer never calls them a mistake.
 // Difficulty: how deep our engine must look to find the first move (bots look 1 to 8 moves deep),
 // plus a little for longer lines. It's turned into a rating on the bots' scale (200 to 2400).
 //
@@ -38,6 +39,7 @@ const RATING_MIN = Number(process.env.RATING_MIN) || 0;
 const RATING_MAX = Number(process.env.RATING_MAX) || 9999;
 import { BOTS } from "../src/content/bots.js";
 import { ladderRating } from "./ladder-rating.mjs";
+import { addOtherWins } from "./other-wins.mjs";
 
 const [seedArg, minutesArg, outArg] = process.argv.slice(2);
 const SEED = Number(seedArg || 1);
@@ -269,6 +271,7 @@ async function playGame() {
       } else if (MODE !== "defend" && promising(fen)) {
         const puzzle = await makePuzzle(fen);
         if (puzzle && inRange(puzzle)) {
+          await addOtherWins(puzzle, analyse);
           found.push(puzzle);
           await writeFile(OUT, JSON.stringify(found));
           console.log(found.length, puzzle.theme, puzzle.rating, puzzle.fen, puzzle.line.join(" "));
