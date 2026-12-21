@@ -11,6 +11,8 @@ import { dateKey, hashString } from "../lib/random.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { getBackend, onlineConfigured } from "../online/backend.js";
+import { trainerState, pickPuzzle, afterPuzzle, saveTrainer, puzzleId } from "../lib/trainer.js";
+import { markPath } from "../lib/path.js";
 
 /**
  * Adds this solve to today's anonymous counts (once per device per day) and returns the counts:
@@ -75,6 +77,46 @@ export async function loadPuzzles() {
   return puzzles;
 }
 export const puzzleList = (kind) => puzzles?.[kind] || [];
+
+// ---------- The Puzzle trainer: endless puzzles at the player's level (src/lib/trainer.js) ----------
+
+let trainerList = null;
+export async function loadTrainer() {
+  if (trainerList) return trainerList;
+  try {
+    trainerList = await (await fetch("data/trainer.json")).json();
+  } catch {
+    return [];
+  }
+  return trainerList;
+}
+
+// The tips and hints of the set closest to each theme.
+const THEME_KIND = { mate1: "mate1", mate2: "mate2", mate3: "mate3", fork: "fork", pin: "pin", skewer: "pin", discovered: "discovered", free: "hanging" };
+export const THEME_NAME = { mate1: "mate in 1", mate2: "mate in 2", mate3: "mate in 3", fork: "a fork", pin: "a pin", skewer: "a skewer", discovered: "a discovered attack", free: "a free piece" };
+
+/** The next trainer puzzle. `prefer`: a theme to start with, such as today's lesson's. */
+export async function startTrainer({ prefer = null } = {}) {
+  const list = await loadTrainer();
+  const puzzle = list.length && pickPuzzle(list, trainerState(), { prefer });
+  if (!puzzle) return;
+  startPuzzle(THEME_KIND[puzzle.theme] || "material", -1, { trainer: { puzzle } });
+}
+
+/** Records a trainer puzzle once: solved on the first try without hints, or not. Returns the change. */
+function recordTrainer(clean) {
+  if (!P?.trainer || P.trainer.recorded) return 0;
+  const before = trainerState();
+  const after = afterPuzzle(before, P.trainer.puzzle, clean);
+  saveTrainer(after);
+  P.trainer.recorded = true;
+  return after.rating - before.rating;
+}
+
+function trainerTitle() {
+  const s = trainerState();
+  setTitle("🧩 Puzzle trainer", `Your level ≈${s.rating}${s.streak ? ` · 🔥 ${s.streak} in a row` : ""}`);
+}
 
 /** Solved puzzle indexes per set: { mate1: [0, 3], … }. */
 export const solvedPuzzles = () => readJson("puzzles", {});
@@ -155,16 +197,19 @@ export function startSet(kind) {
   startPuzzle(kind, index);
 }
 
-export function startPuzzle(kind, index, { daily = null, round = null, drill = null } = {}) {
-  const puzzle = puzzleList(kind)[index];
+export function startPuzzle(kind, index, { daily = null, round = null, drill = null, trainer = null } = {}) {
+  const puzzle = trainer?.puzzle || puzzleList(kind)[index];
   if (!puzzle) return;
-  const set = SETS.find((s) => s.id === kind);
-  P = { kind, index, puzzle, set, daily, round, drill, step: 0, mistakes: 0, hints: 0, token: 0, game: new Chess(puzzle.fen), locked: false, hinter: createHinter({ tactics: ["fork", "pin", "discovered"].includes(kind) }) };
+  const found = SETS.find((s) => s.id === kind);
+  // The trainer only says what to look for in a mate; otherwise finding the idea is the puzzle.
+  const set = trainer ? { ...found, title: "Puzzle trainer", goal: kind.startsWith("mate") ? found.goal : "Find the best move. It wins material." } : found;
+  P = { kind, index, puzzle, set, daily, round, drill, trainer, step: 0, mistakes: 0, hints: 0, token: 0, game: new Chess(puzzle.fen), locked: false, hinter: createHinter({ tactics: ["fork", "pin", "discovered"].includes(kind) }) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (P) P.token++; P = null; stopDrillTimer(); } });
   useMode(mode);
   const color = P.game.turn();
   P.color = color;
-  if (drill) setTitle("⚡ Speed drill", drillLine(drill));
+  if (trainer) trainerTitle();
+  else if (drill) setTitle("⚡ Speed drill", drillLine(drill));
   else if (round) setTitle(set.title, `${round.mode === "retry" ? "Retry missed" : "Practice"} · ${round.done + 1} of ${round.total}`);
   else setTitle(daily ? "Daily puzzle" : set.title, daily ? `${set.title} · ${dateLabel(daily)}` : `${set.tier} · Puzzle ${index + 1} of ${puzzleList(kind).length}`);
   board.setOrientation(color);
@@ -194,6 +239,10 @@ function controls(done = false) {
     setControls([{ label: "Finish ➜", kind: "primary", id: "ctl-next", onClick: next }]);
     return;
   }
+  if (done && P.trainer) {
+    setControls([{ label: "🏠 Home", onClick: () => backToHome() }, { label: "Next puzzle ➜", kind: "primary", id: "ctl-next", onClick: next }]);
+    return;
+  }
   if (done) {
     setControls(P.daily
       ? [{ label: "🏠 Home", onClick: () => backToHome() }, { label: "🎯 Challenges", kind: "primary", onClick: () => backToHome(() => document.getElementById("challenges-btn").click()) }]
@@ -208,6 +257,11 @@ function controls(done = false) {
 }
 
 function next() {
+  if (P.trainer) {
+    if (!P.locked) recordTrainer(false); // skipped: counts as not solved
+    startTrainer();
+    return;
+  }
   if (P.round) {
     const round = P.round;
     if (!P.locked) round.done++; // skipped
@@ -396,8 +450,19 @@ function solved(move, { forced = false } = {}) {
   board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(P.game) });
   play("win");
   buzz("win");
-  const wasComplete = setStatus(P.kind).complete;
   const clean = P.mistakes === 0 && P.hints === 0;
+  markPath("puzzle");
+  if (P.trainer) {
+    const change = recordTrainer(clean);
+    const theme = THEME_NAME[P.trainer.puzzle.theme];
+    trainerTitle();
+    setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.kind.startsWith("mate") ? ` That was ${theme}.` : ""} <span class="task-meta">Your level ≈${trainerState().rating} (${change >= 0 ? "+" : "−"}${Math.abs(change)})</span>`, "good");
+    controls(true);
+    document.getElementById("ctl-next")?.focus({ preventScroll: true });
+    hooks.onChange();
+    return;
+  }
+  const wasComplete = setStatus(P.kind).complete;
   const all = solvedPuzzles();
   const set = new Set(all[P.kind] || []);
   set.add(P.index);

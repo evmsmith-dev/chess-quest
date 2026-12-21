@@ -59,6 +59,8 @@ function snapshot(setSizes) {
 export const BADGES = [
   // Learn
   { id: "first-lesson", group: "Learn", emoji: "🎓", title: "First step", hint: "Finish your first lesson.", earned: (s) => s.lessonsDone >= 1 },
+  { id: "first-path", group: "Learn", emoji: "🗺️", title: "On the path", hint: "Finish all three steps of Today's path on Home.", earned: (s) => (s.m.paths || 0) >= 1 },
+  { id: "trainer-streak", group: "Puzzles", emoji: "💫", title: "In the zone", hint: "Solve 10 Puzzle trainer puzzles in a row on the first try.", earned: (s) => (readJson("trainer", null)?.best || 0) >= 10 },
   { id: "first-unit", group: "Learn", emoji: "📗", title: "Unit complete", hint: "Finish every lesson in one Learn unit.", earned: (s) => s.unitsDone >= 1 },
   { id: "five-units", group: "Learn", emoji: "📚", title: "Bookworm", hint: "Finish five Learn units.", earned: (s) => s.unitsDone >= 5 },
   { id: "tactician", group: "Learn", emoji: "⚔️", title: "Tactician", hint: "Finish the Tactics unit.", earned: (s) => s.unitDone("tactics") },

@@ -1,0 +1,84 @@
+// The Puzzle trainer and Today's path: choosing puzzles, the level, and the daily steps.
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+
+const store = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+};
+globalThis.dispatchEvent ||= () => true;
+const { trainerState, pickPuzzle, afterPuzzle, puzzleId } = await import("../../src/lib/trainer.js");
+const { todayPath, pathSteps, pathDone, markPath, setPathFlag } = await import("../../src/lib/path.js");
+const { milestones } = await import("../../src/lib/achievements.js");
+const { ALL_LESSONS } = await import("../../src/content/lessons.js");
+const set = (key, value) => localStorage.setItem(`chessQuest_${key}`, JSON.stringify(value));
+beforeEach(() => store.clear());
+
+const P = (rating, theme = "fork", n = 0) => ({ fen: `8/8/8/8/8/8/8/K6k w - - ${n} ${rating}`, line: ["a1a2"], theme, rating });
+const LIST = Array.from({ length: 60 }, (_, i) => P(200 + i * 40, i % 3 ? "fork" : "pin", i));
+let seed = 3;
+const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+test("a new player starts at 400, or at their estimated rating from bot games", () => {
+  assert.equal(trainerState().rating, 400);
+  set("rating", { value: 912, games: 4, best: 912, history: [] });
+  assert.equal(trainerState().rating, 912);
+});
+
+test("puzzles come from near the player's level, not repeated lately, and a theme can come first", () => {
+  const state = { ...trainerState(), rating: 1000 };
+  for (let i = 0; i < 30; i++) assert.ok(Math.abs(pickPuzzle(LIST, state, { rand }).rating - 1000) <= 100);
+  const recent = LIST.filter((p) => Math.abs(p.rating - 1000) <= 300).map(puzzleId);
+  for (let i = 0; i < 20; i++) assert.ok(!recent.includes(puzzleId(pickPuzzle(LIST, { ...state, recent }, { rand }))));
+  for (let i = 0; i < 20; i++) assert.equal(pickPuzzle(LIST, state, { prefer: "pin", rand }).theme, "pin");
+  assert.equal(pickPuzzle(LIST, state, { prefer: "skewer", rand }).theme !== undefined, true); // none: any theme
+});
+
+test("solving moves the level up, missing moves it down, and streaks count first tries", () => {
+  let s = { ...trainerState(), rating: 800 };
+  s = afterPuzzle(s, P(800), true);
+  assert.ok(s.rating > 800);
+  assert.equal(s.streak, 1);
+  const up = s.rating;
+  s = afterPuzzle(s, P(800), false);
+  assert.ok(s.rating < up);
+  assert.equal(s.streak, 0);
+  assert.equal(s.best, 1);
+  assert.equal(s.tried, 2);
+  assert.equal(s.solved, 1);
+  // An easy puzzle missed costs more than a hard one missed.
+  const base = { ...trainerState(), rating: 1000, tried: 50 };
+  assert.ok(1000 - afterPuzzle(base, P(600), false).rating > 1000 - afterPuzzle(base, P(1400), false).rating);
+  assert.ok(afterPuzzle({ ...base, rating: 100 }, P(2000), false).rating >= 100);
+});
+
+test("Today's path: a lesson, a puzzle and a game; a second puzzle once the lessons are done", () => {
+  assert.deepEqual(pathSteps(todayPath()).map((s) => s.id), ["lesson", "puzzle", "game"]);
+  markPath("puzzle");
+  markPath("game");
+  assert.equal(pathDone(todayPath()), false);
+  markPath("lesson");
+  assert.equal(pathDone(todayPath()), true);
+  assert.equal(milestones().paths, 1);
+  markPath("puzzle"); // more today doesn't count again
+  assert.equal(milestones().paths, 1);
+  store.clear();
+  set("lessons", Object.fromEntries(ALL_LESSONS.map((l) => [l.id, { stars: 3, at: 1 }])));
+  assert.deepEqual(pathSteps(todayPath()).map((s) => s.id), ["puzzle2", "puzzle", "game"]);
+  markPath("puzzle");
+  markPath("game");
+  assert.equal(pathDone(todayPath()), false);
+  markPath("puzzle");
+  assert.equal(pathDone(todayPath()), true);
+});
+
+test("Today's path starts again each day, and hiding lasts for the day", () => {
+  setPathFlag("hidden");
+  markPath("game");
+  assert.equal(todayPath().hidden, true);
+  const tomorrow = todayPath("2999-01-01");
+  assert.equal(tomorrow.hidden, false);
+  assert.equal(tomorrow.game, false);
+});

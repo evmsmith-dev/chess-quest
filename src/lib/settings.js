@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = {
   confirmMoves: false, // games: a move waits for ✓ before it's played
   premoves: false, // online games: set up the next moves while the opponent thinks
   largeText: false,
+  todayPath: true, // Today's path on Home
   board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood" or "greenmarble"
   pieces: "classic", // "classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone" or "metal" (STYLE_FILES in src/ui/board.js)
   boardView: "overhead", // "overhead" or "tilted"

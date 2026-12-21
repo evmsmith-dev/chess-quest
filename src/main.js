@@ -32,7 +32,10 @@ import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/comm
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { secondStatus } from "./lib/second.js";
-import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks } from "./screens/puzzle.js";
+import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, THEME_NAME } from "./screens/puzzle.js";
+import { trainerState } from "./lib/trainer.js";
+import { todayPath, pathSteps, pathDone, markPath, setPathFlag } from "./lib/path.js";
+import { TACTIC_LESSON } from "./lib/tactics.js";
 
 const byId = (id) => document.getElementById(id);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -63,6 +66,8 @@ function renderHome() {
   contOnline.hidden = !online;
   if (online) contOnline.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("online")}</span><span class="continue-text"><strong>Continue your online game</strong><br>Game code ${escapeHtml(online.code)}</span><span class="continue-go" aria-hidden="true">➜</span>`;
 
+  renderPath();
+
   // Daily puzzle.
   const today = dateKey();
   byId("daily-date").textContent = new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
@@ -90,10 +95,12 @@ function renderHome() {
   byId("learn-summary").textContent = `${doneCount} of ${ALL_LESSONS.length} lessons`;
   byId("learn-btn").textContent = doneCount === 0 ? "Start" : next ? "Continue" : "Review";
   // Brand-new players: point them at the first lesson.
-  byId("start-here").hidden = doneCount > 0;
+  // Today's path leads newcomers to their first lesson, so Learn isn't a second "start here".
+  const pathShown = !byId("path-card").hidden && Boolean(next);
+  byId("start-here").hidden = doneCount > 0 || pathShown;
   // Until they've found their feet, Learn comes before the daily puzzle, which can be a hard one.
   // Solving a daily puzzle, or saying they play often, shows they don't need that.
-  const newcomer = doneCount < NEWCOMER_LESSONS && !Object.keys(dailyRecord()).length && !["often", "club"].includes(readJson("botStart", null));
+  const newcomer = !pathShown && doneCount < NEWCOMER_LESSONS && !Object.keys(dailyRecord()).length && !["often", "club"].includes(readJson("botStart", null));
   const learnCard = byId("learn-card");
   learnCard.classList.toggle("is-featured", newcomer);
   const dailyCard = document.querySelector(".daily-card");
@@ -202,14 +209,87 @@ function openSecondHelp() {
 byId("second-step-bot").innerHTML = botFace("pip");
 byId("second-play").addEventListener("click", () => closeTopThen(() => openNewGame()));
 
+// ---------- Today's path (src/lib/path.js) ----------
+
+// A lesson about a tactic: its puzzle step starts with that theme.
+const LESSON_THEME = Object.fromEntries(Object.entries(TACTIC_LESSON).map(([theme, lesson]) => [lesson, theme]));
+
+const dailyOpen = () => Boolean(dailyPuzzle(dateKey())) && !dailyRecord()[dateKey()]?.puzzle;
+
+function renderPath() {
+  const card = byId("path-card");
+  const path = todayPath();
+  card.hidden = !setting("todayPath") || path.hidden;
+  if (card.hidden) return;
+  const steps = pathSteps(path);
+  const lesson = nextLesson();
+  const bot = nextUpBot(readJson("games", {})) || botById(readJson("gamePrefs", {}).level) || BOTS[0];
+  const theme = lesson && LESSON_THEME[lesson.id];
+  const text = {
+    lesson: () => ["🎓", lesson ? `Lesson: ${lesson.title}` : "A lesson", "Learn something new"],
+    // Until it's solved, the daily puzzle is the puzzle step, so the two don't compete.
+    puzzle: () => (dailyOpen() ? ["🔥", "Today's daily puzzle", "The same puzzle for everyone"]
+      : ["🧩", "A puzzle at your level", theme && !path.lesson ? `On today's lesson: ${THEME_NAME[theme]}` : `Puzzle trainer · level ≈${trainerState().rating}`]),
+    puzzle2: () => ["🧩", "One more puzzle", "Puzzle trainer"],
+    game: () => [botFace(bot.id), `A game against ${bot.name}`, "Win, lose or draw: it counts"],
+  };
+  byId("path-steps").innerHTML = steps.map((s) => {
+    const [icon, title, small] = text[s.id]();
+    return `<li><button type="button" class="path-step${s.done ? " is-done" : ""}" data-path="${s.id}" aria-label="${title}${s.done ? ", done" : ""}">
+      <span class="path-icon" aria-hidden="true">${s.done ? "✅" : icon}</span>
+      <span class="path-text"><strong>${title}</strong><small>${small}</small></span>
+      <span class="path-go" aria-hidden="true">${s.done ? "" : "➜"}</span></button></li>`;
+  }).join("");
+  const doneCount = steps.filter((s) => s.done).length;
+  byId("path-count").textContent = `${doneCount} of ${steps.length}`;
+  const all = pathDone(path);
+  // Done: it folds to one line, so Home is back to normal.
+  byId("path-done").hidden = !all;
+  byId("path-steps").hidden = all;
+  byId("path-count").hidden = all;
+  card.classList.toggle("is-done", all);
+  if (all && !path.celebrated) {
+    setPathFlag("celebrated");
+    window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.3 }, disableForReducedMotion: true });
+    play("win");
+  }
+}
+byId("path-steps").addEventListener("click", (e) => {
+  const step = e.target.closest("[data-path]")?.dataset.path;
+  if (!step) return;
+  if (step === "lesson") {
+    const lesson = nextLesson();
+    if (lesson) startLesson(lesson.id);
+  } else if (step === "game") {
+    const bot = nextUpBot(readJson("games", {}));
+    if (bot) chooseBot(bot.id);
+    openNewGame();
+  } else if (step === "puzzle" && dailyOpen()) {
+    byId("daily-btn").click();
+  } else {
+    const lesson = nextLesson();
+    startTrainer({ prefer: step === "puzzle" && todayPath().lesson === false && lesson ? LESSON_THEME[lesson.id] : null });
+  }
+});
+byId("path-hide").addEventListener("click", () => { setPathFlag("hidden"); renderPath(); });
+onSettingsChange(() => { if (!byId("home").hidden) renderPath(); });
+
 function renderChallenges() {
   const tiers = ["Beginner", "Intermediate", "Advanced"];
+  const trainer = trainerState();
+  const trainerCard = `<button type="button" class="set-card trainer-card" id="trainer-btn">
+      <span class="set-emoji" aria-hidden="true">🧩</span>
+      <span class="set-text"><strong>Puzzle trainer</strong><small>Endless puzzles at your level · level ≈${trainer.rating}${trainer.best ? ` · best run 🔥 ${trainer.best}` : ""}</small></span>
+      <span class="set-count" aria-hidden="true">➜</span>
+    </button>`;
   const drill = `<button type="button" class="set-card drill-card" id="drill-btn">
       <span class="set-emoji" aria-hidden="true">⚡</span>
       <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
       <span class="set-count" aria-hidden="true">➜</span>
     </button>`;
-  byId("set-list").innerHTML = (secondStatus().started ? secondCard() + drill : drill + secondCard()) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
+  // Second chances with positions ready stays first (they're due); then the trainer.
+  const due = secondStatus().due > 0;
+  byId("set-list").innerHTML = (due ? secondCard() + trainerCard + drill : trainerCard + (secondStatus().started ? secondCard() + drill : drill + secondCard())) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
     const status = setStatus(set.id);
     const { total, solved: count } = status;
     const badge = status.perfect ? "👑 " : status.complete ? "✓ " : "";
@@ -242,6 +322,7 @@ byId("set-list").addEventListener("click", (e) => {
   if (e.target.closest("#second-card, #second-help")) { openSecondHelp(); return; }
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
+  if (e.target.closest("#trainer-btn")) { startTrainer(); return; }
   const boss = e.target.closest("[data-boss]")?.dataset.boss;
   if (boss) { startBoss(boss); return; }
   const id = e.target.closest("[data-set]")?.dataset.set;
@@ -882,7 +963,7 @@ onScreenShown((id) => {
   if (id === "learn") renderLearn();
   if (id === "challenges") renderChallenges();
 });
-setGameHooks({ onChange: () => {}, onFinish: () => {} });
+setGameHooks({ onChange: () => {}, onFinish: (result) => { if (result !== "friend") markPath("game"); } });
 setNewGameOpener(openNewGame);
 setLessonHooks({ onChange: () => {} });
 setPuzzleHooks({ onChange: () => {} });
