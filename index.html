@@ -153,15 +153,16 @@
     <header class="page-header">
       <button type="button" class="icon-button" data-back aria-label="Back">←</button>
       <h2>Past games</h2>
-      <span class="header-spacer"></span>
+      <button type="button" id="past-edit" class="past-edit" aria-pressed="false" hidden>Edit</button>
     </header>
-    <p class="past-intro">Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game.</p>
+    <p id="past-intro" class="past-intro"></p>
     <div class="past-tabs" role="group" aria-label="Show">
       <button type="button" data-past-filter="all">All</button>
       <button type="button" data-past-filter="bot">Bots</button>
       <button type="button" data-past-filter="online">Online</button>
       <button type="button" data-past-filter="kept">☆ Kept</button>
     </div>
+    <button type="button" id="past-delete-all" class="past-delete-all" hidden></button>
     <p id="past-note" class="past-note" role="status" hidden></p>
     <ul id="past-list" class="past-list"></ul>
     <p id="past-empty" class="past-empty" hidden></p>

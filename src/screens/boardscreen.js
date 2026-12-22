@@ -160,6 +160,7 @@ function drawMaterial() {
  * history) the moves can be tapped, and ◀ ▶ step through them, to look back at earlier positions.
  */
 export function setMoveList(sans, startsWithBlack = false, firstNumber = 1, history = null) {
+  replay = null;
   const el = byId("move-list");
   el.hidden = false;
   const items = [];
@@ -173,6 +174,7 @@ export function setMoveList(sans, startsWithBlack = false, firstNumber = 1, hist
   for (; i < sans.length; i += 2, n++) {
     items.push(`<li><span class="mv-n">${n}.</span>${mv(i)}${sans[i + 1] ? mv(i + 1) : ""}</li>`);
   }
+  el.classList.remove("is-replay");
   el.innerHTML = items.join("") || '<li class="mv-empty">No moves yet</li>';
   el.scrollLeft = el.scrollWidth;
   el.scrollTop = el.scrollHeight;
@@ -184,6 +186,45 @@ export function setMoveList(sans, startsWithBlack = false, firstNumber = 1, hist
   if (view === null) return;
   // A new move (or a take-back) brings you back to the game, which the screen has just drawn.
   if (!history || history.length !== before) { cancelConfirm(); stopViewing(false); } else showView();
+}
+
+let replay = null; // { key, onPick } of the replay on screen
+
+/**
+ * The move list of a game being watched again: every move, from the start, with the later ones
+ * faded. `ply` is how many have been played. Tapping one calls onPick with its number.
+ */
+export function setReplayMoves(sans, ply, onPick) {
+  const el = byId("move-list");
+  const key = sans.join(" ");
+  if (replay?.key !== key) {
+    setMoveList(sans, false, 1, null);
+    el.classList.add("is-replay");
+    el.querySelectorAll(".mv").forEach((mv, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "mv";
+      button.dataset.ply = i + 1;
+      button.textContent = sans[i];
+      button.setAttribute("aria-label", `Move ${Math.floor(i / 2) + 1}, ${i % 2 ? "Black" : "White"}: ${sans[i]}`);
+      mv.replaceWith(button);
+    });
+  }
+  replay = { key, onPick };
+  // The same buttons stay, so keyboard focus isn't lost.
+  for (const button of el.querySelectorAll(".mv")) {
+    const n = Number(button.dataset.ply);
+    button.classList.toggle("is-last", n === ply);
+    button.classList.toggle("is-later", n > ply);
+    if (n === ply) button.setAttribute("aria-current", "true"); else button.removeAttribute("aria-current");
+  }
+  const now = el.querySelector(".is-last");
+  if (!now) { el.scrollLeft = 0; el.scrollTop = 0; return; }
+  // Only the list scrolls, never the screen.
+  const box = el.getBoundingClientRect();
+  const at = now.getBoundingClientRect();
+  el.scrollLeft += at.left + at.width / 2 - (box.left + box.width / 2);
+  el.scrollTop += at.top + at.height / 2 - (box.top + box.height / 2);
 }
 
 // ---------- Looking back at earlier moves during a game ----------
@@ -236,7 +277,8 @@ export const isViewing = () => view !== null;
 
 byId("move-list").addEventListener("click", (e) => {
   const ply = e.target.closest(".mv[data-ply]")?.dataset.ply;
-  if (ply) lookAt(Number(ply));
+  if (!ply) return;
+  if (replay) replay.onPick(Number(ply)); else lookAt(Number(ply));
 });
 byId("move-prev").addEventListener("click", () => { if (live?.history.length) lookAt((view ?? live.history.length) - 1); });
 byId("move-next").addEventListener("click", () => { if (view !== null) lookAt(view + 1); });

@@ -4,7 +4,7 @@
 // game review), and how it ended. At a mistake, 🎯 Try it looks for the better move. Watching
 // never changes the rating, badges or Second chances: those counted when the game was played.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
-import { pastGames, findPastGame, setKept, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
+import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
 import { openingAt } from "../lib/openings.js";
 import { botById } from "../content/bots.js";
@@ -14,8 +14,9 @@ import { setting } from "../lib/settings.js";
 import { openScreen } from "../ui/overlays.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { findMoments } from "./review.js";
+import { confirm } from "./game.js";
 
 const byId = (id) => document.getElementById(id);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -24,7 +25,11 @@ const uciMove = (uci) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotio
 // ---------- The list ----------
 
 let filter = "all";
+let editing = false; // Edit: every game has a bin instead of its ☆
+const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 const FILTERS = { all: () => true, bot: (g) => g.mode === "bot", online: (g) => g.mode === "online", kept: (g) => g.kept };
+
+const KIND = { all: "", bot: " bot", online: " online", kept: "" };
 
 /** Who the game was against, by name (escaped) and picture. */
 function opponentOf(game) {
@@ -50,6 +55,14 @@ function kindOf(game) {
 function renderList() {
   const all = pastGames();
   const games = all.filter(FILTERS[filter]);
+  if (!all.length) editing = false;
+  byId("past-edit").hidden = !all.length;
+  byId("past-edit").textContent = editing ? "Done" : "Edit";
+  byId("past-edit").setAttribute("aria-pressed", String(editing));
+  byId("past-intro").textContent = editing ? "Tap the bin beside a game to delete it from this device." : "Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game.";
+  const deleteAll = byId("past-delete-all");
+  deleteAll.hidden = !editing || !games.some((g) => !g.kept);
+  deleteAll.textContent = `Delete all${KIND[filter]} games`;
   for (const tab of document.querySelectorAll("[data-past-filter]")) {
     const on = tab.dataset.pastFilter === filter;
     tab.classList.toggle("is-on", on);
@@ -61,10 +74,10 @@ function renderList() {
     const result = resultOf(g);
     const heading = dayOf(g.date) !== day ? `<li class="past-day">${(day = dayOf(g.date))}</li>` : "";
     return `${heading}<li class="past-row">
-      <button type="button" class="past-open" data-past-game="${g.id}"><span class="past-face" aria-hidden="true">${face}</span>
+      <button type="button" class="past-open" data-past-game="${g.id}"${editing ? " disabled" : ""}><span class="past-face" aria-hidden="true">${face}</span>
         <span class="past-text"><strong>${name}</strong><small>${kindOf(g)}</small></span>
         <span class="past-result is-${result.tone}">${result.text}</span></button>
-      <button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button></li>`;
+      ${editing ? `<button type="button" class="past-delete" data-past-delete="${g.id}" aria-label="Delete this game">${BIN}</button></li>` : `<button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button></li>`}`;
   }).join("");
   const empty = byId("past-empty");
   empty.hidden = Boolean(games.length);
@@ -73,11 +86,34 @@ function renderList() {
 
 export function openPastGames() {
   filter = "all";
+  editing = false;
+  byId("past-note").hidden = true;
   renderList();
   openScreen("past-games");
 }
 
+/** Asks first, every time (the owner's choice). */
+function askDelete(game) {
+  const who = game.mode === "friend" ? `${nameOf(game, "w")} vs ${nameOf(game, "b")}` : `against ${nameOf(game, game.you === "w" ? "b" : "w")}`;
+  const text = `The game ${who} (${dayOf(game.date)}, ${resultOf(game).text}) will be gone from this device for good.${game.kept ? " You kept this one with ★." : ""} Your rating and badges don't change.`;
+  confirm("Delete this game?", text, "Delete", () => { deletePastGames([game.id]); renderList(); byId("past-edit").focus(); }, "Keep it");
+}
+
+/** Every game in the open tab, but not the ones kept with ★. */
+function askDeleteAll() {
+  const shown = pastGames().filter(FILTERS[filter]);
+  const going = shown.filter((g) => !g.kept);
+  const kept = shown.length - going.length;
+  const one = going.length === 1;
+  const text = `${one ? "It" : "They"} will be gone from this device for good.${kept ? ` The ${kept === 1 ? "one" : kept} you kept with ★ will stay.` : ""} Your rating and badges don't change.`;
+  confirm(`Delete ${going.length}${KIND[filter]} game${one ? "" : "s"}?`, text, "Delete", () => { deletePastGames(going.map((g) => g.id)); renderList(); (byId("past-edit").hidden ? document.querySelector("#past-games [data-back]") : byId("past-edit")).focus(); }, "Keep them");
+}
+
+byId("past-edit").addEventListener("click", () => { editing = !editing; byId("past-note").hidden = true; renderList(); });
+byId("past-delete-all").addEventListener("click", askDeleteAll);
 byId("past-games").addEventListener("click", (e) => {
+  const bin = e.target.closest("[data-past-delete]");
+  if (bin) { const game = findPastGame(bin.dataset.pastDelete); if (game) askDelete(game); return; }
   const tab = e.target.closest("[data-past-filter]");
   if (tab) { filter = tab.dataset.pastFilter; renderList(); return; }
   const keep = e.target.closest("[data-past-keep]");
@@ -96,7 +132,8 @@ byId("past-games").addEventListener("click", (e) => {
 
 // ---------- Watching a game ----------
 
-const SPEEDS = [["Slow", 2400], ["Normal", 1400], ["Fast", 700]];
+// [name, time per move, does Coach Knightly stop the game?] (4× is a quick run through it all)
+const SPEEDS = [["½×", 2800, true], ["1×", 1400, true], ["2×", 700, true], ["4×", 350, false]];
 let speed = 1;
 let W = null; // the replay on screen
 
@@ -199,7 +236,7 @@ function show(ply, { animate = false } = {}) {
   const top = bottom === "w" ? "b" : "w";
   const bar = (c) => ({ name: escapeHtml(nameOf(w.game, c)), emoji: barFace(w.game, c), color: c });
   setBars(bar(top), bar(bottom), g);
-  setMoveList(w.history.slice(0, ply).map((m) => m.san));
+  setReplayMoves(w.history.map((m) => m.san), ply, jumpTo);
   w.position = g;
 }
 
@@ -234,12 +271,24 @@ function step(token) {
   if (w.ply >= w.history.length) { finish(); return; }
   show(w.ply + 1, { animate: true });
   const note = noteAt(w.ply);
-  if (note) { stopAt(note); return; }
+  if (note && SPEEDS[speed][2]) { stopAt(note); return; }
   if (w.ply >= w.history.length) { finish(); return; }
-  const m = w.history[w.ply - 1];
-  say(`<strong>${Math.ceil(w.ply / 2)}.${m.color === "b" ? ".." : ""} ${m.san}</strong>`);
+  say(moveName(w.ply));
   controls();
   w.timer = setTimeout(() => step(token), SPEEDS[speed][1]);
+}
+
+/** The next speed. While playing, it counts from now on: not only after the move that was waiting. */
+function changeSpeed() {
+  const w = W;
+  speed = (speed + 1) % SPEEDS.length;
+  if (w.playing) {
+    clearTimeout(w.timer);
+    const { token } = w;
+    w.timer = setTimeout(() => step(token), SPEEDS[speed][1]);
+  }
+  controls();
+  byId("replay-speed").focus({ preventScroll: true });
 }
 
 function pause() {
@@ -287,7 +336,21 @@ function nextMoment() {
   stopAt(note);
 }
 
-function stepBy(n) {
+/** "3... Nf6", or the start. */
+function moveName(ply) {
+  const m = W.history[ply - 1];
+  return m ? `<strong>${Math.ceil(ply / 2)}.${m.color === "b" ? ".." : ""} ${m.san}</strong>` : "The start of the game.";
+}
+
+const stepBy = (n) => goTo(W.ply + n, { animate: n > 0, comment: n > 0 });
+
+/** A tap on a move in the list: goes there and waits. Not while Coach Knightly is still looking. */
+function jumpTo(ply) {
+  if (W?.notes) goTo(ply, { comment: true });
+}
+
+/** Shows the position after `to` moves and waits, with the comment on that move, if there is one. */
+function goTo(to, { animate = false, comment = false } = {}) {
   const w = W;
   clearTimeout(w.timer);
   w.token++;
@@ -295,13 +358,12 @@ function stepBy(n) {
   w.trying = false;
   w.note = null;
   board.setMovable(null);
-  const ply = Math.max(0, Math.min(w.history.length, w.ply + n));
-  show(ply, { animate: n > 0 });
-  const note = n > 0 && noteAt(ply);
+  const ply = Math.max(0, Math.min(w.history.length, to));
+  show(ply, { animate });
+  const note = comment && noteAt(ply);
   if (note) { stopAt(note); return; }
   if (ply === w.history.length) { finish(); return; }
-  const m = w.history[ply - 1];
-  say(m ? `<strong>${Math.ceil(ply / 2)}.${m.color === "b" ? ".." : ""} ${m.san}</strong>` : "The start of the game.");
+  say(moveName(ply));
   controls();
 }
 
@@ -310,9 +372,10 @@ function controls() {
   const end = w.ply >= w.history.length && !w.playing && !w.note;
   const kept = findPastGame(w.game.id)?.kept;
   if (!w.notes) { setControls([]); return; }
+  const speedButton = { label: SPEEDS[speed][0], id: "replay-speed", ariaLabel: `Speed: ${SPEEDS[speed][0]}. Tap to change`, onClick: changeSpeed };
   if (w.playing) {
     setControls([
-      { label: `${SPEEDS[speed][0]} speed`, id: "replay-speed", ariaLabel: `Speed: ${SPEEDS[speed][0]}. Tap to change`, onClick: () => { speed = (speed + 1) % SPEEDS.length; controls(); } },
+      speedButton,
       { label: "⏭ Next moment", id: "replay-next", onClick: nextMoment },
       { label: "⏸ Pause", id: "replay-pause", kind: "primary", onClick: pause },
     ]);
@@ -336,6 +399,7 @@ function controls() {
   setControls([
     { label: "‹ Back", id: "replay-back", ariaLabel: "Back one move", onClick: () => stepBy(-1), disabled: w.ply === 0 },
     isMistake(w.note) ? { label: "🎯 Try it", id: "replay-try", kind: "accent", onClick: tryIt } : { label: "Next ›", id: "replay-forward", ariaLabel: "Forward one move", onClick: () => stepBy(1) },
+    speedButton,
     { label: w.note ? "▶ Continue" : "▶ Play", id: "replay-play", kind: "primary", onClick: resume },
   ]);
 }
