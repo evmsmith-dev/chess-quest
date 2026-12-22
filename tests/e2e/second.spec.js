@@ -24,7 +24,7 @@ test("a reviewed bot game saves the mistake, and it waits until tomorrow", async
   await page.locator("#menu-resign").click();
   await page.locator("#confirm-ok").click();
   await page.clock.runFor(1500);
-  await page.locator("#result-secondary").click();
+  await page.locator("#result-best").click();
   await page.clock.runFor(20000);
   await expect(page.locator("#message")).toContainText("queen on g5 could be won", { timeout: 20000 });
   await expect(page.locator("#message")).toContainText("Saved to Second chances");

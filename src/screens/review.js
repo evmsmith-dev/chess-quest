@@ -35,12 +35,13 @@ let R = null;
  * Opens the review of a finished game.
  * moves: ["e2e4", …]; colors: whose moves to review; nameOf(color) → "You" / "Ana";
  * opponentOf(color) → "the bot" / "Ben"; orientation for the starting view; start: the FEN the game began from (a mini game);
+ * check: a startCheck() of the same game, if the end screen began one;
  * practice: true saves the player's mistakes to Second chances (not for two players sharing a
  * device, where a mistake could be either one's). onExit runs when the player leaves (to restore the game screen).
  */
-export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", practice = false, start, onExit }) {
+export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", practice = false, start, check, onExit }) {
   bump("reviews");
-  R = { moves, colors, nameOf, opponentOf, practice, start, lines: { great: coachLine("great"), look: coachLine("look") }, moments: null, index: 0, trying: false, token: 0 };
+  R = { moves, colors, nameOf, opponentOf, practice, start, check, lines: { great: coachLine("great"), look: coachLine("look") }, moments: null, index: 0, trying: false, token: 0 };
   const mine = R;
   openScreen("play", { onLeave: () => { if (R === mine) R = null; onExit?.(); } });
   useMode(mode);
@@ -93,8 +94,18 @@ function savedNote(m) {
 export async function findMoments({ moves, colors, nameOf, opponentOf, start }, { onProgress = () => {}, stillWanted = () => true, recheck: recheckMistakes = false } = {}) {
   const positions = reviewPositions(moves, colors, start);
   if (!positions.length) return { best: [], mistakes: [], positions, deeper: [] };
-  const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (stillWanted()) onProgress(f * 0.85); });
-  if (!stillWanted()) return null;
+  // One position at a time, so that stopping (a new game, say) frees the engine almost at once.
+  const scoreEach = async (list, search, progressed) => {
+    const all = [];
+    for (const p of list) {
+      if (!stillWanted()) return null;
+      all.push((await scorePositions([p.fen], search))[0]);
+      if (stillWanted()) progressed(all.length / list.length);
+    }
+    return stillWanted() ? all : null;
+  };
+  const scores = await scoreEach(positions, REVIEW_SEARCH, (f) => onProgress(f * 0.85));
+  if (!scores) return null;
   const names = (p) => ({ you: nameOf(p.color), them: opponentOf(p.color) });
   const mistakes = pickMoments(positions.map((p, i) => classify(p, scores[i], names(p))));
   // The best move by each player being reviewed. The quick search can be fooled, so the likeliest
@@ -103,15 +114,32 @@ export async function findMoments({ moves, colors, nameOf, opponentOf, start }, 
     .map((c) => positions.find((p) => p.ply === c.ply));
   const toCheck = recheckMistakes ? mistakes.map((m) => positions.find((p) => p.ply === m.ply)) : [];
   const recheck = [...likely, ...toCheck];
-  const deeper = recheck.length ? await scorePositions(recheck.map((p) => p.fen), PRAISE_SEARCH, (f) => { if (stillWanted()) onProgress(0.85 + f * 0.15); }) : [];
-  if (!stillWanted()) return null;
+  const deeper = await scoreEach(recheck, PRAISE_SEARCH, (f) => onProgress(0.85 + f * 0.15));
+  if (!deeper) return null;
   const checked = likely.map((p, i) => praise(p, deeper[i], names(p)));
   const best = colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
   return { best, mistakes, toCheck, deeper: deeper.slice(likely.length) };
 }
 
+/**
+ * Checks a finished game in the background, for the end screen's best move. The review picks the
+ * same check up, so nobody waits twice. Nothing is saved until the review is opened. `found` is a
+ * promise of findMoments()'s answer; `listen` is told how far it is.
+ */
+export function startCheck(game, { stillWanted, recheck = false }) {
+  const check = { progress: 0, listen: null };
+  check.found = findMoments(game, { stillWanted, recheck, onProgress: (f) => { check.progress = f; check.listen?.(f); } });
+  return check;
+}
+
 async function analyse(mine) {
-  const found = await findMoments(mine, { onProgress: (f) => progress(f), stillWanted: () => R === mine, recheck: mine.practice });
+  const { check } = mine;
+  if (check) {
+    progress(check.progress);
+    check.listen = (f) => { if (R === mine && !mine.moments) progress(f); };
+  }
+  const found = (await check?.found) || (R === mine && await findMoments(mine, { onProgress: (f) => progress(f), stillWanted: () => R === mine, recheck: mine.practice }));
+  if (R !== mine) return;
   if (!found) return;
   const { best, mistakes, toCheck = [], deeper } = found;
   // Mistakes get the same deeper check before they're saved to practise.

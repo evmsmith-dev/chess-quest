@@ -434,7 +434,7 @@ test("game review finds a hung queen and lets you try a better move", async ({ p
   await page.locator("#menu-resign").click();
   await page.locator("#confirm-ok").click();
   await page.clock.runFor(1500);
-  await page.locator("#result-secondary").click(); // Review game
+  await page.locator("#result-best").click(); // Review game
   await expect(page.locator("#play-title")).toHaveText("Game review");
   await page.clock.runFor(20000);
   await expect(page.locator("#message")).toContainText("queen on g4", { timeout: 20000 });
@@ -488,7 +488,7 @@ async function reviewIt(page) {
   await page.locator("#menu-resign").click();
   await page.locator("#confirm-ok").click();
   await page.clock.runFor(1500);
-  await page.locator("#result-secondary").click();
+  await page.locator("#result-best").click();
   await page.clock.runFor(20000);
   await expect(page.locator(".moment-chip").first()).toBeVisible({ timeout: 20000 });
 }
@@ -537,7 +537,7 @@ test("a game with a great move and no mistakes says both", async ({ page }) => {
   await page.locator("#menu-resign").click();
   await page.locator("#confirm-ok").click();
   await page.clock.runFor(1500);
-  await page.locator("#result-secondary").click();
+  await page.locator("#result-best").click();
   await page.clock.runFor(20000);
   await expect(page.locator("#message")).toContainText("Great move · move 3", { timeout: 20000 });
   await expect(page.locator("#message")).toContainText("You played Nxg5. This won the bot's queen on g5 for free.");
@@ -819,7 +819,7 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
   await expect(page.locator("#play-title")).toHaveText("Pip");
   await tapMove(page, "h5", "f7");
   await expect(page.locator("#result-overlay")).toBeVisible();
-  await expect(page.locator("#result-text")).toContainText("Next up: Bramble the hedgehog.");
+  await expect(page.locator("#result-text")).toHaveText("You checkmated Pip.");
   // Badges come one at a time ("Game on" first): close banners until Pip's shows.
   await expect.poll(async () => {
     const text = await page.locator("#badge-banner-body").textContent();

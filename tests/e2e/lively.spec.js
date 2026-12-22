@@ -67,7 +67,9 @@ test.describe("with motion", () => {
     await tapMove(page, "h5", "f7");
     await expect(page.locator("#result-title")).toHaveText("You win!");
     await expect(face(page)).toHaveAttribute("data-face", "wow");
-    await expect(bubble(page)).toHaveText("You won! That was fun. Again?");
+    await expect(page.locator("#result-bot .live-face")).toHaveAttribute("data-face", "wow");
+    await expect(page.locator(".result-says")).toHaveText("You won! That was fun. Again?");
+    await expect(bubble(page)).toHaveText(""); // said once
   });
 
   test("every bot gasps at a lost queen in its own words, and its longest line fits with big text", async ({ page }) => {

@@ -17,6 +17,13 @@ const drawing = (id, className) => `<svg class="${className}" viewBox="0 0 200 2
 /** Coach Knightly blinking and nodding, or null when characters are off. */
 export const liveCoach = () => (liveliness() === "off" ? null : drawing("coach", "live-face coach-live is-nodding"));
 
+/** A bot's face and words for the end screen: { face, words }, words only in "full". Null when off. */
+export function botPortrait(id, event) {
+  const reaction = REACTIONS[id]?.[event];
+  if (liveliness() === "off" || !LIVE_FACES[id] || !reaction) return null;
+  return { face: drawing(id, "live-face").replace('data-face="happy"', `data-face="${reaction.face}"`), words: liveliness() === "full" ? reaction.lines[0] : "" };
+}
+
 /** A bot that reacts, for one game: { el, bubble, react, look, think, rest }. Null if this bot can't, or it's off. */
 export function liveBot(id) {
   if (liveliness() === "off" || !LIVE_FACES[id] || !REACTIONS[id]) return null;
@@ -40,8 +47,8 @@ export function liveBot(id) {
   };
   return {
     id, el: holder, bubble, rest,
-    /** `event` is a key of REACTIONS; `stay` keeps it until the next one (the end of a game). */
-    react(event, { stay = false } = {}) {
+    /** `event` is a key of REACTIONS; `stay` keeps it until the next one (the end of a game); `quietly`: no words. */
+    react(event, { stay = false, quietly = false } = {}) {
       const reaction = REACTIONS[id][event];
       if (!reaction) return;
       clearTimeout(timer);
@@ -50,7 +57,7 @@ export function liveBot(id) {
       el.classList.remove("is-moving");
       void el.getBoundingClientRect(); // so the same movement can play again
       el.classList.add("is-moving", "is-big");
-      const talks = liveliness() === "full";
+      const talks = !quietly && liveliness() === "full";
       if (talks) {
         said[event] = ((said[event] ?? -1) + 1) % reaction.lines.length;
         bubble.textContent = reaction.lines[said[event]];

@@ -2,15 +2,16 @@
 // ("pass and play", level "friend"). The two kinds are saved separately, so starting one never
 // throws away an unfinished game of the other.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { botMove, bestMove, scorePositions } from "../chess/bot.js";
+import { botMove, bestMove, scorePositions, worksInBackground } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setBestCard, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
-import { startReview } from "./review.js";
+import { startReview, startCheck } from "./review.js";
+import { lookingCard, bestCard, plainCard } from "../ui/bestmove.js";
 import { addPastGame } from "../lib/pastgames.js";
 import { miniById, isMini, startGame, miniOutcome, goalFen, checksGiven, couldStillWin, wonBy, plainFen, MIDDLE } from "../lib/minigames.js";
 import { momentName, howItWent, practiceResult } from "../lib/practice.js";
@@ -22,7 +23,7 @@ import { setting, onSettingsChange } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
 import { botFace } from "../ui/faces.js";
-import { liveBot, liveliness } from "../ui/characters.js";
+import { liveBot, liveliness, botPortrait } from "../ui/characters.js";
 import { reactionTo } from "../content/bot-lines.js";
 import { recordRatedGame, isPracticeGame, SHOWING_CLUE } from "../lib/rating.js";
 
@@ -313,23 +314,50 @@ function showFinished(game) {
 /** The review looks for chess mistakes, so it isn't there when there's another way to win. */
 const canReview = () => !miniById(g.mini).goal;
 
-/** Opens the review of the finished game; Back comes back to it. */
-function review() {
-  if (!g?.over) return;
-  const game = g;
+/** What the review needs to know about a finished game. */
+function reviewed(game) {
   const moves = game.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || ""));
   const friend = isFriend();
-  startReview({
+  return {
     moves,
     start: miniById(game.mini).start,
     colors: friend ? ["w", "b"] : [game.color],
     nameOf: (color) => (friend ? nameOf(color) : "You"),
     opponentOf: (color) => (friend ? nameOf(color === "w" ? "b" : "w") : "the bot"),
+  };
+}
+
+/** Opens the review of the finished game; Back comes back to it. */
+function review() {
+  if (!g?.over) return;
+  const game = g;
+  const friend = isFriend();
+  startReview({
+    ...reviewed(game),
+    check: game.checked?.outcome === game.over ? game.checked.check : undefined,
     sub: `${isMini(game.mini) ? `${miniById(game.mini).name} · ` : ""}${friend ? `${nameOf("w")} vs ${nameOf("b")}` : `vs ${BOT[game.level].name}`}`,
     orientation: board.orientation,
     practice: !friend,
     onExit: () => showFinished(game),
   });
+}
+
+/**
+ * The end screen's way into the review of a bot game. It looks for the player's best move while the
+ * screen is open, and the card changes when it's found. Null for a game with nothing to look back at.
+ */
+function bestMoveCard(outcome) {
+  const game = g;
+  const mine = game.game.history({ verbose: true }).filter((m) => m.color === game.color).length;
+  if (!canReview() || mine < 2) return null;
+  const card = (c) => ({ card: c, onClick: review });
+  if (!worksInBackground()) return card(plainCard(mine));
+  const check = startCheck(reviewed(game), { stillWanted: () => g === game && game.over === outcome, recheck: true });
+  game.checked = { outcome, check };
+  check.found.then((found) => {
+    if (found && g === game && game.over === outcome) setBestCard(found.best[0] ? bestCard(found.best[0]) : plainCard(mine));
+  });
+  return card(lookingCard());
 }
 
 /** A rematch: against the bot you switch colors; two players swap sides. */
@@ -423,7 +451,8 @@ async function botTurn() {
   g.live?.think(true);
   const praise = g.praise;
   g.praise = "";
-  setMessage(praise ? coached(praise, "cheer") : "", praise ? "good" : "");
+  // Words in the box even now, so the moves below don't jump. Not read out: the bar says it too.
+  setMessage(praise ? coached(praise, "cheer") : `<span class="bot-thinking" aria-hidden="true">${BOT[g.level].name} is thinking…</span>`, praise ? "good" : "");
   const started = Date.now();
   const game = g.game;
   const fens = positionsSinceReset(game);
@@ -463,7 +492,8 @@ function finishIfOver(forced) {
   g.thinking = false;
   g.flipping = false;
   render(false);
-  g.live?.react(outcome.result === "draw" ? "draw" : outcome.result === g.color ? "playerWon" : "botWon", { stay: true });
+  const ending = outcome.result === "draw" ? "draw" : outcome.result === g.color ? "playerWon" : "botWon";
+  g.live?.react(ending, { stay: true, quietly: !g.from }); // the end screen has its words
   if (g.from) { practiceOver(outcome); return true; }
   save();
   // Kept in Past games, to watch again.
@@ -495,18 +525,21 @@ function finishIfOver(forced) {
     const bot = BOT[g.level];
     const next = won ? botAfter(bot.id) : null;
     const rematchNow = () => newGame({ ...g, color: g.color === "w" ? "b" : "w" });
+    const portrait = botPortrait(bot.id, ending);
+    const best = bestMoveCard(outcome);
+    const thanks = won || portrait?.words ? "" : " Good game! Want a rematch?"; // unless the bot says so itself
     showResult({
       saved: g.savedPast,
+      bot: portrait,
+      best,
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
-      text: (wonBy(outcome.reason, won ? "You" : bot.name) ? `${wonBy(outcome.reason, won ? "You" : bot.name)}${won ? "" : " Good game! Want a rematch?"}` : outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
-        + (isMini(g.mini) ? " Mini games don't change your rating." : onTime ? " Games decided by the clock don't change your rating." : practice ? " Practice game: your rating stays the same." : "")
-        + (next ? ` Next up: ${next.name} the ${next.kind}.` : ""),
+      text: (wonBy(outcome.reason, won ? "You" : bot.name) ? `${wonBy(outcome.reason, won ? "You" : bot.name)}${thanks}` : outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate.${thanks}`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
+        + (isMini(g.mini) ? " Mini games don't change your rating." : onTime ? " Games decided by the clock don't change your rating." : practice ? " Practice game: your rating stays the same." : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
-      // After a win, the next bot up is one tap away (the game can still be reviewed from the
-      // buttons under the board).
-      secondary: next ? ["🔁 Rematch", rematchNow] : canReview() ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("bot", g.mini)],
+      // After a win, the next bot up is one tap away. The best-move card opens the review.
+      secondary: next ? ["🔁 Rematch", rematchNow] : canReview() && !best ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("bot", g.mini)],
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       lesson: lessonLink(),
       primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
