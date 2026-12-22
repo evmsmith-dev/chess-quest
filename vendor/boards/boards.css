@@ -1,39 +1,48 @@
 /* Boards that are pictures: one picture of a whole board (made by scripts/pieces/make.py), behind
-   see-through squares. Their plain colors, for the small pictures, are in src/styles.css. */
-html:is([data-board="realwood"], [data-board="greenmarble"]) :is(.sq, .mini-sq):is(.light, .dark) { background-color: transparent; }
-html[data-board="realwood"] :is(.squares, .mini-board) { background: url("realwood.webp") 0 0 / 100% 100%; }
-html[data-board="greenmarble"] .mini-board { background: url("greenmarble.webp") 0 0 / 100% 100%; }
-.swatch[data-board="realwood"] { background: url("realwood.webp") 0 0 / 96px 96px; }
-.swatch[data-board="greenmarble"] { background: url("greenmarble.webp") 0 0 / 96px 96px; }
+   see-through squares. Their plain colors, for the small pictures, are in src/styles.css.
+   --picture is on the page for the chosen board, and on each board's own button. */
+[data-board="realwood"] { --picture: url("realwood.webp"); }
+[data-board="greenmarble"] { --picture: url("greenmarble.webp"); --edge: url("greenmarble-frame.webp"); --line-color: #e8dcbc; }
+[data-board="bluemarble"] { --picture: url("bluemarble.webp"); --edge: linear-gradient(#3b5d84, #2c4767); --line-color: #e3dcc6; }
+[data-board="rosemarble"] { --picture: url("rosemarble.webp"); --edge: linear-gradient(#8f5054, #743f44); --line-color: #f0dcc0; }
+[data-board="terracotta"] { --picture: url("terracotta.webp"); --edge: linear-gradient(#85452c, #6a3320); --line-color: #e9cf9f; }
+[data-board="ice"] { --picture: url("ice.webp"); --edge: linear-gradient(#5b97b7, #457f9e); --line-color: #f4fbff; }
+[data-board="lagoon"] { --picture: url("lagoon.webp"); --edge: linear-gradient(#8a6040, #6d4a2e); --line-color: #f0dcae; }
+[data-board="sunset"] { --picture: url("sunset.webp"); --edge: linear-gradient(#6d4272, #533057); --line-color: #ffdca8; }
 
-/* Green marble has a marble frame: a thin edge on phones and a full border on tablets and computers.
+html:is([data-board="realwood"], [data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) :is(.sq, .mini-sq):is(.light, .dark) { background-color: transparent; }
+html[data-board="realwood"] :is(.squares, .mini-board), html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .mini-board { background: var(--picture) 0 0 / 100% 100%; }
+.swatch:is([data-board="realwood"], [data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) { background: var(--picture) 0 0 / 96px 96px; }
+
+/* All but Real wood have a frame: a thin edge on phones and a full border on tablets and computers.
    It's drawn outside the squares, so a tap still finds its square. The thin edge uses the page's
    margin, so phones lose no room; the full border takes its room from the board. */
-html[data-board="greenmarble"] { --frame: 4px; --inlay: 1px; }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) { --frame: 4px; --inlay: 1px; }
 @media (min-width: 700px) and (min-height: 600px) {
-  html[data-board="greenmarble"] { --frame: 24px; --inlay: 3px; }
-  html[data-board="greenmarble"] .board-wrap { padding: var(--frame); }
+  html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) { --frame: 24px; --inlay: 3px; }
+  html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .board-wrap { padding: var(--frame); }
 }
-html[data-board="greenmarble"] #look-preview { --frame: 6px; --inlay: 1px; }
-html[data-board="greenmarble"] .board { overflow: visible; border-radius: 0; box-shadow: none; }
-html[data-board="greenmarble"] .board:not(.is-tilted) .squares { position: relative; }
-html[data-board="greenmarble"] .squares { isolation: isolate; }
-/* From the top: the squares, a line of cream around them, and the green frame. */
-html[data-board="greenmarble"] .squares::before {
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) #look-preview { --frame: 6px; --inlay: 1px; }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .board { overflow: visible; border-radius: 0; box-shadow: none; }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .board:not(.is-tilted) .squares { position: relative; }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .squares { isolation: isolate; }
+/* From the top: the squares, a thin line around them, and the frame. */
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .squares::before {
   --inside: calc(100% - 2 * var(--frame));
   --line: calc(100% - 2 * (var(--frame) - var(--inlay)));
   content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--frame)); border-radius: 4px; pointer-events: none;
   background:
-    url("greenmarble.webp") center / var(--inside) var(--inside) no-repeat,
-    linear-gradient(#e8dcbc, #e8dcbc) center / var(--line) var(--line) no-repeat,
-    url("greenmarble-frame.webp") 0 0 / 100% 100%;
+    var(--picture) center / var(--inside) var(--inside) no-repeat,
+    linear-gradient(var(--line-color), var(--line-color)) center / var(--line) var(--line) no-repeat,
+    var(--edge) 0 0 / 100% 100%;
   box-shadow: var(--shadow);
 }
-/* Tilted: the board's front edge moves down to the front of the frame. */
-html[data-board="greenmarble"] .board.is-tilted::after { left: calc(-1 * var(--frame)); right: calc(-1 * var(--frame)); bottom: calc(-0.9 * var(--frame)); }
-/* The usual green marks would look like one more green square, so here they get a ring, and the
-   move dots are darker. */
-html[data-board="greenmarble"] .sq.is-selected::before { box-shadow: inset 0 0 0 3px #ffc83d; }
-html[data-board="greenmarble"] .sq.is-good::before { box-shadow: inset 0 0 0 3px #fffbef; }
-html[data-board="greenmarble"] .sq.is-target::after { background: rgba(8, 36, 22, 0.6); }
-html[data-board="greenmarble"] .sq.is-capture::after { box-shadow: inset 0 0 0 var(--ring, 5px) rgba(8, 36, 22, 0.6); }
+/* Tilted: the board's front edge moves down to the front of the frame, in the frame's color. */
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .board.is-tilted::after { left: calc(-1 * var(--frame)); right: calc(-1 * var(--frame)); bottom: calc(-0.9 * var(--frame)); }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]):not([data-board="greenmarble"]) .board.is-tilted::after { background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.35)), var(--edge); }
+/* The usual green marks would get lost on the pictures, so here they get a ring, and the move dots
+   are darker. */
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .sq.is-selected::before { box-shadow: inset 0 0 0 3px #ffc83d; }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .sq.is-good::before { box-shadow: inset 0 0 0 3px #fffbef; }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .sq.is-target::after { background: rgba(8, 36, 22, 0.6); }
+html:is([data-board="greenmarble"], [data-board="bluemarble"], [data-board="rosemarble"], [data-board="terracotta"], [data-board="ice"], [data-board="lagoon"], [data-board="sunset"]) .sq.is-capture::after { box-shadow: inset 0 0 0 var(--ring, 5px) rgba(8, 36, 22, 0.6); }

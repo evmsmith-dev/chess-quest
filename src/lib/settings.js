@@ -19,8 +19,8 @@ export const DEFAULT_SETTINGS = {
   autoPremoves: true, // online games: premoves play by themselves; off, each one waits for ✓
   largeText: false,
   todayPath: true, // Today's path on Home
-  board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood" or "greenmarble"
-  pieces: "classic", // "classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone" or "metal" (STYLE_FILES in src/ui/board.js)
+  board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble", "bluemarble", "rosemarble", "terracotta", "ice", "lagoon" or "sunset"
+  pieces: "classic", // "classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "skysea", "gold", "porcelain", "moon" or "modern" (STYLE_FILES in src/ui/board.js)
   boardView: "overhead", // "overhead" or "tilted"
 };
 
