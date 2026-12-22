@@ -32,6 +32,8 @@ import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/comm
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, watchDuels, forgetDuelRecord, isDuelCode, showJoin } from "./screens/onlineduel.js";
+import { gameChooser } from "./ui/gamechooser.js";
+import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
 import { pastGames } from "./lib/pastgames.js";
 import { secondStatus } from "./lib/second.js";
@@ -55,14 +57,14 @@ function renderHome() {
   if (saved) {
     const moves = Math.ceil(saved.moves.length / 2);
     const bot = botById(saved.level) || BOTS[0];
-    cont.innerHTML = `<span class="continue-emoji" aria-hidden="true">${botFace(bot.id)}</span><span class="continue-text"><strong>Continue your game</strong><br>vs ${bot.name} the ${bot.kind} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
+    cont.innerHTML = `<span class="continue-emoji" aria-hidden="true">${botFace(bot.id)}</span><span class="continue-text"><strong>Continue your game</strong><br>${isMini(saved.mini) ? `${miniById(saved.mini).name} · ` : ""}vs ${bot.name} the ${bot.kind} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
   }
   const friend = savedFriendGame();
   const contFriend = byId("continue-friend-btn");
   contFriend.hidden = !friend;
   if (friend) {
     const moves = Math.ceil(friend.moves.length / 2);
-    contFriend.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("friend")}</span><span class="continue-text"><strong>Continue the two-player game</strong><br>${escapeHtml(friend.names?.w || "White")} vs ${escapeHtml(friend.names?.b || "Black")} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
+    contFriend.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("friend")}</span><span class="continue-text"><strong>Continue the two-player game</strong><br>${isMini(friend.mini) ? `${miniById(friend.mini).name} · ` : ""}${escapeHtml(friend.names?.w || "White")} vs ${escapeHtml(friend.names?.b || "Black")} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
   }
 
   const online = savedOnlineGame();
@@ -578,11 +580,15 @@ byId("bot-clock").addEventListener("click", (e) => {
 byId("start-game-btn").addEventListener("click", () => {
   gameChoice = { ...gameChoice, ...HELP[helpLevel(gameChoice)] };
   writeJson("gamePrefs", gameChoice);
-  const choice = { ...gameChoice };
+  const choice = { ...gameChoice, mini: botGame.get() };
   closeTopThen(() => newGame(choice));
 });
-function openNewGame(kind = "bot") {
-  if (kind === "friend") { openFriendGame(); return; }
+// The game chooser starts on Full chess, except from a mini game's own "New game".
+const botGame = gameChooser(byId("newgame-game"));
+const friendGame = gameChooser(byId("friend-game"));
+function openNewGame(kind = "bot", mini = "full") {
+  if (kind === "friend") { openFriendGame(mini); return; }
+  botGame.set(mini);
   if (needsBotStart()) { openOverlay("botstart-overlay", { focus: "#botstart-options button" }); return; }
   const last = readJson("gamePrefs", {}).level;
   if (last && last !== gameChoice.level && botById(last)) chooseBot(last);
@@ -628,7 +634,8 @@ byId("past-games-btn").addEventListener("click", openPastGames);
 // ---------- Two players ----------
 
 const DEFAULT_FRIEND = { names: { w: "", b: "" }, autoFlip: true, undo: true };
-function openFriendGame() {
+function openFriendGame(mini = "full") {
+  friendGame.set(mini);
   const prefs = { ...DEFAULT_FRIEND, ...readJson("friendPrefs", {}) };
   byId("name-w").value = prefs.names.w || "";
   byId("name-b").value = prefs.names.b || "";
@@ -651,7 +658,7 @@ byId("start-friend-btn").addEventListener("click", () => {
   writeJson("friendPrefs", prefs);
   const names = { w: typed.w || "White", b: typed.b || "Black" };
   if (names.w === names.b) { names.w += " (W)"; names.b += " (B)"; }
-  closeTopThen(() => newFriendGame({ ...prefs, names }));
+  closeTopThen(() => newFriendGame({ ...prefs, names, mini: friendGame.get() }));
 });
 
 // ---------- Online ----------

@@ -112,16 +112,20 @@ export function castleReason(fen, from, to) {
   return "You can't castle right now. The king and rook must not have moved, the squares between them must be empty, and the king can't be in, pass through, or land in check.";
 }
 
-/** Pieces captured so far, by the color that captured them: { w: ["p", …], b: [...] }. */
-export function capturedPieces(game) {
-  const start = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+/**
+ * Pieces captured so far, by the color that captured them: { w: ["p", …], b: [...] }. `from` is the
+ * position the game started from (a mini game may start with fewer pieces).
+ */
+export function capturedPieces(game, from = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR") {
+  const start = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+  for (const code of Object.values(piecesFromFen(from))) if (code[1] !== "k") start[code[0]][code[1]]++;
   const left = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
   for (const row of game.board()) for (const cell of row) if (cell && cell.type !== "k") left[cell.color][cell.type]++;
   const out = { w: [], b: [] };
   for (const type of ["q", "r", "b", "n", "p"]) {
     // Promotions can make "left" exceed the start count; then nothing of that type is missing.
-    for (let i = 0; i < Math.max(0, start[type] - left.b[type]); i++) out.w.push(type);
-    for (let i = 0; i < Math.max(0, start[type] - left.w[type]); i++) out.b.push(type);
+    for (let i = 0; i < Math.max(0, start.b[type] - left.b[type]); i++) out.w.push(type);
+    for (let i = 0; i < Math.max(0, start.w[type] - left.w[type]); i++) out.b.push(type);
   }
   return out;
 }

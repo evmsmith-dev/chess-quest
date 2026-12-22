@@ -8,6 +8,7 @@
 //
 // A file can come from anywhere, and some of what's saved ends up in the page. So nothing in it is
 // trusted: every value is checked and rebuilt here, and anything unexpected is left out.
+import { isMini } from "./minigames.js";
 import { Chess } from "../chess/rules.js";
 import { readJson, writeJson } from "../storage.js";
 import { BOT_START, botById } from "../content/bots.js";
@@ -143,6 +144,11 @@ const PARTS = {
   games: {
     clean: (v) => cleanMap(v, (r, id) => (botById(id) && isObject(r) ? { w: count(r.w) ?? 0, l: count(r.l) ?? 0, d: count(r.d) ?? 0 } : null)),
     // The larger number, not the sum: the same games may be in both.
+    merge: (a, b) => mergeMaps(a, b, (x, y) => ({ w: Math.max(x.w, y.w), l: Math.max(x.l, y.l), d: Math.max(x.d, y.d) })),
+  },
+  // Records in mini games: "race:pip" → { w, l, d }.
+  miniGames: {
+    clean: (v) => cleanMap(v, (r, id) => { const [mini, bot] = id.split(":"); return isMini(mini) && botById(bot) && isObject(r) ? { w: count(r.w) ?? 0, l: count(r.l) ?? 0, d: count(r.d) ?? 0 } : null; }, /^[a-z]{1,20}:[a-z]{1,20}$/),
     merge: (a, b) => mergeMaps(a, b, (x, y) => ({ w: Math.max(x.w, y.w), l: Math.max(x.l, y.l), d: Math.max(x.d, y.d) })),
   },
   bosses: {

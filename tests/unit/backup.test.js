@@ -30,6 +30,7 @@ const PLAYER = {
   daily: { "2026-12-19": { puzzle: { mistakes: 1, hints: 0 } } },
   drillBest: { mate1: 12 },
   games: { beginner: { w: 3, l: 2, d: 1 } },
+  miniGames: { "race:pip": { w: 2, l: 1, d: 0 } },
   bosses: { "boss-queen": { stars: 2, best: 9 } },
   milestones: { bestStreak: 8, reviews: 2 },
   achievements: { "first-lesson": 100 },

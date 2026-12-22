@@ -4,7 +4,7 @@
 // game review), and how it ended. At a mistake, 🎯 Try it looks for the better move. Watching
 // never changes the rating, badges or Second chances: those counted when the game was played.
 // ♟ Play from here starts a practice game at the moment on the board (playFromHere in game.js).
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, gameOutcome, DRAW_RULE } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
 import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
 import { openingAt } from "../lib/openings.js";
@@ -16,9 +16,10 @@ import { openScreen, openOverlay, closeTopThen } from "../ui/overlays.js";
 import { readJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { findMoments } from "./review.js";
 import { confirm, playFromHere } from "./game.js";
+import { miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { momentName } from "../lib/practice.js";
 
 const byId = (id) => document.getElementById(id);
@@ -50,6 +51,10 @@ function dayOf(date, now = new Date()) {
 
 function kindOf(game) {
   const moves = `${Math.ceil(game.moves.length / 2)} move${game.moves.length > 2 ? "s" : ""}`;
+  if (isMini(game.mini)) {
+    const side = game.mode === "friend" ? "two players here" : `you played ${game.you === "w" ? "White" : "Black"}`;
+    return `${miniById(game.mini).name} · ${side} · ${moves}`;
+  }
   if (game.mode === "friend") return `Two players here · ${moves}`;
   const side = game.you === "w" ? "White" : "Black";
   return `${game.mode === "online" ? "Online" : "Bot"} · you played ${side} · ${moves}`;
@@ -154,6 +159,8 @@ function endText(game) {
   const { reason, winner } = game;
   if (winner === "draw") return reason === "agreed" ? "A draw, by agreement." : reason === "timeoutDraw" ? "Time ran out, but the other side couldn't checkmate, so it's a draw." : `A draw${DRAW_RULE[reason] ? ` ${DRAW_RULE[reason].by}` : ""}.`;
   const won = who(winner) === "You" ? "You won" : `${escapeHtml(who(winner))} won`;
+  const goal = wonBy(reason, escapeHtml(who(winner)));
+  if (goal) return `${won}! ${goal}`;
   if (reason === "checkmate") return `${won} by checkmate!`;
   if (reason === "resigned") return `${won}: ${who(loser) === "You" ? "you" : escapeHtml(who(loser))} resigned.`;
   if (reason === "timeout") return `${won} on time.`;
@@ -163,9 +170,11 @@ function endText(game) {
 /** Coach Knightly's comments for a game: ply (moves played when it shows) → note. */
 async function notesFor(game, mine) {
   if (game.notes) return game.notes;
+  if (miniById(game.mini).goal) return []; // his checks are for full chess, where only checkmate wins
   const colors = game.mode === "friend" ? ["w", "b"] : [game.you];
   const found = await findMoments({
     moves: game.moves,
+    start: miniById(game.mini).start,
     colors,
     nameOf: (c) => nameOf(game, c),
     opponentOf: (c) => (game.mode === "friend" ? nameOf(game, c === "w" ? "b" : "w") : game.mode === "online" ? nameOf(game, c === "w" ? "b" : "w") : `${botById(game.bot)?.name || "the bot"}`),
@@ -173,7 +182,7 @@ async function notesFor(game, mine) {
   if (!found) return null;
   const notes = [];
   // The opening, if it's one from Learn: at the move that gives it its name.
-  const g = new Chess();
+  const g = startGame(game.mini);
   let opening = null;
   for (const [i, uci] of game.moves.slice(0, 20).entries()) {
     g.move(uciMove(uci));
@@ -203,13 +212,13 @@ const isMistake = (n) => n && !["opening", "great", "good"].includes(n.kind);
 async function watch(id) {
   const game = findPastGame(id);
   if (!game) return;
-  const history = new Chess();
-  for (const uci of game.moves) history.move(uciMove(uci));
+  const history = startGame(game.mini, game.moves);
   const mine = { game, history: history.history({ verbose: true }), ply: 0, playing: false, note: null, trying: false, token: 0, notes: null };
   W = mine;
   openScreen("play", { onLeave: () => { if (W === mine) { W.token++; W = null; } renderList(); } });
   useMode(mode);
   showTitle();
+  markGoal();
   board.setOrientation(game.mode === "friend" ? "w" : game.you);
   board.setMovable(null);
   show(0);
@@ -218,10 +227,12 @@ async function watch(id) {
   if (W !== mine) return;
   mine.notes = notes || [];
   show(0);
-  say(`Let's watch the game. I'll stop when there's something to see.`, "info");
+  say(miniById(game.mini).goal ? "Let's watch the game." : "Let's watch the game. I'll stop when there's something to see.", "info");
   controls();
   mine.timer = setTimeout(() => { if (W === mine) resume(); }, 900);
 }
+
+const markGoal = () => board.setGoal(miniById(W.game.mini).goal === "middle" ? MIDDLE : []);
 
 function showTitle() {
   const { game } = W;
@@ -233,7 +244,7 @@ function showTitle() {
 function show(ply, { animate = false } = {}) {
   const w = W;
   w.ply = ply;
-  const g = new Chess();
+  const g = startGame(w.game.mini);
   for (const m of w.history.slice(0, ply)) g.move(m.san);
   const last = w.history[ply - 1];
   board.setPieces(piecesFromFen(g.fen()), animate && last ? { moves: animationFor(last) } : { animate: false });
@@ -241,7 +252,8 @@ function show(ply, { animate = false } = {}) {
   if (animate && last) feelMove(last, g.inCheck());
   const bottom = board.orientation;
   const top = bottom === "w" ? "b" : "w";
-  const bar = (c) => ({ name: escapeHtml(nameOf(w.game, c)), emoji: barFace(w.game, c), color: c });
+  const given = miniById(w.game.mini).goal === "checks" ? checksGiven(w.history.slice(0, ply)) : null;
+  const bar = (c) => ({ status: given ? checkDots(Math.min(3, given[c])) : "", name: escapeHtml(nameOf(w.game, c)), emoji: barFace(w.game, c), color: c });
   setBars(bar(top), bar(bottom), g);
   w.position = g;
   setReplayMoves(w.history.map((m) => m.san), ply, jumpTo);
@@ -326,7 +338,7 @@ function finish() {
   w.playing = false;
   w.note = null;
   w.token++;
-  say(`<strong>${endText(w.game)}</strong>${w.notes?.length ? "" : " No single moment stood out this time."}`, "good", "cheer");
+  say(`<strong>${endText(w.game)}</strong>${w.notes?.length || miniById(w.game.mini).goal ? "" : " No single moment stood out this time."}`, "good", "cheer");
   controls();
 }
 
@@ -379,7 +391,7 @@ function controls() {
   const end = w.ply >= w.history.length && !w.playing && !w.note;
   const kept = findPastGame(w.game.id)?.kept;
   // While it's stopped, unless the game is over on the board (checkmate, stalemate).
-  byId("play-here").hidden = !w.notes || w.playing || w.trying || Boolean(gameOutcome(w.position));
+  byId("play-here").hidden = !w.notes || w.playing || w.trying || Boolean(miniOutcome(w.game.mini, w.position));
   if (!w.notes) { setControls([]); return; }
   const speedButton = { label: SPEEDS[speed][0], id: "replay-speed", ariaLabel: `Speed: ${SPEEDS[speed][0]}. Tap to change`, onClick: changeSpeed };
   if (w.playing) {
@@ -465,6 +477,7 @@ byId("here-start").addEventListener("click", () => {
       ...(friend
         ? { level: "friend", color: "w", names: w.game.names || {}, coach: false, hints: false }
         : { level: bot, color, coach: prefs.coach ?? helpers, hints: prefs.hints ?? true }),
+      mini: w.game.mini,
       moves: w.game.moves.slice(0, ply),
       past: w.game,
       onExit: () => { if (W === w) backToReplay(ply); },
@@ -476,6 +489,7 @@ byId("here-start").addEventListener("click", () => {
 function backToReplay(ply) {
   useMode(mode);
   showTitle();
+  markGoal();
   board.setOrientation(W.game.mode === "friend" ? "w" : W.game.you);
   goTo(ply, { comment: true });
 }

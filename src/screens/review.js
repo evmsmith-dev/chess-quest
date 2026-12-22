@@ -33,19 +33,19 @@ let R = null;
 /**
  * Opens the review of a finished game.
  * moves: ["e2e4", …]; colors: whose moves to review; nameOf(color) → "You" / "Ana";
- * opponentOf(color) → "the bot" / "Ben"; finalFen and orientation for the starting view;
+ * opponentOf(color) → "the bot" / "Ben"; orientation for the starting view; start: the FEN the game began from (a mini game);
  * practice: true saves the player's mistakes to Second chances (not for two players sharing a
  * device, where a mistake could be either one's). onExit runs when the player leaves (to restore the game screen).
  */
-export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", practice = false, onExit }) {
+export function startReview({ moves, colors, nameOf, opponentOf, title = "Game review", sub = "", orientation = "w", practice = false, start, onExit }) {
   bump("reviews");
-  R = { moves, colors, nameOf, opponentOf, practice, lines: { great: coachLine("great"), look: coachLine("look") }, moments: null, index: 0, trying: false, token: 0 };
+  R = { moves, colors, nameOf, opponentOf, practice, start, lines: { great: coachLine("great"), look: coachLine("look") }, moments: null, index: 0, trying: false, token: 0 };
   const mine = R;
   openScreen("play", { onLeave: () => { if (R === mine) R = null; onExit?.(); } });
   useMode(mode);
   setTitle(title, sub);
   setBars(null, null);
-  const final = new Chess();
+  const final = new Chess(start);
   for (const uci of moves) final.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   board.setOrientation(orientation);
   board.setPieces(piecesFromFen(final.fen()), { animate: false });
@@ -89,8 +89,8 @@ function savedNote(m) {
  * deeply (for Second chances). Returns null if `stillWanted()` turns false while it works.
  * Used by the review and by Past games' replays.
  */
-export async function findMoments({ moves, colors, nameOf, opponentOf }, { onProgress = () => {}, stillWanted = () => true, recheck: recheckMistakes = false } = {}) {
-  const positions = reviewPositions(moves, colors);
+export async function findMoments({ moves, colors, nameOf, opponentOf, start }, { onProgress = () => {}, stillWanted = () => true, recheck: recheckMistakes = false } = {}) {
+  const positions = reviewPositions(moves, colors, start);
   if (!positions.length) return { best: [], mistakes: [], positions, deeper: [] };
   const scores = await scorePositions(positions.map((p) => p.fen), REVIEW_SEARCH, (f) => { if (stillWanted()) onProgress(f * 0.85); });
   if (!stillWanted()) return null;

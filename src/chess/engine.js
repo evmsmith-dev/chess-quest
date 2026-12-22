@@ -6,6 +6,8 @@
 // Board: a 10×12 "mailbox" so a step off the edge lands on a border square.
 // a8 = 21, h8 = 28, a1 = 91, h1 = 98. White moves up the board (toward smaller numbers).
 // Pieces: 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king; black adds 8. 0 empty, 7 border.
+// A mini game's goal is a 7th field after the FEN: "race" (first pawn across wins), "middle" (a king
+// on d4, e4, d5 or e5 wins) or "checks:1:0" (three checks win; how many White and Black have given).
 // Positions may have no kings (the Learn path's piece-movement boards): then nothing is "check".
 
 export const EMPTY = 0;
@@ -56,6 +58,13 @@ const Z_PIECE = Array.from({ length: 15 }, () => Int32Array.from({ length: 120 }
 const Z_SIDE = rand32();
 const Z_CASTLE = Int32Array.from({ length: 16 }, rand32);
 const Z_EP = Int32Array.from({ length: 120 }, rand32);
+const Z_GOAL = { race: rand32(), middle: rand32(), checks: rand32() };
+const Z_CHECKS = [0, 1].map(() => Int32Array.from({ length: 4 }, rand32));
+
+// Mini games
+const IN_MIDDLE = new Uint8Array(120);
+for (const s of [54, 55, 64, 65]) IN_MIDDLE[s] = 1; // d5 e5 d4 e4
+export const CHECKS_TO_WIN = 3;
 
 // ---------- Position ----------
 
@@ -70,13 +79,15 @@ export class Position {
     this.fullmove = 1;
     this.kings = [0, 0];
     this.hash = 0;
+    this.goal = null; // a mini game's goal
+    this.checks = [0, 0]; // checks given by White and Black, in "checks"
     this.history = []; // undo records
     this.hashes = []; // earlier positions' hashes, for repetitions
     if (fen) this.load(fen);
   }
 
   load(fen) {
-    const [placement, side = "w", castling = "-", ep = "-", half = "0", full = "1"] = fen.trim().split(/\s+/);
+    const [placement, side = "w", castling = "-", ep = "-", half = "0", full = "1", goal = ""] = fen.trim().split(/\s+/);
     const rows = placement.split("/");
     this.kings = [0, 0];
     for (let r = 0; r < 8; r++) {
@@ -99,6 +110,9 @@ export class Position {
     this.ep = ep !== "-" ? sq(ep) : 0;
     this.halfmove = Number(half) || 0;
     this.fullmove = Number(full) || 1;
+    const [name, white, black] = goal.split(":");
+    this.goal = Z_GOAL[name] ? name : null;
+    this.checks = [Math.min(CHECKS_TO_WIN, Number(white) || 0), Math.min(CHECKS_TO_WIN, Number(black) || 0)];
     this.history = [];
     this.hashes = [];
     this.hash = this.computeHash();
@@ -113,6 +127,8 @@ export class Position {
     if (this.side) h ^= Z_SIDE;
     h ^= Z_CASTLE[this.castle];
     if (this.ep) h ^= Z_EP[this.ep];
+    if (this.goal) h ^= Z_GOAL[this.goal];
+    if (this.goal === "checks") h ^= Z_CHECKS[0][this.checks[0]] ^ Z_CHECKS[1][this.checks[1]];
     return h;
   }
 
@@ -131,7 +147,7 @@ export class Position {
       if (r < 7) out += "/";
     }
     const c = (this.castle & 1 ? "K" : "") + (this.castle & 2 ? "Q" : "") + (this.castle & 4 ? "k" : "") + (this.castle & 8 ? "q" : "");
-    return `${out} ${this.side ? "b" : "w"} ${c || "-"} ${this.ep ? sqName(this.ep) : "-"} ${this.halfmove} ${this.fullmove}`;
+    return `${out} ${this.side ? "b" : "w"} ${c || "-"} ${this.ep ? sqName(this.ep) : "-"} ${this.halfmove} ${this.fullmove}${this.goal ? ` ${this.goal}${this.goal === "checks" ? `:${this.checks.join(":")}` : ""}` : ""}`;
   }
 
   /** True if `s` is attacked by `bySide` (0 white, 1 black). */
@@ -238,7 +254,7 @@ export class Position {
       capSq = to + (us ? N : S);
       captured = b[capSq];
     }
-    this.history.push({ m, captured, capSq, castle: this.castle, ep: this.ep, halfmove: this.halfmove, hash: this.hash, kings: this.kings[us] });
+    this.history.push({ m, captured, capSq, castle: this.castle, ep: this.ep, halfmove: this.halfmove, hash: this.hash, kings: this.kings[us], given: this.checks[us] });
     this.hashes.push(this.hash);
     let h = this.hash;
     h ^= Z_PIECE[piece][from];
@@ -269,7 +285,36 @@ export class Position {
       this.unmake();
       return false;
     }
+    if (this.goal === "checks" && this.inCheck()) {
+      const n = Math.min(CHECKS_TO_WIN, this.checks[us] + 1);
+      this.hash ^= Z_CHECKS[us][this.checks[us]] ^ Z_CHECKS[us][n];
+      this.checks[us] = n;
+    }
     return true;
+  }
+
+  /** In a mini game: has the side that just moved reached the goal? */
+  goalReached() {
+    const us = this.side ^ 1;
+    if (this.goal === "middle") return IN_MIDDLE[this.kings[us]] === 1;
+    if (this.goal === "checks") return this.checks[us] >= CHECKS_TO_WIN;
+    if (this.goal === "race") {
+      const last = this.history[this.history.length - 1];
+      return Boolean(last && !last.nul && (last.m >> 17) & FLAG_PROMO);
+    }
+    return false;
+  }
+
+  /** In "middle": can the side to move step to the middle right now? */
+  kingCanWin() {
+    const k = this.kings[this.side];
+    if (!k || !KING_STEPS.some((d) => IN_MIDDLE[k + d])) return false;
+    for (const m of this.pseudoMoves(false, k)) {
+      if (!IN_MIDDLE[moveTo(m)] || !this.make(m)) continue;
+      this.unmake();
+      return true;
+    }
+    return false;
   }
 
   unmake() {
@@ -294,6 +339,7 @@ export class Position {
     this.ep = u.ep;
     this.halfmove = u.halfmove;
     this.hash = u.hash;
+    this.checks[us] = u.given;
   }
 
   /** A move that passes the turn (for null-move pruning). */
@@ -400,8 +446,58 @@ const KING_END = [-50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -
 /** Index into a table for a piece of `side` on mailbox square `s`. */
 const pstIndex = (s, side) => (side ? (7 - rowOf(s)) * 8 + fileOf(s) : rowOf(s) * 8 + fileOf(s));
 
+// Pawn race: what counts is how far the pawns are and who gets there first. By steps still to go.
+const RACE_STEP = [0, 700, 380, 210, 110, 50, 20, 0];
+const UNSTOPPABLE = 3000;
+
+function evaluateRace(pos) {
+  const b = pos.board;
+  let score = 0;
+  const first = [99, 99]; // moves until a pawn nothing can stop gets there
+  for (let s = 21; s <= 98; s++) {
+    const p = b[s];
+    if ((p & 7) !== PAWN) continue;
+    const side = p & BLACK ? 1 : 0;
+    const fwd = side ? S : N;
+    const enemy = PAWN | (side ? 0 : BLACK);
+    const steps = side ? 7 - rowOf(s) : rowOf(s);
+    let passed = true, blocked = false;
+    for (let t = s + fwd; b[t] !== OFF; t += fwd) {
+      if (b[t] === enemy || b[t - 1] === enemy || b[t + 1] === enemy) passed = false;
+      if (b[t] !== EMPTY) blocked = true;
+    }
+    let v = 100 + RACE_STEP[steps] * (passed ? 1 : 0.35);
+    if (b[s - fwd - 1] === p || b[s - fwd + 1] === p) v += 15; // a friend guards it
+    score += side ? -v : v;
+    if (!passed || blocked) continue;
+    // Can the other king catch it? It has to reach the last square as soon as the pawn does.
+    const moves = steps === 6 ? 5 : steps;
+    const king = pos.kings[side ^ 1];
+    const last = (side ? 91 : 21) + fileOf(s);
+    const away = king ? Math.max(Math.abs(fileOf(king) - fileOf(last)), Math.abs(rowOf(king) - rowOf(last))) : 9;
+    if (away - (pos.side === side ? 0 : 1) > moves) first[side] = Math.min(first[side], moves);
+  }
+  if (first[0] !== first[1] || first[0] < 99) {
+    const white = first[0] * 2 - (pos.side ? 0 : 1), black = first[1] * 2 - (pos.side ? 1 : 0);
+    score += white < black ? UNSTOPPABLE - white * 10 : black * 10 - UNSTOPPABLE;
+  }
+  // The kings help by staying near the pawns.
+  for (const side of [0, 1]) {
+    const k = pos.kings[side];
+    if (k) score += (side ? -1 : 1) * (KING_END[pstIndex(k, side)] >> 1);
+  }
+  return pos.side ? -score : score;
+}
+
+// King to the middle: a king's worth by its distance (in steps) to the nearest middle square.
+const TO_MIDDLE = [0, 170, 60, 0];
+const middleSteps = (s) => Math.max(Math.max(3 - fileOf(s), fileOf(s) - 4, 0), Math.max(3 - rowOf(s), rowOf(s) - 4, 0));
+// Three checks: what the checks given so far are worth.
+const CHECK_WORTH = [0, 160, 480, 900];
+
 /** Score in centipawns from the side to move's point of view. */
 export function evaluate(pos) {
+  if (pos.goal === "race") return evaluateRace(pos);
   const b = pos.board;
   let score = 0;
   let nonPawn = 0;
@@ -438,6 +534,9 @@ export function evaluate(pos) {
     const bonus = edge * 12 + (14 - dist) * 6;
     score += strong ? -bonus : bonus;
   }
+  if (pos.goal === "middle") {
+    for (const side of [0, 1]) if (pos.kings[side]) score += (side ? -1 : 1) * TO_MIDDLE[middleSteps(pos.kings[side])];
+  } else if (pos.goal === "checks") score += CHECK_WORTH[pos.checks[0]] - CHECK_WORTH[pos.checks[1]];
   return pos.side ? -score : score;
 }
 
@@ -488,6 +587,10 @@ export class Searcher {
 
   quiesce(pos, alpha, beta, ply) {
     if ((++this.nodes & 2047) === 0 && Date.now() > this.deadline) throw new TimeUp();
+    if (pos.goal) {
+      if (pos.goalReached()) return -MATE + ply;
+      if (pos.goal === "middle" && pos.kingCanWin()) return MATE - ply - 1;
+    }
     const stand = evaluate(pos);
     if (stand >= beta) return stand;
     if (stand > alpha) alpha = stand;
@@ -504,6 +607,7 @@ export class Searcher {
 
   search(pos, depth, alpha, beta, ply, allowNull = true) {
     if ((++this.nodes & 2047) === 0 && Date.now() > this.deadline) throw new TimeUp();
+    if (pos.goal && ply > 0 && pos.goalReached()) return -MATE + ply;
     if (ply > 0 && (pos.halfmove >= 100 || pos.isRepetition())) return 0;
     const inCheck = pos.inCheck();
     if (inCheck) depth++;
@@ -661,6 +765,8 @@ export const LEVELS = {
   intermediate: { depth: 5, timeMs: 1600, noise: 18, blunder: 0 },
 };
 
+const GOAL_UNSEEN = 250;
+
 function gaussian(rand) {
   let u = 0, v = 0;
   while (u === 0) u = rand();
@@ -685,6 +791,11 @@ export function chooseMove(pos, level = "beginner", searcher = new Searcher(), r
   }
   const scores = searcher.rootScores(pos, { depth: cfg.depth, timeMs: cfg.timeMs });
   if (!scores.length) return 0;
+  // In a mini game nearly every win is one move away, so a beginner bot has to miss some, its own
+  // and yours: it then sees them as merely good or bad moves.
+  if (pos.goal && rand() >= (cfg.mateChance ?? 0.75)) {
+    for (const s of scores) s.score = Math.max(-GOAL_UNSEEN, Math.min(GOAL_UNSEEN, s.score));
+  }
   // A beginner bot still takes a mate in one most of the time, so lessons about mate threats matter.
   if (scores[0].score > MATE - 1000 && rand() < (cfg.mateChance ?? 0.75)) return scores[0].move;
   if (rand() < cfg.blunder) {

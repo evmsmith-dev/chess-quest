@@ -79,6 +79,7 @@ export class Board {
     this.selected = null;
     this.targets = [];
     this.marks = {};
+    this.goal = []; // a mini game's goal squares
     this.numberEls = []; // the little numbers on premoves
     this.drag = null;
     this.tilted = false;
@@ -247,7 +248,7 @@ export class Board {
     for (const [square, button] of Object.entries(this.squareEls)) {
       const code = this.pieces[square];
       const drawn = [this.ink.marks.includes(square) && "marked", ...this.ink.arrows.filter(([from]) => from === square).map(([, to]) => `arrow to ${to}`)];
-      const extra = [this.marks[square]?.label, ...drawn].filter(Boolean).join(", ");
+      const extra = [this.marks[square]?.label, this.goal.includes(square) && "goal square", ...drawn].filter(Boolean).join(", ");
       button.setAttribute("aria-label", `${square}${code ? `, ${pieceName(code)}` : ""}${extra ? `, ${extra}` : ""}`);
     }
   }
@@ -257,6 +258,13 @@ export class Board {
     this.movable = color;
     this.el.classList.toggle("is-locked", !color);
     if (!color) { this.cancelDrag(); this.deselect(); }
+  }
+
+  /** Marks a mini game's goal squares, until they're set again ([] for none). */
+  setGoal(squares = []) {
+    this.goal = squares;
+    for (const [square, button] of Object.entries(this.squareEls)) button.classList.toggle("is-goal", squares.includes(square));
+    this.updateLabels();
   }
 
   /**
