@@ -136,6 +136,8 @@ export function capSameLine(puzzles, max = 2) {
 /** Puzzles dropped after being looked at by eye, by FEN, with the reason. */
 export const DROPPED_BY_EYE = {
   "2k3r1/ppp1np2/2n1b3/8/4P3/3P1NpP/PB6/4KB1R b K - 2 21": "promotes, then the new piece is taken at once: confusing",
+  "1kr5/5R2/1P1p4/2nPpB2/8/R7/1p3P2/2b2K2 b - - 0 52": "called a promotion, but the new queen is taken at once and the point is the rook",
+  "4k3/3p3P/4p3/R7/2r2B2/5PK1/p7/6r1 w - - 1 40": "the opponent promotes to a bishop: baffling",
 };
 
 /** The 64 squares of a FEN as a string, for comparing positions. */
