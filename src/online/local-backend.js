@@ -3,6 +3,7 @@
 // two phones would through Firebase. Each tab is its own player (its id is in sessionStorage).
 // It applies the same checks as the server rules, via the shared helpers in common.js.
 import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, colorOf, PAIR_LIFETIME_MS } from "./common.js";
+import { isMini } from "../lib/minigames.js";
 import { newDuelRecord, withDuelJoin, withDuelScore, sideOf, scoreRecord } from "./duel-record.js";
 
 const STORE = "chessQuest_localServer";
@@ -59,11 +60,11 @@ export async function createLocalBackend() {
     kind: "local",
     uid,
     serverNow: () => Date.now(),
-    async create({ color, avatar, minutes = 0 }) {
+    async create({ color, avatar, minutes = 0, mini = null }) {
       if (window.__CHESS_HANG) return new Promise(() => {}); // tests: a request that never answers
       let code;
       do code = makeCode(); while (read(code));
-      write(code, newGameRecord({ uid, color, avatar, now: Date.now(), minutes }));
+      write(code, newGameRecord({ uid, color, avatar, now: Date.now(), minutes, mini }));
       saveSeat(code, color);
       return code;
     },
@@ -128,8 +129,8 @@ export async function createLocalBackend() {
       return id;
     },
     setFriendPair: (code, id) => transact(code, (g) => (g && !g.friendPair && colorOf(g, uid) ? { ...g, friendPair: id } : null)),
-    async invite(id, code) {
-      write(`pair:${id}`, { ...read(`pair:${id}`), expires: Date.now() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: Date.now() } });
+    async invite(id, code, mini = null) {
+      write(`pair:${id}`, { ...read(`pair:${id}`), expires: Date.now() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: Date.now(), ...(isMini(mini) ? { mini } : {}) } });
       return true;
     },
     clearInvite: (id) => transact(`pair:${id}`, (p) => (p ? { ...p, invite: undefined } : null)),

@@ -90,6 +90,35 @@ test("reactions: one of 12, only your own, at most one every 2 seconds", async (
   await assertFails(as("alice").ref("games/GHJKMN/reactions/w").set({ i: 0, t: TS }));
 });
 
+test("mini games: picked when the game is made, never changed, and won only by their own goal", async () => {
+  const record = { ...waiting(), created: TS };
+  for (const [i, mini] of ["race", "middle", "checks", "rooks"].entries()) await assertSucceeds(as("alice").ref(`games/ABCDE${"FGHJ"[i]}`).set({ ...record, mini }));
+  await assertFails(as("alice").ref("games/BCDEFG").set({ ...record, mini: "poker" }));
+  await assertFails(as("alice").ref("games/ABCDEF/mini").set("checks"));
+  await assertFails(as("alice").ref("games/ABCDEF/mini").remove());
+  await assertSucceeds(as("bob").ref("games/ABCDEF").update({ "players/b": "bob", "avatars/b": 1, status: "playing" })); // joining is as usual
+  await seed("games/CDEFGH", playing());
+  await assertFails(as("alice").ref("games/CDEFGH/mini").set("race")); // not into a game that has started
+
+  const win = (code, by, before, uci, reason, winner = "w") => as(by).ref(`games/${code}`).update({ moves: before ? `${before} ${uci}` : uci, ply: before ? before.split(" ").length + 1 : 1, status: "over", result: { winner, reason } });
+  const at = (mini, moves) => playing({ mini, moves, ply: moves.split(" ").length });
+  const race = "a2a4 h7h5 a4a5 h5h4 a5a6 h4h3 a6b7 h3g2";
+  await seed("games/DEFGHJ", at("race", race));
+  await assertFails(win("DEFGHJ", "alice", race, "e2e4", "race")); // no pawn got across
+  await assertFails(win("DEFGHJ", "alice", race, "b7b8q", "checks")); // another game's goal
+  await assertFails(win("DEFGHJ", "alice", race, "b7b8q", "race", "b")); // the player who moved wins
+  await assertFails(as("alice").ref("games/DEFGHJ").update({ status: "over", result: { winner: "w", reason: "race" } })); // not without a move
+  await assertSucceeds(win("DEFGHJ", "alice", race, "b7b8q", "race"));
+  await seed("games/EFGHJK", playing({ moves: race, ply: 8 }));
+  await assertFails(win("EFGHJK", "alice", race, "b7b8q", "race")); // full chess has no race
+  const king = "d2d4 e7e6 e1d2 a7a6 d2d3 a6a5";
+  await seed("games/FGHJKM", at("middle", king));
+  await assertFails(win("FGHJKM", "alice", king, "d3c4", "middle"));
+  await assertSucceeds(win("FGHJKM", "alice", king, "d3e4", "middle"));
+  await seed("games/GHJKMN", at("checks", "e2e4"));
+  await assertSucceeds(win("GHJKMN", "bob", "e2e4", "e7e5", "checks", "b"));
+});
+
 test("results: resigning, draws by agreement and checkmate are checked", async () => {
   await seed("games/ABCDEF", playing());
   await assertFails(as("alice").ref("games/ABCDEF").update({ status: "over", result: { winner: "w", reason: "resigned" } }));
@@ -154,6 +183,9 @@ test("friend links: a challenge must be signed by the sender", async () => {
   const value = (by) => ({ expires: now() + 86400000, invite: { code: "ABCDEF", by, at: now() } });
   await assertSucceeds(as("alice").ref(`pairs/${pair}`).set(value("alice")));
   await assertFails(as("alice").ref(`pairs/${pair}`).set(value("bob")));
+  const mini = (m) => as("alice").ref(`pairs/${pair}/invite`).set({ code: "ABCDEF", by: "alice", at: now(), mini: m });
+  await assertSucceeds(mini("race"));
+  await assertFails(mini("<b>hi</b>"));
   await assertFails(as("alice").ref(`pairs/${pair}/invite/code`).set("not a code"));
   await assertFails(as("alice").ref("pairs").once("value"));
 });

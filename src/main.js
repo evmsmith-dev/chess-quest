@@ -663,6 +663,7 @@ byId("start-friend-btn").addEventListener("click", () => {
 
 // ---------- Online ----------
 
+const onlineGame = gameChooser(byId("online-game"));
 let onlineColor = readJson("onlineColor", "random");
 let onlineMinutes = readJson("onlineClock", 0);
 let onlineAvatar = readJson("onlineAvatar", AVATARS[0]);
@@ -709,8 +710,8 @@ byId("friend-list").addEventListener("click", async (e) => {
   try {
     const backend = await readyBackend();
     const color = onlineColor === "random" ? (Math.random() < 0.5 ? "w" : "b") : onlineColor;
-    const code = await withTimeout(backend.create({ color, avatar: onlineAvatar, minutes: onlineMinutes }), TIMEOUT_MS);
-    if (!(await withTimeout(backend.invite(friend.id, code), TIMEOUT_MS))) throw new Error("invite");
+    const code = await withTimeout(backend.create({ color, avatar: onlineAvatar, minutes: onlineMinutes, mini: onlineGame.get() }), TIMEOUT_MS);
+    if (!(await withTimeout(backend.invite(friend.id, code, onlineGame.get()), TIMEOUT_MS))) throw new Error("invite");
     backend.setFriendPair(code, friend.id); // the game carries the link, so both devices can line up on it
     closeTopThen(() => openOnlineGame(code, color, { friendName: friend.name, inviteId: friend.id }));
   } catch (error) {
@@ -743,7 +744,10 @@ async function readyBackend() {
   if (isOffline()) throw new Error("offline");
   return withTimeout(getBackend(), TIMEOUT_MS);
 }
-const errorText = (error) => (error?.message === "offline" ? OFFLINE_ERROR : CONNECT_ERROR);
+const errorText = (error) => (error?.message === "offline" ? OFFLINE_ERROR
+  : isMini(onlineGame.get()) && /permission/i.test(error?.message) ? `${miniById(onlineGame.get()).name} can't be played online just yet. Try Full chess.` : CONNECT_ERROR);
+/** "Sam challenged you to a game!", or which mini game it is. */
+const inviteText = (inv) => (isMini(inv.mini) ? `${inv.friend.name} challenged you to a mini game: ${miniById(inv.mini).name}!` : `${inv.friend.name} challenged you to a game!`);
 
 // ---------- Challenges from friends (shown on Home) ----------
 // With friends saved, the app listens to their private friend links; a fresh challenge (less
@@ -797,7 +801,7 @@ function renderInvite() {
   byId("invite-card").hidden = !inv;
   if (!inv) return;
   byId("invite-avatar").innerHTML = avatarFace(AVATARS[inv.friend.avatar] || "🙂");
-  byId("invite-text").textContent = `${inv.friend.name} challenged you to a game!`;
+  byId("invite-text").textContent = inviteText(inv);
   if (byId("invite-card").dataset.code !== inv.code) alertPlayer("A friend challenged you", `${inv.friend.name} wants to play. Tap to open Chess Quest.`);
   byId("invite-card").dataset.code = inv.code;
   popInvite(inv);
@@ -853,7 +857,7 @@ function showChallengePopup() {
   const inv = currentInvite();
   if (!inv || !byId("challenge-overlay").hidden) return;
   byId("challenge-avatar").innerHTML = avatarFace(AVATARS[inv.friend.avatar] || "🙂");
-  byId("challenge-text").textContent = `${inv.friend.name} challenged you to a game!`;
+  byId("challenge-text").textContent = inviteText(inv);
   openOverlay("challenge-overlay", { focus: "#challenge-join" });
 }
 byId("invite-later").addEventListener("click", () => {
@@ -869,6 +873,8 @@ function openOnline(code = "") {
   byId("online-code").value = code;
   onlineError("");
   setOnlineBusy(false);
+  onlineGame.set("full");
+  byId("online-game").hidden = Boolean(code); // joining from a link: the other player picked the game
   renderOnline();
   openOverlay("online-overlay", { focus: code ? "#online-join" : "#online-create" });
   // Tidy up old games while we're here (best effort).
@@ -898,7 +904,7 @@ byId("online-create").addEventListener("click", async () => {
   try {
     const backend = await readyBackend();
     const color = onlineColor === "random" ? (Math.random() < 0.5 ? "w" : "b") : onlineColor;
-    const code = await withTimeout(backend.create({ color, avatar: onlineAvatar, minutes: onlineMinutes }), TIMEOUT_MS);
+    const code = await withTimeout(backend.create({ color, avatar: onlineAvatar, minutes: onlineMinutes, mini: onlineGame.get() }), TIMEOUT_MS);
     closeTopThen(() => openOnlineGame(code, color));
   } catch (error) {
     onlineError(errorText(error));

@@ -10,6 +10,7 @@ import {
   query, orderByChild, endAt, limitToFirst,
 } from "firebase/database";
 import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, colorOf, PAIR_LIFETIME_MS, GAME_LIFETIME_MS } from "./common.js";
+import { isMini } from "../lib/minigames.js";
 import { newDuelRecord, withDuelJoin, sideOf, scoreRecord } from "./duel-record.js";
 
 export async function createFirebaseBackend(config, appCheckSiteKey = null, appCheckProvider = "enterprise") {
@@ -105,10 +106,10 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     kind: "firebase",
     uid,
     serverNow,
-    async create({ color, avatar, minutes = 0 }) {
+    async create({ color, avatar, minutes = 0, mini = null }) {
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = makeCode(secureRandom);
-        const record = { ...newGameRecord({ uid, color, avatar, now: serverNow(), minutes }), created: serverTimestamp() };
+        const record = { ...newGameRecord({ uid, color, avatar, now: serverNow(), minutes, mini }), created: serverTimestamp() };
         const outcome = await runTransaction(gameRef(code), (game) => (game === null ? record : undefined));
         if (outcome.committed) { await saveSeat(code, color); return code; }
       }
@@ -197,10 +198,10 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     async setFriendPair(code, id) {
       try { await set(ref(db, `games/${code}/friendPair`), id); return true; } catch { return false; }
     },
-    async invite(id, code) {
+    async invite(id, code, mini = null) {
       try {
         // (Not a whole new value: that would take away a duel challenge.)
-        await update(pairRef(id), { expires: serverNow() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: serverNow() } });
+        await update(pairRef(id), { expires: serverNow() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: serverNow(), ...(isMini(mini) ? { mini } : {}) } });
         return true;
       } catch { return false; }
     },

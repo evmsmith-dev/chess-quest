@@ -132,3 +132,14 @@ test("only avatars on the list are drawn; nothing stored in a game can become a 
   assert.match(avatarFace("🐢"), /src="icons\/characters\/avatar-turtle\.svg"/);
   assert.equal(avatarFace(avatarOf({ avatars: { w: '"><img src=x>' } }, "w")), "❔");
 });
+
+test("a mini game is named in the game, and only its own goal wins it", () => {
+  const start = (mini) => withJoin(newGameRecord({ uid: "A", color: "w", avatar: "🦊", now: Date.now(), mini }), "B", "🐼");
+  assert.equal(start("race").mini, "race");
+  for (const none of ["full", "poker", null, undefined]) assert.ok(!("mini" in start(none)), String(none)); // full chess is stored as before
+  assert.equal(withMove(start("race"), "A", 0, "e2e4", { winner: "w", reason: "race" }).status, "over");
+  assert.equal(withMove(start("race"), "A", 0, "e2e4", { winner: "b", reason: "race" }), null);
+  assert.equal(withMove(start("race"), "A", 0, "e2e4", { winner: "w", reason: "middle" }), null);
+  assert.equal(withMove(start("full"), "A", 0, "e2e4", { winner: "w", reason: "race" }), null);
+  assert.equal(withMove(start("rooks"), "A", 0, "e2e4", { winner: "w", reason: "rooks" }), null); // only checkmate
+});
