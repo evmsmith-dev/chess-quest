@@ -62,6 +62,7 @@ export function useMode(handlers) {
   setBars(null, null);
   setMessage("");
   setControls([]);
+  board.setGoal();
   board.setHighlights();
 }
 
@@ -190,7 +191,7 @@ function drawMaterial() {
   if (!players) return;
   const { top, bottom, you } = players;
   const game = view === null ? players.game : new Chess(viewedFen());
-  const caps = capturedPieces(game);
+  const caps = capturedPieces(game, players.game.history({ verbose: true })[0]?.before ?? players.game.fen());
   const balance = materialBalance(game); // from White's side
   const lead = (color) => (color === "w" ? balance : -balance);
   for (const [id, color] of [["bar-top", top], ["bar-bottom", bottom]]) {
@@ -508,6 +509,9 @@ export function setTaskDots(total, current, done = []) {
 /** Coach Knightly beside a message, unless he's switched off in Settings. */
 export const coached = (html, mood = "happy") => (setting("coach")
   ? `<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>` : html);
+
+/** Three checks: how many a side has given, as dots for its bar. */
+export const checkDots = (n) => `<span class="checks-given" role="img" aria-label="${n} of 3 checks">${[1, 2, 3].map((i) => `<i${i <= n ? ' class="is-on"' : ""}></i>`).join("")}</span>`;
 
 /** "Clue 2 of 4" with dots. */
 export const clueCount = (word, step, total) => `<span class="clue-count">${word} ${step} of ${total}<span class="clue-dots" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < step ? ' class="is-on"' : ""}></i>`).join("")}</span></span>`;

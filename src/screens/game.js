@@ -1,10 +1,10 @@
 // A full game: against the bot, or between two players taking turns on one device
 // ("pass and play", level "friend"). The two kinds are saved separately, so starting one never
 // throws away an unfinished game of the other.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -12,6 +12,7 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { startReview } from "./review.js";
 import { addPastGame } from "../lib/pastgames.js";
+import { miniById, isMini, startGame, miniOutcome, goalFen, checksGiven, couldStillWin, wonBy, plainFen, MIDDLE } from "../lib/minigames.js";
 import { momentName, howItWent, practiceResult } from "../lib/practice.js";
 import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
@@ -40,7 +41,7 @@ const slot = () => (isFriend() ? "friendGame" : "current");
 export const savedGame = () => readJson("current", null);
 export const savedFriendGame = () => readJson("friendGame", null);
 
-/** Starts a new game against the bot: { level, color: "w" | "b" | "random", coach, undo, hints }.
+/** Starts a new game against the bot: { mini (a mini game's id), level, color: "w" | "b" | "random", coach, undo, hints }.
  * `coach`: he warns before a big mistake. `hints`: "Help me think" is there. (Guided = both.) */
 export function newGame(options) {
   // The picker opens on the bot played last (a "Play … next" from the result counts too).
@@ -49,9 +50,9 @@ export function newGame(options) {
   begin({ ...options, color, moves: [], topics: [], shown: [], time: null });
 }
 
-/** Starts a two-player game: { names: { w, b }, autoFlip, undo }. */
-export function newFriendGame({ names, autoFlip, undo }) {
-  begin({ level: "friend", color: "w", names, autoFlip, undo, coach: false, hints: false, moves: [] });
+/** Starts a two-player game: { mini, names: { w, b }, autoFlip, undo }. */
+export function newFriendGame({ mini, names, autoFlip, undo }) {
+  begin({ mini, level: "friend", color: "w", names, autoFlip, undo, coach: false, hints: false, moves: [] });
 }
 
 /**
@@ -94,24 +95,25 @@ function turnMessage(lastMove) {
 
 function begin(saved) {
   if (g?.ticker) clearInterval(g.ticker);
-  const game = new Chess();
-  for (const uci of saved.moves) game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-  g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [], shown: saved.shown || [] };
+  const mini = miniById(saved.mini);
+  const game = startGame(mini.id, saved.moves);
+  g = { ...saved, mini: mini.id, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [], shown: saved.shown || [] };
   startClock(saved);
   if (g.from ? !g.from.open : currentScreen() !== "play") {
     if (g.from) g.from.open = true; // a screen of its own, so Back returns to the replay
     openScreen("play", { onLeave: leave });
   }
   useMode(mode);
+  markGoal();
   if (isFriend()) {
-    setTitle("Two players", g.from ? practiceTitle() : `${nameOf("w")} vs ${nameOf("b")}`);
+    setTitle("Two players", subtitle());
     board.setOrientation(g.autoFlip ? game.turn() : "w");
     render(false);
     save();
-    setMessage(game.history().length ? turnMessage() : `${label("w")} moves first. Pass the device after each move.`);
+    setMessage(game.history().length ? turnMessage() : `${mini.tell ? `<strong>${mini.name}.</strong> ${mini.tell} ` : ""}${label("w")} moves first. Pass the device after each move.`);
     return;
   }
-  setTitle(BOT[g.level].name, g.from ? practiceTitle() : g.color === "w" ? "You play White" : "You play Black", botFace(BOT[g.level].id));
+  setTitle(BOT[g.level].name, subtitle(), botFace(BOT[g.level].id));
   board.setOrientation(g.color);
   render(false);
   controls();
@@ -119,10 +121,21 @@ function begin(saved) {
   if (game.turn() !== g.color) botTurn();
   else if (g.from) setMessage(`${yourMove()} What would you play this time?`);
   // The bot says hello unless the coach (and its chatter) is switched off in Settings.
+  else if (mini.tell && !game.history().length) setMessage(`<strong>${mini.name}.</strong> ${mini.tell} You play ${g.color === "w" ? "White: you move first" : "Black"}.`);
   else setMessage(game.history().length ? yourMove() : `${setting("coach") ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
 }
 
-const practiceTitle = () => `From ${momentName(g.from.moves.length)} · Practice`;
+/** Under the title: a mini game's goal, or who's playing. */
+function subtitle() {
+  const mini = miniById(g.mini);
+  if (g.from) return `From ${momentName(g.from.moves.length)} · ${isMini(g.mini) ? `${mini.name} practice` : "Practice"}`;
+  return mini.sub || (isFriend() ? `${nameOf("w")} vs ${nameOf("b")}` : g.color === "w" ? "You play White" : "You play Black");
+}
+/** King to the middle: the four squares are marked on the board. */
+const markGoal = () => board.setGoal(miniById(g.mini).goal === "middle" ? MIDDLE : []);
+/** The position for the engine, which plays for the mini game's goal. */
+const engineFen = () => goalFen(g.mini, g.game.fen(), g.game.history({ verbose: true }));
+const checkCount = (color) => (miniById(g.mini).goal === "checks" ? checkDots(Math.min(3, checksGiven(g.game.history({ verbose: true }))[color])) : "");
 
 function leave() {
   const from = g?.from;
@@ -140,8 +153,8 @@ function save() {
   if (!g || g.from) return;
   if (g.over) { writeJson(slot(), null); hooks.onChange(); return; }
   chargeClock();
-  const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time } = g;
-  writeJson(slot(), { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
+  const { mini, level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time } = g;
+  writeJson(slot(), { ...(isMini(mini) ? { mini } : {}), level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time, moves: g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")), savedAt: Date.now() });
   hooks.onChange();
 }
 
@@ -155,7 +168,8 @@ const mode = {
     const mine = g;
     const fen = g.game.fen();
     let promotion;
-    if (isPromotionMove(board.pieces, from, to)) {
+    if (isPromotionMove(board.pieces, from, to) && miniById(g.mini).goal === "race") promotion = "q"; // it has won already
+    else if (isPromotionMove(board.pieces, from, to)) {
       promotion = await choosePromotion(moverColor());
       if (g !== mine || g.over) return;
       if (!promotion) { render(false); return; } // dismissed: the pawn goes back
@@ -196,7 +210,7 @@ function render(animate = true, lastMove = null) {
   board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(game) });
   if (isFriend()) {
     // The player at the bottom is whoever the board faces.
-    const bar = (color) => ({ pencil: !g.over, name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", color, status: !g.over && game.turn() === color ? "to move" : "" });
+    const bar = (color) => ({ pencil: !g.over, name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", color, status: checkCount(color) + (!g.over && game.turn() === color ? "to move" : "") });
     const bottom = board.orientation;
     setBars(bar(bottom === "w" ? "b" : "w"), bar(bottom), game);
     setMoveList(game.history(), false, 1, history);
@@ -207,8 +221,8 @@ function render(animate = true, lastMove = null) {
   const bot = BOT[g.level];
   const botColor = g.color === "w" ? "b" : "w";
   setBars(
-    { name: bot.name, emoji: botFace(bot.id), color: botColor, status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + clock(botColor) },
-    { name: "You", pencil: !g.over, emoji: "🙂", color: g.color, status: clock(g.color) },
+    { name: bot.name, emoji: botFace(bot.id), color: botColor, status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + checkCount(botColor) + clock(botColor) },
+    { name: "You", pencil: !g.over, emoji: "🙂", color: g.color, status: checkCount(g.color) + clock(g.color) },
     game,
   );
   setMoveList(game.history(), false, 1, history);
@@ -221,8 +235,8 @@ function controls() {
   if (g.from) { practiceControls(); return; }
   if (g.over) {
     setControls([
-      { label: "✨ New", ariaLabel: "New game", onClick: () => openNewGame(isFriend() ? "friend" : "bot") },
-      { label: "🔍 Review", id: "ctl-review", onClick: review },
+      { label: "✨ New", ariaLabel: "New game", onClick: () => openNewGame(isFriend() ? "friend" : "bot", g.mini) },
+      ...(canReview() ? [{ label: "🔍 Review", id: "ctl-review", onClick: review }] : []),
       { label: "🔁 Rematch", kind: "primary", onClick: rematch },
     ]);
     return;
@@ -277,10 +291,14 @@ function showFinished(game) {
   if (g !== game) return;
   useMode(mode);
   if (!isFriend()) board.setOrientation(game.color);
-  setTitle(isFriend() ? "Two players" : BOT[game.level].name, isFriend() ? `${nameOf("w")} vs ${nameOf("b")}` : game.color === "w" ? "You play White" : "You play Black", isFriend() ? "" : botFace(BOT[game.level].id));
+  markGoal();
+  setTitle(isFriend() ? "Two players" : BOT[game.level].name, subtitle(), isFriend() ? "" : botFace(BOT[game.level].id));
   render(false);
   setMessage(game.over.result === "draw" ? drawMessage(game.over.reason) : isFriend() ? `${label(game.over.result)} won.` : game.over.result === game.color ? "You won! 🎉" : "The bot won this time.");
 }
+
+/** The review looks for chess mistakes, so it isn't there when there's another way to win. */
+const canReview = () => !miniById(g.mini).goal;
 
 /** Opens the review of the finished game; Back comes back to it. */
 function review() {
@@ -290,10 +308,11 @@ function review() {
   const friend = isFriend();
   startReview({
     moves,
+    start: miniById(game.mini).start,
     colors: friend ? ["w", "b"] : [game.color],
     nameOf: (color) => (friend ? nameOf(color) : "You"),
     opponentOf: (color) => (friend ? nameOf(color === "w" ? "b" : "w") : "the bot"),
-    sub: friend ? `${nameOf("w")} vs ${nameOf("b")}` : `vs ${BOT[game.level].name}`,
+    sub: `${isMini(game.mini) ? `${miniById(game.mini).name} · ` : ""}${friend ? `${nameOf("w")} vs ${nameOf("b")}` : `vs ${BOT[game.level].name}`}`,
     orientation: board.orientation,
     practice: !friend,
     onExit: () => showFinished(game),
@@ -302,7 +321,7 @@ function review() {
 
 /** A rematch: against the bot you switch colors; two players swap sides. */
 function rematch() {
-  if (isFriend()) newFriendGame({ names: { w: nameOf("b"), b: nameOf("w") }, autoFlip: g.autoFlip, undo: g.undo });
+  if (isFriend()) newFriendGame({ mini: g.mini, names: { w: nameOf("b"), b: nameOf("w") }, autoFlip: g.autoFlip, undo: g.undo });
   else newGame({ ...g, color: g.color === "w" ? "b" : "w" });
 }
 
@@ -328,13 +347,13 @@ function playerMove(spec, { shown = false } = {}) {
     if (!finishIfOver()) friendMoved(move);
     return;
   }
-  const fen = g.game.fen();
+  const fen = engineFen();
   const clue = g.clue;
   const move = applyMove(spec, { animate });
   const uci = move.from + move.to + (move.promotion || "");
   // Found with the coach's clues (not when he had to show the move).
   g.praise = clue?.step && clue.step < CLUE_COUNT && (uci === clue.uci || foundIt(clue.scores, uci)) ? `You found it with ${clue.step} ${clue.step === 1 ? "clue" : "clues"}!` : "";
-  const tactic = g.praise ? nameTactic(fen, uci) : null;
+  const tactic = g.praise ? nameTactic(plainFen(fen), uci) : null;
   if (tactic) g.praise += ` That's ${tactic.name}!${remember(TACTIC_LESSON[tactic.id])}`;
   spotOpening("You");
   if (finishIfOver()) return;
@@ -394,7 +413,7 @@ async function botTurn() {
   const game = g.game;
   const fens = positionsSinceReset(game);
   const { level, ...overrides } = BOT[g.level].engine;
-  const uci = await botMove(game.fen(), fens, level, overrides);
+  const uci = await botMove(engineFen(), fens, level, overrides);
   const wait = MIN_THINK_MS - (Date.now() - started);
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   if (!g || token !== g.token) return; // the game changed meanwhile
@@ -412,15 +431,14 @@ async function botTurn() {
 
 /** FENs of earlier positions since the last capture or pawn move, for the bot's repetition check. */
 function positionsSinceReset(game) {
-  const replay = new Chess();
-  const fens = [replay.fen()];
-  for (const m of game.history({ verbose: true })) { replay.move(m); fens.push(replay.fen()); }
+  const history = game.history({ verbose: true });
+  const fens = [history[0]?.before ?? game.fen(), ...history.map((m) => m.after)].map((fen, i) => goalFen(g.mini, fen, history.slice(0, i)));
   const halfmove = Number(game.fen().split(" ")[4]);
   return fens.slice(Math.max(0, fens.length - 1 - halfmove), fens.length - 1);
 }
 
 function finishIfOver(forced) {
-  const outcome = forced || gameOutcome(g.game);
+  const outcome = forced || miniOutcome(g.mini, g.game);
   if (!outcome) return false;
   chargeClock();
   clearInterval(g.ticker);
@@ -433,19 +451,22 @@ function finishIfOver(forced) {
   save();
   // Kept in Past games, to watch again.
   const moves = g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || ""));
+  const mini = isMini(g.mini) ? { mini: g.mini } : {};
   g.savedPast = Boolean(addPastGame(isFriend()
-    ? { mode: "friend", names: { w: nameOf("w"), b: nameOf("b") }, moves, winner: outcome.result, reason: outcome.reason }
-    : { mode: "bot", bot: BOT[g.level].id, you: g.color, moves, winner: outcome.result, reason: outcome.reason }));
+    ? { ...mini, mode: "friend", names: { w: nameOf("w"), b: nameOf("b") }, moves, winner: outcome.result, reason: outcome.reason }
+    : { ...mini, mode: "bot", bot: BOT[g.level].id, you: g.color, moves, winner: outcome.result, reason: outcome.reason }));
   if (isFriend()) { friendResult(outcome); return true; }
   const won = outcome.result === g.color;
   const draw = outcome.result === "draw";
-  const stats = readJson("games", {});
-  const entry = stats[g.level] || { w: 0, l: 0, d: 0 };
+  // Mini games have records of their own ("race:pip"): the stars and badges are for full chess.
+  const [key, id] = isMini(g.mini) ? ["miniGames", `${g.mini}:${BOT[g.level].id}`] : ["games", g.level];
+  const stats = readJson(key, {});
+  const entry = stats[id] || { w: 0, l: 0, d: 0 };
   entry[won ? "w" : draw ? "d" : "l"]++;
-  stats[g.level] = entry;
-  writeJson("games", stats);
+  stats[id] = entry;
+  writeJson(key, stats);
   const onTime = outcome.reason === "timeout" || outcome.reason === "timeoutDraw";
-  const practice = onTime || isPracticeGame(g.shown.length); // owner's decision: the clock never changes the rating
+  const practice = isMini(g.mini) || onTime || isPracticeGame(g.shown.length); // owner's decision: the clock never changes the rating
   const rated = practice ? null : recordRatedGame(g.level, won ? "win" : draw ? "draw" : "loss");
   hooks.onFinish(won ? "win" : draw ? "draw" : "loss");
   setTimeout(() => {
@@ -461,14 +482,14 @@ function finishIfOver(forced) {
       saved: g.savedPast,
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
-      text: (outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
-        + (onTime ? " Games decided by the clock don't change your rating." : practice ? " Practice game: your rating stays the same." : "")
+      text: (wonBy(outcome.reason, won ? "You" : bot.name) ? `${wonBy(outcome.reason, won ? "You" : bot.name)}${won ? "" : " Good game! Want a rematch?"}` : outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate. Good game! Want a rematch?`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
+        + (isMini(g.mini) ? " Mini games don't change your rating." : onTime ? " Games decided by the clock don't change your rating." : practice ? " Practice game: your rating stays the same." : "")
         + (next ? ` Next up: ${next.name} the ${next.kind}.` : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
       // After a win, the next bot up is one tap away (the game can still be reviewed from the
       // buttons under the board).
-      secondary: next ? ["🔁 Rematch", rematchNow] : ["🔍 Review game", review],
+      secondary: next ? ["🔁 Rematch", rematchNow] : canReview() ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("bot", g.mini)],
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       lesson: lessonLink(),
       primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
@@ -534,13 +555,13 @@ function tickClock() {
   // Out of time: the other side wins, if it could still checkmate; otherwise it's a draw.
   const winner = turn === "w" ? "b" : "w";
   g.token++; // a bot reply on its way is too late
-  finishIfOver(canStillMate(g.game, winner) ? { result: winner, reason: "timeout" } : { result: "draw", reason: "timeoutDraw" });
+  finishIfOver(couldStillWin(g.mini, g.game, winner) ?? canStillMate(g.game, winner) ? { result: winner, reason: "timeout" } : { result: "draw", reason: "timeoutDraw" });
 }
 
 function timeText(outcome, bot) {
   if (outcome.reason === "timeoutDraw") {
     const flagged = g.time[g.color] <= 0 ? "Your time ran out" : `${bot.name}'s time ran out`;
-    return `${flagged}, but the other side doesn't have enough pieces left to checkmate, so it's a draw.`;
+    return `${flagged}, but the other side ${miniById(g.mini).goal ? "couldn't win any more" : "doesn't have enough pieces left to checkmate"}, so it's a draw.`;
   }
   return outcome.result === g.color ? `${bot.name}'s time ran out, so you win!` : "Your time ran out, so the bot wins this one.";
 }
@@ -559,7 +580,7 @@ function friendResult(outcome) {
     if (!draw) window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
     const text = draw
       ? OUTCOME_TEXT[outcome.reason]
-      : outcome.reason === "resigned" ? `${nameOf(loser)} resigned.` : `${nameOf(winner)} checkmated ${nameOf(loser)}.`;
+      : wonBy(outcome.reason, nameOf(winner)) || (outcome.reason === "resigned" ? `${nameOf(loser)} resigned.` : `${nameOf(winner)} checkmated ${nameOf(loser)}.`);
     showResult({
       saved: g.savedPast,
       emoji: draw ? "🤝" : "🏆",
@@ -567,7 +588,7 @@ function friendResult(outcome) {
       text: draw ? drawText(outcome.reason) : text,
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       stats: [["Moves", Math.ceil(g.game.history().length / 2)]],
-      secondary: ["🔍 Review game", review],
+      secondary: canReview() ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("friend", g.mini)],
       primary: ["Rematch", rematch],
     });
     setMessage(draw ? drawMessage(outcome.reason) : `${label(winner)} wins! 🎉`);
@@ -651,7 +672,7 @@ async function helpMe() {
   if (!g || g.over || g.thinking || g.coachPending || g.clue?.loading || g.game.turn() !== g.color) return;
   if (!g.clue) {
     const token = g.token;
-    const fen = g.game.fen();
+    const fen = engineFen();
     const mine = (g.clue = { step: 0, loading: true });
     refreshHelp();
     setMessage(coached("Let me have a look…"));
@@ -714,16 +735,16 @@ async function offerDraw() {
     return;
   }
   // The bot accepts when it isn't better.
-  const { score } = await bestMove(g.game.fen(), positionsSinceReset(g.game));
+  const { score } = await bestMove(engineFen(), positionsSinceReset(g.game));
   const botToMove = g.game.turn() !== g.color;
   const botScore = botToMove ? score : -score;
   if (g.game.history().length >= 20 && botScore <= 30) finishIfOver({ result: "draw", reason: "agreed" });
   else setMessage(g.game.history().length < 20 ? "The bot says: it's too early for a draw. Let's play on!" : "The bot declines: it thinks it's doing fine. Play on!", "info");
 }
 let openNewGame = () => openOverlay("newgame-overlay");
-/** main.js supplies the function that opens the new-game pop-up: openNewGame("bot" | "friend"). */
+/** main.js supplies the function that opens the new-game pop-up: openNewGame("bot" | "friend", mini). */
 export const setNewGameOpener = (fn) => { openNewGame = fn; };
-byId("menu-new").addEventListener("click", () => closeTopThen(() => openNewGame(isFriend() ? "friend" : "bot")));
+byId("menu-new").addEventListener("click", () => closeTopThen(() => openNewGame(isFriend() ? "friend" : "bot", g?.mini)));
 
 let confirmAction = null;
 function confirm(title, text, okLabel, action, noLabel = "Cancel") {

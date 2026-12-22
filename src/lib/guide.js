@@ -10,6 +10,7 @@ import { Chess } from "chess.js";
 import { mateLine } from "./review.js";
 import { TACTIC_LESSON, VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
 import { OPENINGS, openingAt } from "./openings.js";
+import { goalOf, plainFen, MIDDLE } from "./minigames.js";
 
 export const CLUE_COUNT = 4;
 export const GUIDE_SEARCH = { depth: 6, timeMs: 1200, near: 60 };
@@ -61,6 +62,27 @@ function study(fen, uci, context) {
 
 const piece = (type, square) => `${WORD[type]} on ${square}`;
 
+/** In a mini game: the side to move's moves (uci) that reach the goal at once. `full` has the goal in it. */
+function goalMoves(full) {
+  const pos = new Position(full);
+  if (!pos.goal) return [];
+  return pos.legalMoves().filter((m) => {
+    pos.make(m);
+    const won = pos.goalReached();
+    pos.unmake();
+    return won;
+  }).map(uciString);
+}
+/** The position after `uci`, with the goal still in it. */
+function goalAfter(full, uci) {
+  const pos = new Position(full);
+  pos.make(pos.legalMoves().find((m) => uciString(m) === uci));
+  return pos.fen();
+}
+const NTH = ["", "first", "second", "third"];
+/** Steps a king needs to the nearest middle square. */
+const toMiddle = (square) => Math.min(...MIDDLE.map((q) => Math.max(Math.abs(q.charCodeAt(0) - square.charCodeAt(0)), Math.abs(q[1] - square[1]))));
+
 /** A position the coach would steer a learner to: an opening from Learn. */
 const isLessonOpening = (fen) => { const o = openingAt(fen); return Boolean(o) && o.suggest !== false; };
 
@@ -75,6 +97,29 @@ const IDEAS = [
       null,
       `${s.san} is checkmate!`,
     ] };
+  },
+
+  // Mini games: win at once, or stop the other side from winning at once.
+  function reachGoal(s) {
+    if (!s.goalNow.includes(s.uci)) return null;
+    const steps = {
+      race: ["Look at your pawns. How far has the furthest one got?", "One of your pawns can reach the other side right now!", null, `${s.san} gets there first. You win!`],
+      middle: ["Look at your king. How far is it from the middle?", "Your king can step into the middle right now!", null, `${s.san} puts your king in the middle. You win!`],
+      checks: [`Look at ${s.them}'s king. You've given two checks already.`, "You can give your third check right now!", null, `${s.san} is your third check. You win!`],
+    }[s.goal];
+    return { kind: "goal", rank: 0, steps };
+  },
+
+  function stopGoal(s) {
+    if (!s.goalThreats.length || goalMoves(goalAfter(s.full, s.uci)).length) return null;
+    const threat = s.goalThreats[0];
+    const [from, to] = [threat.slice(0, 2), threat.slice(2, 4)];
+    const [fact, why] = {
+      race: [`${s.them}'s pawn on ${from} could get across next move.`, "stops the pawn from getting across next move"],
+      middle: [`${s.them}'s king could step to ${to} next move, and win.`, "keeps the king out of the middle next move"],
+      checks: [`${s.them} could give a third check next move, with the ${WORD[typeAt(s.before, from)]} on ${from}.`, "stops a third check next move"],
+    }[s.goal];
+    return { kind: "stop-goal", rank: 3, marks: [from, to], steps: [`What does ${s.name} want to do next?`, fact, null, `${s.san} ${why}.`] };
   },
 
   function outOfCheck(s) {
@@ -214,8 +259,25 @@ const IDEAS = [
     ] };
   },
 
+  // Mini games: a step nearer to the goal.
+  function towardsGoal(s) {
+    const plan = (rank, ...steps) => ({ kind: "goal-plan", rank, steps });
+    if (s.goal === "race" && s.type === 1) {
+      const left = s.side ? Number(s.to[1]) - 1 : 8 - s.to[1];
+      return plan(12.5, `${s.calm}Which of your pawns could get across first?`, "A pawn move takes you closer to winning here.", null, `${s.san} leaves that pawn ${left} ${left === 1 ? "square" : "squares"} from the other side.`);
+    }
+    if (s.goal === "middle" && s.type === 6 && toMiddle(s.to) < toMiddle(s.from)) {
+      return plan(12.5, `${s.calm}How far is your king from the middle?`, "Your king can take a step closer.", null, `${s.san} brings your king closer. It's ${toMiddle(s.to)} ${toMiddle(s.to) === 1 ? "step" : "steps"} away now.`);
+    }
+    if (s.goal === "checks" && s.checks) {
+      const n = s.given + 1;
+      return plan(8.5, `Look at ${s.them}'s king. Can you give check?`, `You can give your ${NTH[n]} check.`, null, `${s.san} is your ${NTH[n]} check${n < 3 ? `. ${3 - n} more to win!` : "."}`);
+    }
+    return null;
+  },
+
   function castle(s) {
-    if (!/[kq]/.test(s.move.flags)) return null;
+    if (!/[kq]/.test(s.move.flags) || s.goal === "middle") return null;
     return { kind: "castle", rank: 13, marks: [s.king], steps: [
       `${s.calm}Is your king as safe as it could be?`,
       "Your king is still in the middle, and you can castle.",
@@ -313,6 +375,9 @@ const IDEAS = [
  */
 export function clues(fen, scores, { last = null, name = "your opponent" } = {}) {
   if (!scores?.length) return null;
+  const full = fen; // a mini game's position has its goal at the end, which chess.js doesn't know
+  const goal = goalOf(full);
+  fen = plainFen(full);
   const before = new Position(fen);
   const [, turn, , , , number] = fen.split(" ");
   const side = sideOf(turn);
@@ -321,6 +386,7 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
   const inCheck = game.inCheck();
   const threats = inCheck ? {} : winnable(passTurn(fen));
   const context = {
+    full, goal, given: new Position(full).checks[side], goalNow: goalMoves(full), goalThreats: inCheck ? [] : goalMoves(passTurn(full)),
     before, side, king, threats, name: cap(name), them: colorName(side ^ 1), number: Number(number) || 1,
     mine: winnable(fen),
     checkers: inCheck ? game.attackers(king, turn === "w" ? "b" : "w") : [],
@@ -328,7 +394,7 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
     last: last?.uci || null,
     lastCaptured: last?.captured ? { p: 1, n: 2, b: 3, r: 4, q: 5 }[last.captured] : 0,
   };
-  context.calm = !inCheck && !Object.keys(threats).length && !context.mateThreats.length ? "Nothing of yours is in danger right now. " : "";
+  context.calm = !inCheck && !Object.keys(threats).length && !context.mateThreats.length && !context.goalThreats.length ? "Nothing of yours is in danger right now. " : "";
   const top = scores[0].score;
   const near = Math.abs(top) > MATE_ZONE ? scores.filter((s) => s.score === top).slice(0, 5) : scores.filter((s) => s.score >= top - ALMOST_BEST).slice(0, 5);
   // The lessons' openings are long proven, but the engine, looking a few moves ahead, scores the
@@ -423,10 +489,21 @@ const BIG_MISTAKE = 120; // centipawns: more than a pawn
 
 /**
  * Before a big mistake: what could go wrong right after playing `uci` in `fen`, or null.
- * { kind: "mate" | "piece", say, square, sure }. A "mate" is certain; a "piece" (`sure` false) might
+ * { kind: "goal" (a mini game) | "mate" | "piece", say, square, sure }. A "goal" or a "mate" is certain; a "piece" (`sure` false) might
  * be a fair sacrifice, so check it with reallyLoses() before speaking up.
  */
 export function danger(fen, uci, { name = "Your opponent" } = {}) {
+  const full = fen;
+  fen = plainFen(full);
+  const wins = goalMoves(goalAfter(full, uci));
+  if (wins.length && !goalMoves(full).includes(uci)) {
+    const pos = new Position(full);
+    if (pos.legalMoves().some((m) => !goalMoves(goalAfter(full, uciString(m))).length)) {
+      const to = wins[0].slice(2, 4);
+      const say = { race: `${cap(name)} could get a pawn across next move.`, middle: `${cap(name)}'s king could step to ${to} next move, and win.`, checks: `${cap(name)} could give a third check next move.` }[pos.goal];
+      return { kind: "goal", sure: true, square: wins[0].slice(0, 2), say };
+    }
+  }
   const game = new Chess(fen);
   const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   const after = game.fen();

@@ -26,10 +26,10 @@ export function scorePosition(fen, searcher = new Searcher(), search = REVIEW_SE
 
 /**
  * The positions to review: before each move by one of `colors` ("w"/"b"). `recapture` is true when
- * the move takes back on the square where the opponent just captured.
+ * the move takes back on the square where the opponent just captured. `start` is the FEN it began from.
  */
-export function reviewPositions(moves, colors) {
-  const game = new Chess();
+export function reviewPositions(moves, colors, start) {
+  const game = new Chess(start);
   const out = [];
   let takenOn = null;
   moves.forEach((uci, ply) => {
