@@ -34,6 +34,14 @@ const OPENERS = {
     await page.evaluate(() => localStorage.setItem("chessQuest_localServer", JSON.stringify({ "duel:K7QF2M": { created: Date.now(), expires: Date.now() + 6e8, players: { a: "someone" }, avatars: { a: 4 }, same: false, levels: { a: 1 }, puzzles: { a: "a b c d e" } } })));
     await page.goto("index.html?duel=K7QF2M");
   },
+  "here-overlay": async (page) => {
+    await page.evaluate(() => localStorage.setItem("chessQuest_pastGames", JSON.stringify([{ id: "m1", date: Date.now(), mode: "bot", bot: "pip", you: "w", moves: ["e2e4", "e7e5", "g1f3"], winner: "b", reason: "resigned", kept: false, notes: [] }])));
+    await page.reload();
+    await page.locator("#past-games-btn").click();
+    await page.locator(".past-open").click();
+    await page.locator("#replay-pause").click();
+    await page.locator("#play-here").click();
+  },
   "newgame-overlay": async (page) => page.locator("#new-game-btn").click(),
   "rating-overlay": async (page) => {
     await page.evaluate(() => localStorage.setItem("chessQuest_rating", JSON.stringify({ value: 640, games: 3, best: 660, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 632 }, { t: 3, r: 660 }, { t: 4, r: 640 }] })));

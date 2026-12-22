@@ -1099,3 +1099,14 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .duel-pips.is-row { justify-content: center; margin: 4px 0 12px; }
 .duel-waiting { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--bg); text-align: left; }
 .duel-side img { width: 44px; height: 44px; margin: 0 auto; }
+
+/* ---------- Play from here ---------- */
+/* At the end of the move list, beside the move it starts from, so it takes no height of its own. */
+.play-here { flex: 0 0 auto; max-width: 45%; min-height: 48px; padding: 4px 14px; border: 0; border-radius: 14px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; line-height: 1.15; }
+.play-here[hidden] { display: none; }
+.here-who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.here-who[hidden] { display: none; }
+.here-choice { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 8px 4px; border: 2px solid transparent; border-radius: 14px; background: var(--bg); color: var(--text); font-weight: 600; font-size: 0.95rem; line-height: 1.2; overflow-wrap: anywhere; }
+.here-choice img { width: 42px; height: 42px; display: block; }
+.here-choice[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); }
+#here-color { margin-bottom: 12px; }

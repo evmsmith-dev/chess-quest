@@ -238,6 +238,7 @@
         <button type="button" id="move-prev" class="move-step" aria-label="Previous move" hidden>◀</button>
         <ol id="move-list" class="move-list" aria-label="Moves"></ol>
         <button type="button" id="move-next" class="move-step" aria-label="Next move" hidden>▶</button>
+        <button type="button" id="play-here" class="play-here" hidden>♟ Play from here</button>
       </div>
       <div id="controls" class="game-controls"></div>
     </div>
@@ -731,6 +732,27 @@
         <button type="button" id="duel-join-no" class="secondary">Not now</button>
         <button type="button" id="duel-join-play" class="primary">Play</button>
       </div>
+    </div>
+  </div>
+
+  <div id="here-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="here-title" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="here-title"></h2>
+      <p class="overlay-note">Try it again from this moment. Your past game stays as it is.</p>
+      <p class="setting-label">Play against</p>
+      <div id="here-who" class="here-who" role="group" aria-label="Play against"></div>
+      <div id="here-bots" class="here-who" role="group" aria-label="Another bot" hidden></div>
+      <div id="here-color">
+        <p class="setting-label">You play</p>
+        <div class="segmented" role="group" aria-label="You play">
+          <button type="button" data-here-color="w">White</button>
+          <button type="button" data-here-color="b">Black</button>
+        </div>
+      </div>
+      <p class="overlay-note">Just for practice: it isn't saved, and your rating and record don't change.</p>
+      <div class="result-actions"><button type="button" id="here-start" class="primary">Play</button></div>
     </div>
   </div>
 
