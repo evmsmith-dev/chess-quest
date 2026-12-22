@@ -31,6 +31,7 @@ import { isOffline, onConnectionChange, withTimeout } from "./online/connection.
 import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
+import { openDuel } from "./screens/duel.js";
 import { openPastGames } from "./screens/pastgames.js";
 import { pastGames } from "./lib/pastgames.js";
 import { secondStatus } from "./lib/second.js";
@@ -343,8 +344,13 @@ function renderChallenges() {
       <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
       ${bestDrill ? `<span class="set-count">best ${bestDrill}</span>` : '<span class="set-count" aria-hidden="true">➜</span>'}
     </button>`;
+  const duel = `<button type="button" class="set-card" id="duel-btn">
+      <span class="set-emoji" aria-hidden="true">${homeIcon("duel")}</span>
+      <span class="set-text"><strong>Puzzle duel</strong><small>Two players, one device. Five puzzles each, and the best score wins.</small></span>
+      <span class="set-count" aria-hidden="true">➜</span>
+    </button>`;
   // The same order as Home's practice tiles. Second chances is last until there's a first mistake to fix.
-  byId("set-list").innerHTML = (trainerCard + (secondStatus().started ? secondCard() + drill : drill + secondCard())) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
+  byId("set-list").innerHTML = (trainerCard + (secondStatus().started ? secondCard() + drill + duel : drill + duel + secondCard())) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
     const status = setStatus(set.id);
     const { total, solved: count } = status;
     const badge = status.perfect ? "👑 " : status.complete ? "✓ " : "";
@@ -378,6 +384,7 @@ byId("set-list").addEventListener("click", (e) => {
   if (e.target.closest("#trainer-help")) { openTrainerHelp(); return; }
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
+  if (e.target.closest("#duel-btn")) { openDuel(); return; }
   if (e.target.closest("#trainer-btn")) { startTrainer(); return; }
   const boss = e.target.closest("[data-boss]")?.dataset.boss;
   if (boss) { startBoss(boss); return; }

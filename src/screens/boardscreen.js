@@ -328,7 +328,7 @@ export function isPromotionMove(pieces, from, to) {
  * The result pop-up: { emoji, title, text, stats: [[label, value]], checks: [{ label, ok }],
  * primary: [label, fn], secondary: [label, fn], lesson: [label, fn], onClose }. `checks` is a ✅/❌ list.
  */
-export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, lesson, saved = false, onClose }) {
+export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, lesson, detail = "", saved = false, onClose }) {
   byId("result-saved").hidden = !saved; // a game kept in Past games
   byId("result-emoji").textContent = emoji;
   byId("result-title").textContent = title;
@@ -337,6 +337,8 @@ export function showResult({ emoji, title, text, stats = [], checks = [], primar
     ? `<ul class="result-checks">${checks.map((c) => `<li class="${c.ok ? "is-ok" : "is-missed"}"><span aria-hidden="true">${c.ok ? "✅" : "❌"}</span> ${c.label}<span class="visually-hidden">: ${c.ok ? "done" : "missed"}</span></li>`).join("")}</ul>`
     : stats.map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
   byId("result-stats").hidden = !stats.length && !checks.length;
+  byId("result-detail").innerHTML = detail; // a Puzzle duel's two scores
+  byId("result-detail").hidden = !detail;
   let action = null;
   const wire = (id, spec) => {
     const button = byId(id);

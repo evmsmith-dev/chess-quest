@@ -215,6 +215,7 @@
     <div class="side-col">
       <div id="task-dots" class="task-dots" hidden></div>
       <div id="conn-banner" class="conn-banner" role="status" hidden>📡 <strong>You're offline.</strong> Your moves will be sent when you reconnect.</div>
+      <div id="duel-score" class="duel-score" hidden></div>
       <div id="message" class="message" role="status" aria-live="polite"></div>
       <div id="coach" class="coach" role="alert" hidden>
         <p id="coach-text"></p>
@@ -583,6 +584,7 @@
       <h2 id="result-title"></h2>
       <p id="result-text" class="result-text"></p>
       <div id="result-stats" class="result-stats"></div>
+      <div id="result-detail" hidden></div>
       <p id="result-saved" class="result-saved" hidden>Saved to Past games, to watch again.</p>
       <button type="button" id="result-rule" class="link-button result-rule" hidden></button>
       <button type="button" id="result-lesson" class="link-button result-rule" hidden></button>
@@ -636,6 +638,34 @@
       <h2 id="drill-heading"><img class="heading-icon" src="icons/home/drill.svg" alt="" width="28" height="28"> Speed drill</h2>
       <p class="overlay-note">Solve as many puzzles as you can in 3 minutes. Three mistakes and it's over. Pick a set:</p>
       <div id="drill-list" class="menu-list"></div>
+    </div>
+  </div>
+
+  <div id="duel-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="duel-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="duel-heading"><img class="heading-icon" src="icons/home/duel.svg" alt="" width="28" height="28"> Puzzle duel</h2>
+      <p class="overlay-note">Two players, one device, five puzzles each. A first try earns 2 points, a second try 1. The most points wins.</p>
+      <button type="button" id="duel-resume" class="menu-item" hidden></button>
+      <div class="duel-player" data-duel-player="0">
+        <label class="name-field"><span>Player 1</span><input type="text" id="duel-name-0" maxlength="12" placeholder="Player 1" autocomplete="off" enterkeyhint="next"></label>
+        <div class="segmented" role="group" aria-label="Puzzles for player 1">
+          <button type="button" data-duel-level="easy">Easy</button>
+          <button type="button" data-duel-level="medium">Medium</button>
+          <button type="button" data-duel-level="hard">Hard</button>
+        </div>
+      </div>
+      <div class="duel-player" data-duel-player="1">
+        <label class="name-field"><span>Player 2</span><input type="text" id="duel-name-1" maxlength="12" placeholder="Player 2" autocomplete="off" enterkeyhint="done"></label>
+        <div class="segmented" role="group" aria-label="Puzzles for player 2">
+          <button type="button" data-duel-level="easy">Easy</button>
+          <button type="button" data-duel-level="medium">Medium</button>
+          <button type="button" data-duel-level="hard">Hard</button>
+        </div>
+      </div>
+      <p class="overlay-note">Pick a level for each player, so anyone can win. Names stay on this device.</p>
+      <div class="result-actions"><button type="button" id="duel-start" class="primary">Start duel</button></div>
     </div>
   </div>
 

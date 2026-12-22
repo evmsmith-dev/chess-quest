@@ -87,6 +87,9 @@ home('again', 'an arrow going around, for mistakes to fix', [o], shadow +
  f'<circle cx="100" cy="98" r="80" fill="{F(o)}"/><path d="M64 112 A40 40 0 1 0 72 68" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M68 40 V74 H102" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>\n')
 home('drill', 'a lightning bolt, for Speed drill', [y], shadow +
  f'<path d="M116 14 L40 108 H90 L78 182 L162 80 H108 Z" fill="{F(y)}" stroke="{y}" stroke-width="12" stroke-linejoin="round"/>\n')
+duel_star = lambda cx, cy: f'<path d="M{cx} {cy-30} L{cx+9} {cy-11} L{cx+30} {cy-8} L{cx+15} {cy+7} L{cx+18} {cy+28} L{cx} {cy+18} L{cx-18} {cy+28} L{cx-15} {cy+7} L{cx-30} {cy-8} L{cx-9} {cy-11} Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
+home('duel', 'two score circles, for a Puzzle duel', ["#4fb477", y], shadow +
+ f'<circle cx="68" cy="68" r="54" fill="{F("#4fb477")}"/>{duel_star(66, 66)}\n<circle cx="130" cy="126" r="58" fill="{F(y)}" stroke="#fff" stroke-width="6"/>{duel_star(130, 126)}\n')
 home('star', 'a star, for a bot won against', [y],
  f'<path d="M100 18 L125 71 L183 79 L141 120 L151 178 L100 150 L49 178 L59 120 L17 79 L75 71 Z" fill="{F(y)}" stroke="{y}" stroke-width="16" stroke-linejoin="round"/>\n')
 
