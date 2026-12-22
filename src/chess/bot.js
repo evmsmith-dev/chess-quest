@@ -82,6 +82,9 @@ export function bestMove(fen, history) {
   return ask({ type: "hint", fen, history });
 }
 
+/** Whether the engine can work without freezing the screen. */
+export const worksInBackground = () => Boolean(getWorker());
+
 /** Starts the worker early so the first move isn't slow. */
 export function warmUp() {
   getWorker();

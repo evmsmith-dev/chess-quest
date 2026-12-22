@@ -125,8 +125,9 @@ test("a bot plays the Pawn race, and Rooks and pawns can be reviewed", async ({ 
   await page.getByRole("button", { name: "Game menu" }).click();
   await page.locator("#menu-resign").click();
   await page.locator("#confirm-ok").click();
-  await expect(page.locator("#result-secondary")).toHaveText("🔍 Review game");
-  await page.locator("#result-secondary").click();
+  await expect(page.locator("#ctl-review")).toBeAttached();
+  await page.locator("#result-overlay .overlay-close").click();
+  await page.locator("#ctl-review").click(); // one move each: too short for a best-move card
   await expect(page.locator("#play-sub")).toHaveText("Rooks and pawns · vs Pip");
   await expect(page.locator("#controls button").first()).toBeVisible({ timeout: 20000 });
 });

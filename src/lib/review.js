@@ -229,7 +229,8 @@ export function praise({ ply, fen, uci, color, recapture }, scores, names = { yo
   const played = scores?.find((s) => s.uci === uci);
   if (!played || scores.length < 4) return null; // hardly any choice
   const best = scores[0];
-  const moment = (kind, worth, text) => ({ ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text: named(text) });
+  let saves = false; // it stopped a checkmate
+  const moment = (kind, worth, text) => ({ ...(saves ? { saves } : {}), ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text: named(text) });
   // Adds the lesson's word for it. The fork text already says what's attacked.
   const named = (text) => {
     const tactic = nameTactic(fen, uci);
@@ -250,7 +251,7 @@ export function praise({ ply, fen, uci, color, recapture }, scores, names = { yo
   const next = others[0].score > played.score - GREAT ? others[1] : others[0];
   const gap = played.score - Math.max(next.score, -MATE_ZONE);
   if (gap < GOOD || next.score >= 500) return null; // still winning easily with other moves
-  const saves = others.filter((s) => isMated(s.score)).length >= others.length / 2;
+  saves = others.filter((s) => isMated(s.score)).length >= others.length / 2;
   const kind = gap >= GREAT ? "great" : "good";
   const text = (saves && `${cap(names.them)} was threatening checkmate, and this stopped it.`) || praiseText(fen, uci, color, names)
     || (kind === "great" ? `Most other moves would have given away about ${points(gap)} point${points(gap) === 1 ? "" : "s"} or more.` : "It was the strongest move here.");

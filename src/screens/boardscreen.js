@@ -524,11 +524,20 @@ let resultAction = null; // the button that was tapped
 let resultClosed = null; // what to do if none was
 
 /** The result pop-up. Called again while it's open, it shows the new result in place of the old one. */
-export function showResult({ emoji, title, text, stats = [], checks = [], stars = null, primary, secondary, rule, lesson, detail = "", saved = false, onClose }) {
+/** What the end screen's best-move card shows. */
+export function setBestCard({ kind, html }) {
+  byId("result-best").className = `best-card is-${kind}`;
+  byId("result-best").innerHTML = html;
+}
+
+export function showResult({ emoji, title, text, stats = [], checks = [], stars = null, primary, secondary, rule, lesson, detail = "", saved = false, bot = null, best = null, onClose }) {
   byId("result-saved").hidden = !saved; // a game kept in Past games
   byId("result-emoji").textContent = emoji;
   // Stars land one at a time, in place of the picture.
-  byId("result-emoji").hidden = stars !== null;
+  byId("result-emoji").hidden = stars !== null || Boolean(bot);
+  // A lively bot's face and words, in place of the picture.
+  byId("result-bot").hidden = !bot;
+  byId("result-bot").innerHTML = bot ? `${bot.face}${bot.words ? `<span class="result-says">${bot.words}</span>` : ""}` : "";
   byId("result-stars").hidden = stars === null;
   byId("result-stars").setAttribute("aria-label", `${stars} of 3 stars`);
   byId("result-stars").innerHTML = stars === null ? "" : [1, 2, 3].map((n) => `<svg viewBox="0 0 24 24"${n <= stars ? ` class="is-got" style="--n:${n}"` : ""}><path d="M12 2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800 6.900-.9z"/></svg>`).join("");
@@ -538,6 +547,7 @@ export function showResult({ emoji, title, text, stats = [], checks = [], stars 
     ? `<ul class="result-checks">${checks.map((c) => `<li class="${c.ok ? "is-ok" : "is-missed"}"><span aria-hidden="true">${c.ok ? "✅" : "❌"}</span> ${c.label}<span class="visually-hidden">: ${c.ok ? "done" : "missed"}</span></li>`).join("")}</ul>`
     : stats.map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
   byId("result-stats").hidden = !stats.length && !checks.length;
+  byId("result-stats").classList.toggle("is-row", stats.length === 3);
   byId("result-detail").innerHTML = detail; // a Puzzle duel's two scores
   byId("result-detail").hidden = !detail;
   stopDrawing();
@@ -554,6 +564,10 @@ export function showResult({ emoji, title, text, stats = [], checks = [], stars 
   wire("result-secondary", secondary);
   // A draw links to the Rulebook card for the rule it came under (main.js opens it).
   wire("result-rule", rule ? ["📖 Read the rule", () => window.dispatchEvent(new CustomEvent("cq:open-rule", { detail: rule }))] : null);
+  // The way into the review: { card, onClick } (see ui/bestmove.js); setBestCard() changes it later.
+  const card = byId("result-best");
+  card.hidden = !best;
+  if (best) { setBestCard(best.card); card.onclick = () => { resultAction = best.onClick; closeTop(); }; }
   wire("result-lesson", lesson); // a link under the result, like the rule
   if (isOpen("result-overlay")) return;
   openOverlay("result-overlay", {
