@@ -7,7 +7,12 @@ import { judgePuzzleMove } from "../../src/lib/tasks.js";
 import { puzzleId } from "../../src/lib/trainer.js";
 import { turnOf } from "../../src/lib/duel.js";
 
-const BY_ID = new Map(JSON.parse(readFileSync(new URL("../../data/trainer.json", import.meta.url), "utf8")).map((p) => [puzzleId(p), p]));
+/** A first move that's really wrong (not one that wins too), or undefined: a few puzzles have none. */
+const wrongMove = (p) => new Chess(p.fen).moves({ verbose: true }).find((m) => !m.promotion && judgePuzzleMove(p, 0, p.fen, m.from + m.to) === "wrong");
+const LIST = JSON.parse(readFileSync(new URL("../../data/trainer.json", import.meta.url), "utf8")).filter(wrongMove);
+const BY_ID = new Map(LIST.map((p) => [puzzleId(p), p]));
+test.use({ serviceWorkers: "block" }); // so the list below is the one the app gets
+test.beforeEach(({ context }) => context.route("**/data/trainer.json", (route) => route.fulfill({ json: LIST })));
 const saved = (page, key = "duel") => page.evaluate((k) => JSON.parse(localStorage.getItem(`chessQuest_${k}`)), key);
 const message = (page) => page.locator("#message");
 
@@ -41,10 +46,8 @@ async function solve(page) {
   }
   await expect(page.locator("#duel-next")).toBeVisible();
 }
-/** A move that's really wrong here (not one that wins too). */
 async function miss(page) {
-  const p = await puzzleNow(page);
-  const move = new Chess(p.fen).moves({ verbose: true }).find((m) => !m.promotion && judgePuzzleMove(p, 0, p.fen, m.from + m.to) === "wrong");
+  const move = wrongMove(await puzzleNow(page));
   await tapMove(page, move.from, move.to);
 }
 async function skip(page) {

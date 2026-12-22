@@ -7,6 +7,7 @@
 // `current` is a duel that isn't finished, so a locked phone or a stray Back doesn't lose it:
 //   { names, levels, first, puzzles: [[5 ids], [5 ids]], points: [[2, 1], [0]], ms: [n, n], misses }
 // Not in backups: the names stay on this device.
+import { Chess } from "chess.js";
 import { readJson, writeJson } from "../storage.js";
 import { puzzleId } from "./trainer.js";
 
@@ -20,6 +21,7 @@ export const LEVELS = {
 };
 const RECENT = 200; // puzzles from past duels that don't come back
 const SAME_THEME = 2; // at most this many of one kind for each player, if there are enough others
+const MIN_MOVES = 4; // with fewer legal moves (some checks leave only one) it's points for nothing
 const TIE_MS = 1000; // times this close are a tie
 
 export const pointsFor = (misses) => Math.max(0, TRIES - misses);
@@ -48,6 +50,7 @@ function choose(list, level, count, themeCap, avoid, rand) {
   const rest = [];
   for (const x of pool) {
     if (chosen.length === count) break;
+    if (new Chess(x.p.fen).moves().length < MIN_MOVES) continue;
     if ((themes[x.p.theme] || 0) >= themeCap || avoid.has(x.id)) { rest.push(x); continue; }
     themes[x.p.theme] = (themes[x.p.theme] || 0) + 1;
     chosen.push(x);

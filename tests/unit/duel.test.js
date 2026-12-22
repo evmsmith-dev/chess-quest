@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Chess } from "chess.js";
 import { newDuel, turnOf, isOver, total, resultOf, pointsFor, withRecent, LEVELS, ROUNDS } from "../../src/lib/duel.js";
 import { puzzleId } from "../../src/lib/trainer.js";
 
@@ -63,4 +64,15 @@ test("only the latest 200 duel puzzles are remembered", () => {
   let recent = [];
   for (let i = 0; i < 25; i++) recent = withRecent(recent, setup(["easy", "easy"]));
   assert.equal(recent.length, 200);
+});
+
+test("a puzzle with hardly any legal moves is never in a duel: it would be points for nothing", () => {
+  const forced = LIST.filter((p) => p.rating <= LEVELS.easy.to && new Chess(p.fen).moves().length < 4);
+  assert.ok(forced.length > 0);
+  const plenty = LIST.filter((p) => p.rating <= LEVELS.easy.to && new Chess(p.fen).moves().length > 20).slice(0, 12);
+  const ids = new Set(forced.map(puzzleId));
+  for (let k = 0; k < 20; k++) {
+    const d = newDuel([...forced, ...plenty], { names: ["a", "b"], levels: ["easy", "easy"] });
+    assert.ok(d.puzzles.flat().every((id) => !ids.has(id)));
+  }
 });
