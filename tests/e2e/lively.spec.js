@@ -1,5 +1,6 @@
-// Lively characters (Pip), and the moments on the board.
+// Lively characters, and the moments on the board.
 import { test, expect } from "@playwright/test";
+import { REACTIONS } from "../../src/content/bot-lines.js";
 import { openApp, openSettings, tapMove } from "./helpers.js";
 
 const YOUR_QUEEN = ["e2e4", "e7e5", "g1f3", "d8g5"]; // Pip's queen can be taken on g5
@@ -67,6 +68,31 @@ test.describe("with motion", () => {
     await expect(page.locator("#result-title")).toHaveText("You win!");
     await expect(face(page)).toHaveAttribute("data-face", "wow");
     await expect(bubble(page)).toHaveText("You won! That was fun. Again?");
+  });
+
+  test("every bot gasps at a lost queen in its own words, and its longest line fits with big text", async ({ page }) => {
+    await openApp(page, { clock: false, storage: { ...game(YOUR_QUEEN), settings: { largeText: true } } });
+    const seen = new Set();
+    for (const [id, { lostQueen }] of Object.entries(REACTIONS)) {
+      await page.evaluate((level) => { const g = JSON.parse(localStorage.getItem("chessQuest_current")); localStorage.setItem("chessQuest_current", JSON.stringify({ ...g, level, moves: ["e2e4", "e7e5", "g1f3", "d8g5"] })); }, id);
+      await page.reload();
+      await page.locator("#continue-btn").click();
+      await tapMove(page, "f3", "g5");
+      await expect(face(page)).toHaveAttribute("data-face", "wow");
+      await expect(bubble(page)).toHaveText(lostQueen.lines[0]);
+      seen.add(await face(page).innerHTML());
+      const longest = Object.values(REACTIONS[id]).flatMap((m) => m.lines).sort((a, b) => b.length - a.length)[0];
+      const box = await bubble(page).evaluate((el, line) => {
+        const other = el.cloneNode(); other.style.transition = "none"; other.classList.add("is-on"); other.textContent = line; el.after(other);
+        const { left, right, top, bottom, height } = other.getBoundingClientRect(); other.remove();
+        return { left, right, top, bottom, height, board: document.querySelector("#board").getBoundingClientRect().top };
+      }, longest);
+      expect(box.left, longest).toBeGreaterThanOrEqual(0);
+      expect(box.right, longest).toBeLessThanOrEqual(page.viewportSize().width);
+      expect(box.top, longest).toBeGreaterThanOrEqual(0);
+      expect(box.height, longest).toBeLessThan(66); // two lines at most
+    }
+    expect(seen.size).toBe(9);
   });
 
   test("Confirm moves: nothing flies until the move is played", async ({ page }) => {

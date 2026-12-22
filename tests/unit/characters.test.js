@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { REACTIONS, reactionTo } from "../../src/content/bot-lines.js";
 import { LIVE_FACES } from "../../src/content/live-faces.js";
-import { botById } from "../../src/content/bots.js";
+import { BOTS, botById } from "../../src/content/bots.js";
 
 const EVENTS = ["hello", "lostQueen", "lostRook", "tookQueen", "tookRook", "check", "inCheck", "castled", "promoted", "newQueen", "playerWon", "botWon", "draw"];
 
 test("each lively bot has a drawing and a line for every moment", () => {
+  assert.deepEqual(Object.keys(REACTIONS), BOTS.map((b) => b.id));
   for (const [id, moments] of Object.entries(REACTIONS)) {
     assert.ok(botById(id) && LIVE_FACES[id], id);
     assert.deepEqual(Object.keys(moments).sort(), [...EVENTS].sort(), id);
@@ -24,12 +25,20 @@ test("each lively bot has a drawing and a line for every moment", () => {
 });
 
 test("a drawing's layers are all there, with ids of its own", () => {
-  for (const layer of ["open", "wide", "lids", "smile", "brows", "calm-mouth", "oh", "grin"]) assert.ok(LIVE_FACES.pip.includes(`class="f ${layer}"`), layer);
+  for (const layer of ["open", "wide", "lids", "smile", "brows", "calm-mouth", "oh", "grin"]) for (const { id } of BOTS) assert.ok(LIVE_FACES[id].includes(`class="f ${layer}"`), `${id} ${layer}`);
   for (const [name, svg] of Object.entries(LIVE_FACES)) {
     const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     assert.ok(ids.length && ids.every((id) => id.startsWith(`${name}-`)), name);
     for (const [, used] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(used), used);
   }
+});
+
+test("the stronger the bot, the less it says", () => {
+  const words = (id) => Object.values(REACTIONS[id]).flatMap((m) => m.lines);
+  const length = (ids) => { const all = ids.flatMap(words); return all.join("").length / all.length; };
+  const [easy, middle, strong] = [0, 3, 6].map((i) => length(BOTS.slice(i, i + 3).map((b) => b.id)));
+  assert.ok(easy > strong && middle > strong, `${easy} ${middle} ${strong}`);
+  assert.ok(words("tide").every((line) => !line.includes("!") || line === REACTIONS.tide.hello.lines[0]));
 });
 
 test("reactions come only from what everyone can see", () => {
