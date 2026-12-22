@@ -2,8 +2,8 @@
 // (or a link); the other joins with it. Moves go through the backend (Firebase, or the local
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, gameOutcome, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { formatClock, clockHtml, showClocks, lowTimeWarning } from "../lib/clock.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -12,6 +12,7 @@ import { buzz } from "../ui/haptics.js";
 import { alertPlayer, clearAlert, notificationPermission, enableNotifications } from "../ui/turnalert.js";
 import { startReview } from "./review.js";
 import { addPastGame } from "../lib/pastgames.js";
+import { MINI_GAMES, miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
 import { MAX_PREMOVES, plannedPieces, premoveTargets, withPieceLeft } from "../lib/premove.js";
@@ -143,7 +144,7 @@ export async function openOnlineGame(code, color, { friendName = null, inviteId 
   writeJson("onlineGame", { code, color, friendId });
   hooks.onChange();
   if (O) leave();
-  O = { code, color, backend, game: new Chess(), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], asking: null, notice: "", lowTime: lowTimeWarning() };
+  O = { code, color, backend, mini: "full", game: startGame("full"), rec: null, token: 0, sending: false, shownResult: false, broken: false, friendName, inviteId, friendId, premoves: [], asking: null, notice: "", lowTime: lowTimeWarning() };
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   setTitle("Online game", `Game code ${code}`);
@@ -189,14 +190,17 @@ function leave() {
 }
 
 const opponent = () => (O.color === "w" ? "b" : "w");
-const myTurn = () => O.rec?.status === "playing" && O.game.turn() === O.color && !O.game.isGameOver()
+/** Over on the board? (Not chess.js's isGameOver(), which doesn't know the mini games.) */
+const boardOver = () => Boolean(miniOutcome(O.mini, O.game));
+const goalOf = () => miniById(O.mini).goal;
+const myTurn = () => O.rec?.status === "playing" && O.game.turn() === O.color && !boardOver()
   && !(O.rec.clock && clockAt(O.rec, O.backend.serverNow())[O.color] <= 0); // not after your flag falls
 
 // ---------- Premoves (moves set up while the opponent thinks; only this device knows them) ----------
 
 /** True while premoves can be set up: switched on, and it's the opponent's turn. */
 const premoving = () => Boolean(setting("premoves") && O?.rec?.status === "playing" && !O.broken && !O.reclaiming
-  && O.game.turn() !== O.color && !O.game.isGameOver());
+  && O.game.turn() !== O.color && !boardOver());
 
 /** The pieces to show: the real position, with any premoves already played out. */
 const shownPieces = () => plannedPieces(piecesFromFen(O.game.fen()), O.premoves, O.color);
@@ -307,7 +311,7 @@ const mode = {
   async onMove(from, to) {
     if (premoving()) {
       const mine = O;
-      const promotion = isPromotionMove(board.pieces, from, to) ? await choosePromotion(O.color) : undefined;
+      const promotion = !isPromotionMove(board.pieces, from, to) ? undefined : goalOf() === "race" ? "q" : await choosePromotion(O.color);
       if (O !== mine || promotion === null) return;
       if (premoving()) { addPremove(from, to, promotion); return; }
       // The opponent moved while the promotion pop-up was open: it's a normal move now, if it's legal.
@@ -319,7 +323,8 @@ const mode = {
     const mine = O;
     const fen = O.game.fen();
     let promotion;
-    if (isPromotionMove(board.pieces, from, to)) {
+    if (isPromotionMove(board.pieces, from, to) && goalOf() === "race") promotion = "q"; // it has won already
+    else if (isPromotionMove(board.pieces, from, to)) {
       promotion = await choosePromotion(O.color);
       if (O !== mine) return;
       if (!promotion) { render(); return; }
@@ -372,6 +377,7 @@ function update(rec) {
   }
   const previous = O.rec;
   O.rec = rec;
+  if (!previous) startMini(rec.mini);
   showNewReaction(rec);
   syncFriendLink(rec);
   // The other player just saved this one as a friend: say so, even over the result pop-up.
@@ -393,7 +399,18 @@ function update(rec) {
   O.seen = { myTurn: myTurn(), status: rec.status, rematch: rec.rematch || null };
   if (before) alertIfNeeded(before, O.seen);
   askPremove();
-  if (rec.status === "over" && !O.shownResult) finished();
+  if (rec.status === "over" && !O.shownResult && O.broken !== "update") finished();
+}
+
+/** Which game it is, once the server has said. */
+function startMini(id) {
+  if (!id) return;
+  if (!MINI_GAMES.some((m) => m.id === id)) { O.broken = "update"; return; } // made by a newer version of the app
+  O.mini = id;
+  O.game = startGame(id);
+  setTitle("Online game", miniById(id).sub);
+  board.setGoal(goalOf() === "middle" ? MIDDLE : []);
+  showPieces({ animate: false });
 }
 
 /** "Your move!" (and friends) when something changed for this player while they looked away. */
@@ -407,12 +424,13 @@ function alertIfNeeded(before, now) {
 
 /** Brings the local game in line with the server's move list. */
 function syncMoves(serverMoves) {
+  if (O.broken) return;
   const local = O.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || ""));
   const isPrefix = (a, b) => a.length <= b.length && a.every((m, i) => m === b[i]);
   if (isPrefix(serverMoves, local) && local.length > serverMoves.length) return; // our move is on its way
   let base = local;
   if (!isPrefix(local, serverMoves)) {
-    O.game = new Chess(); // out of step: rebuild from the server
+    O.game = startGame(O.mini); // out of step: rebuild from the server
     base = [];
   }
   const fresh = serverMoves.slice(base.length);
@@ -443,7 +461,7 @@ async function sendMove(spec, { premove = false, placed = false } = {}) {
   feelMove(move, O.game.inCheck());
   if (premove || placed) showPieces(); // it's already standing on its new square
   else showPieces({ move });
-  const outcome = gameOutcome(O.game);
+  const outcome = miniOutcome(O.mini, O.game);
   O.sending = true;
   render();
   const mine = O;
@@ -453,7 +471,7 @@ async function sendMove(spec, { premove = false, placed = false } = {}) {
   if (!ok) {
     // Refused (the game moved on, or the connection failed): go back to the server's version.
     O.premoves = [];
-    O.game = new Chess();
+    O.game = startGame(O.mini);
     syncMoves(moveList(O.rec));
     board.setPieces(piecesFromFen(O.game.fen()), { animate: false });
     O.notice = "That move couldn't be sent. Check your internet connection and try again."; // render() shows it
@@ -476,9 +494,11 @@ function render() {
   const clock = (color) => (time ? clockHtml(color, time[color], rec.status === "playing" && turnOf(rec) === color) : "");
   const oppStatus = rec.status === "waiting" ? "not joined yet" : away ? "offline" : !time && rec.status === "playing" && game.turn() === opp ? '<span class="thinking">thinking</span>' : "";
   const oppName = opponentName();
+  const given = goalOf() === "checks" && rec.status !== "waiting" ? checksGiven(game.history({ verbose: true })) : null;
+  const dots = (color) => (given ? checkDots(Math.min(3, given[color])) : "");
   setBars(
-    { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: avatarFace(rec.players?.[opp] ? avatarOf(rec, opp) : "❔"), color: opp, status: oppStatus + clock(opp) },
-    { name: "You", pencil: rec.status === "playing", emoji: avatarFace(avatarOf(rec, O.color)), color: O.color, status: (O.sending ? "sending… " : "") + clock(O.color) },
+    { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: avatarFace(rec.players?.[opp] ? avatarOf(rec, opp) : "❔"), color: opp, status: oppStatus + dots(opp) + clock(opp) },
+    { name: "You", pencil: rec.status === "playing", emoji: avatarFace(avatarOf(rec, O.color)), color: O.color, status: (O.sending ? "sending… " : "") + dots(O.color) + clock(O.color) },
     game,
   );
   const history = game.history({ verbose: true });
@@ -498,7 +518,7 @@ function render() {
     return;
   }
   if (O.broken) {
-    setMessage("Your opponent's app sent a move that isn't legal, so this game can't continue.", "bad");
+    setMessage(O.broken === "update" ? "This game was made with a newer version of Chess Quest. Close the app and open it again to update, then come back to the game." : "Your opponent's app sent a move that isn't legal, so this game can't continue.", O.broken === "update" ? "info" : "bad");
     setControls([{ label: "🏠 Home", onClick: () => backToHome() }]);
     return;
   }
@@ -506,7 +526,7 @@ function render() {
     const lead = O.friendName
       ? `<strong>Waiting for ${escapeHtml(O.friendName)}.</strong> They'll get a pop-up when they open Chess Quest in the next 30 minutes. Or send them the code:`
       : "<strong>Waiting for your opponent.</strong> Send them this code, or share a link:";
-    setMessage(`${lead}<span class="game-code" aria-label="Game code ${O.code.split("").join(" ")}">${O.code}</span>${rec.clock ? `<span class="task-meta">⏱ ${rec.clock / 60000} minutes each</span>` : ""}${notifyOffer()}`);
+    setMessage(`${lead}<span class="game-code" aria-label="Game code ${O.code.split("").join(" ")}">${O.code}</span>${isMini(O.mini) || rec.clock ? `<span class="task-meta">${[isMini(O.mini) && miniById(O.mini).name, rec.clock && `⏱ ${rec.clock / 60000} minutes each`].filter(Boolean).join(" · ")}</span>` : ""}${notifyOffer()}`);
     setControls([
       { label: "✕ Cancel", id: "ctl-cancel", ariaLabel: "Cancel game", onClick: cancelGame },
       { label: "📋 Copy", ariaLabel: "Copy code", onClick: copyCode },
@@ -519,11 +539,13 @@ function render() {
     return;
   }
   const you = O.color === "w" ? "White" : "Black";
+  const mini = miniById(O.mini);
+  const tell = mini.tell && history.length < 2 ? `<strong>${mini.name}.</strong> ${mini.tell} ` : ""; // each player's first move
   if (!O.sending) {
     if (O.asking) setMessage(O.asking, "task"); // a premove waiting for ✓
     else if (rec.drawOffer === O.color && !O.premoves.length) setMessage("You offered a draw. Waiting for an answer…", "info");
-    else if (game.turn() === O.color) setMessage(game.inCheck() ? `${O.notice ? `${O.notice} ` : ""}You're in check! Protect your king.` : `${O.notice ? `${O.notice} ` : ""}${last ? `${last.san}. ` : ""}Your move. You play ${you}.`);
-    else setMessage(waitingMessage(away));
+    else if (game.turn() === O.color) setMessage(tell + (game.inCheck() ? `${O.notice ? `${O.notice} ` : ""}You're in check! Protect your king.` : `${O.notice ? `${O.notice} ` : ""}${last ? `${last.san}. ` : ""}Your move. You play ${you}.`));
+    else setMessage(tell + waitingMessage(away));
   }
   setControls([
     { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ online: true }) },
@@ -542,7 +564,8 @@ const theyAddedMe = () => Boolean(O?.rec?.friendPair && !friendByPair(O.rec.frie
 function resultControls() {
   const rec = O.rec;
   const addBack = theyAddedMe();
-  const buttons = [{ label: "🔍 Review", id: "ctl-review", onClick: reviewGame }];
+  // (The review looks for chess mistakes, so not when there's another way to win.)
+  const buttons = goalOf() ? [] : [{ label: "🔍 Review", id: "ctl-review", onClick: reviewGame }];
   if (!friendByPair(friendIdOf())) buttons.push({ label: "🤝 Add friend", id: "ctl-friend", kind: addBack ? "primary" : undefined, onClick: addFriend });
   else buttons.unshift({ label: "🏠 Home", onClick: () => backToHome() });
   const rematchKind = addBack ? undefined : "primary";
@@ -568,7 +591,7 @@ function finished() {
   // Kept in Past games, to watch again. The nickname stays on this device.
   const opp = O.color === "w" ? "b" : "w";
   const saved = Boolean(winner && addPastGame({
-    mode: "online", code: O.code, you: O.color, winner, reason,
+    ...(isMini(O.mini) ? { mini: O.mini } : {}), mode: "online", code: O.code, you: O.color, winner, reason,
     opponent: { name: opponentName(), avatar: O.rec.players?.[opp] ? avatarOf(O.rec, opp) : "🙂" },
     moves: O.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")),
   }));
@@ -577,7 +600,8 @@ function finished() {
     play(won ? "win" : draw ? "draw" : "lose");
     buzz(won ? "win" : "lose");
     if (won) window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
-    const text = reason === "resigned" ? (won ? "Your opponent resigned." : "You resigned.")
+    const text = wonBy(reason, won ? "You" : "Your opponent") ? `${wonBy(reason, won ? "You" : "Your opponent")}${won ? "" : " Good game!"}`
+      : reason === "resigned" ? (won ? "Your opponent resigned." : "You resigned.")
       : reason === "timeout" ? (won ? "Your opponent ran out of time." : "You ran out of time.")
       : reason === "checkmate" ? (won ? "You won by checkmate!" : "Your opponent won by checkmate. Good game!")
       : draw ? drawText(reason) : OUTCOME_TEXT[reason] || "";
@@ -588,7 +612,7 @@ function finished() {
       rule: draw ? DRAW_RULE[reason]?.card : undefined,
       stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
       saved,
-      secondary: ["🔍 Review game", reviewGame],
+      secondary: goalOf() ? ["🏠 Home", () => backToHome()] : ["🔍 Review game", reviewGame],
       primary: ["Rematch", () => (O?.rec?.rematch ? joinRematch(O.rec.rematch) : startRematch())],
     });
   }, 600);
@@ -608,23 +632,24 @@ function friendStat() {
 
 /** The game review for a finished online game; Back returns to the game. */
 function reviewGame() {
-  if (!O?.rec || O.rec.status !== "over") return;
+  if (!O?.rec || O.rec.status !== "over" || goalOf()) return;
   const mine = O;
   const name = opponentName();
   mine.reviewing = true;
   startReview({
     moves: mine.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")),
+    start: miniById(mine.mini).start,
     colors: [mine.color],
     nameOf: () => "You",
     opponentOf: () => (name === "Opponent" ? "your opponent" : name),
-    sub: `Online · vs ${name}`,
+    sub: `${isMini(mine.mini) ? miniById(mine.mini).name : "Online"} · vs ${name}`,
     orientation: board.orientation,
     practice: true,
     onExit: () => {
       if (O !== mine) return;
       mine.reviewing = false;
       useMode(mode);
-      setTitle("Online game", `Game code ${mine.code}`);
+      setTitle("Online game", miniById(mine.mini).sub || `Game code ${mine.code}`);
       board.setPieces(piecesFromFen(mine.game.fen()), { animate: false });
       render();
     },
@@ -770,7 +795,7 @@ async function startRematch() {
   const color = opponent(); // swap sides
   const old = O.code;
   try {
-    const code = await O.backend.create({ color, avatar, minutes: (O.rec.clock || 0) / 60000 });
+    const code = await O.backend.create({ color, avatar, minutes: (O.rec.clock || 0) / 60000, mini: O.mini });
     O.startedRematch = code;
     if (!(await O.backend.setRematch(old, code))) {
       // The other player started one first: join theirs instead.

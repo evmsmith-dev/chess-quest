@@ -9,6 +9,7 @@
 //   moves: "e2e4 e7e5 …",      // every move so far, as one string
 //   ply,                       // number of moves so far
 //   status,                    // "waiting" (for the second player), "playing" or "over"
+//   mini,                      // optional: a mini game's id ("race", …; src/lib/minigames.js)
 //   result: { winner, reason } // winner "w" | "b" | "draw"
 //   drawOffer,                 // "w" or "b" while a draw offer is open
 //   rematch,                   // code of the rematch game, once someone starts one
@@ -27,11 +28,13 @@
 // names the old key (reclaimWith) and deletes it, and adds a fresh key, all in one write. The
 // rules accept that only if the named key existed and is gone afterwards, so a key works once.
 //
-// Friend links live at pairs/{id}: { expires, invite: { code, by, at }, duels: { [player]: { code, at } } }.
+// Friend links live at pairs/{id}: { expires, invite: { code, by, at, mini? }, duels: { [player]: { code, at } } }.
 // duels holds each player's latest Puzzle duel challenge (see duel-record.js). Only the two devices
 // that saved the link know its 16-character id; a challenge writes the new game's code there.
 // Daily puzzle stats live at stats/daily/{YYYY-MM-DD}: { solved, firstTry }, just two counts.
 // database.rules.json enforces the same shape on the Firebase server.
+
+import { isMini } from "../lib/minigames.js";
 
 // The 12 avatars. Append only: games store the index. The emoji is the key saved on the device;
 // what players see is the drawing icons/characters/avatar-<name>.svg (src/ui/faces.js).
@@ -124,7 +127,7 @@ export function cleanCode(text) {
   return code.length === CODE_LENGTH && [...code].every((c) => CODE_LETTERS.includes(c)) ? code : null;
 }
 
-export function newGameRecord({ uid, color, avatar, now, minutes = 0 }) {
+export function newGameRecord({ uid, color, avatar, now, minutes = 0, mini = null }) {
   const game = {
     created: now,
     expires: now + GAME_LIFETIME_MS,
@@ -135,6 +138,7 @@ export function newGameRecord({ uid, color, avatar, now, minutes = 0 }) {
     status: "waiting",
   };
   if (CLOCK_CHOICES.includes(minutes) && minutes > 0) game.clock = minutes * 60 * 1000;
+  if (isMini(mini)) game.mini = mini;
   return game;
 }
 
@@ -162,20 +166,21 @@ export const moveList = (game) => (game?.moves ? game.moves.split(" ") : []);
 export const colorOf = (game, uid) => (game?.players?.w === uid ? "w" : game?.players?.b === uid ? "b" : null);
 export const turnOf = (game) => ((game?.ply || 0) % 2 === 0 ? "w" : "b");
 
+const GOALS = ["race", "middle", "checks"]; // a mini game's own way to win, named like the game
 const MOVE_DRAWS = ["stalemate", "insufficient", "repetition", "fifty"];
 const other = (color) => (color === "w" ? "b" : "w");
 
 /**
  * The game after `uid` plays `uci` as move number `ply` (and, if it ends the game, `result`).
  * Returns null if the move isn't allowed: not your turn, the game moved on, or it's over.
- * A move can only end the game as a checkmate won by the player making it, or as a draw.
+ * A move can only end the game as a win for the player making it (checkmate, or the mini game's goal), or as a draw.
  * database.rules.json applies the same checks on the server.
  */
 export function withMove(game, uid, ply, uci, result = null, now = Date.now()) {
   if (!game || game.status !== "playing" || game.ply !== ply) return null;
   const mover = turnOf(game);
   if (game.players?.[mover] !== uid) return null;
-  if (result && !((result.reason === "checkmate" && result.winner === mover) || (MOVE_DRAWS.includes(result.reason) && result.winner === "draw"))) return null;
+  if (result && !(((result.reason === "checkmate" || (GOALS.includes(result.reason) && result.reason === game.mini)) && result.winner === mover) || (MOVE_DRAWS.includes(result.reason) && result.winner === "draw"))) return null;
   const next = { ...game, moves: game.moves ? `${game.moves} ${uci}` : uci, ply: ply + 1 };
   if (game.clock) {
     const left = clockAt(game, now)[mover];

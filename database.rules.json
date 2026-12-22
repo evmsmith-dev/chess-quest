@@ -9,7 +9,7 @@
       ".read": "auth != null && query.orderByChild == 'expires' && query.endAt <= now && query.limitToFirst <= 25",
       "$code": {
         ".read": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/)",
-        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && ((!data.exists() && (newData.child('players/w').val() === auth.uid || newData.child('players/b').val() === auth.uid)) || (data.exists() && !newData.exists() && data.child('expires').val() < now) || (data.exists() && (data.child('players/w').val() === auth.uid || data.child('players/b').val() === auth.uid)) || (data.exists() && newData.exists() && data.child('status').val() === 'waiting' && ((!data.child('players/w').exists() && newData.child('players/w').val() === auth.uid) || (!data.child('players/b').exists() && newData.child('players/b').val() === auth.uid))) || (data.exists() && newData.exists() && ((newData.child('players/w').val() === auth.uid && root.child('seats/' + $code + '/w/' + newData.child('reclaimWith').val()).exists()) || (newData.child('players/b').val() === auth.uid && root.child('seats/' + $code + '/b/' + newData.child('reclaimWith').val()).exists()))))",
+        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && ((!data.exists() && (newData.child('players/w').val() === auth.uid || newData.child('players/b').val() === auth.uid)) || (data.exists() && !newData.exists() && data.child('expires').val() < now) || (data.exists() && (data.child('players/w').val() === auth.uid || data.child('players/b').val() === auth.uid)) || (data.exists() && newData.exists() && data.child('status').val() === 'waiting' && ((!data.child('players/w').exists() && newData.child('players/w').val() === auth.uid) || (!data.child('players/b').exists() && newData.child('players/b').val() === auth.uid))) || (data.exists() && newData.exists() && ((newData.child('players/w').val() === auth.uid && root.child('seats/' + $code + '/w/' + newData.child('reclaimWith').val()).exists()) || (newData.child('players/b').val() === auth.uid && root.child('seats/' + $code + '/b/' + newData.child('reclaimWith').val()).exists())))) && (!newData.exists() || !data.child('mini').exists() || newData.child('mini').exists())",
         ".validate": "newData.hasChildren(['created', 'expires', 'players', 'moves', 'ply', 'status'])",
         "created": {
           ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || newData.val() === data.val())"
@@ -49,12 +49,12 @@
           ".validate": "newData.isString() && ((!data.exists() && newData.val() === 'waiting') || newData.val() === data.val() || (data.val() === 'waiting' && newData.val() === 'playing' && newData.parent().child('players/w').exists() && newData.parent().child('players/b').exists()) || (data.val() === 'playing' && newData.val() === 'over' && newData.parent().child('result').exists()))"
         },
         "result": {
-          ".validate": "newData.hasChildren(['winner', 'reason']) && newData.parent().child('status').val() === 'over' && (data.exists() || (newData.child('reason').val() === 'resigned' && ((newData.child('winner').val() === 'w' && auth.uid === data.parent().child('players/b').val()) || (newData.child('winner').val() === 'b' && auth.uid === data.parent().child('players/w').val()))) || (newData.child('reason').val() === 'agreed' && newData.child('winner').val() === 'draw' && ((data.parent().child('drawOffer').val() === 'w' && auth.uid === data.parent().child('players/b').val()) || (data.parent().child('drawOffer').val() === 'b' && auth.uid === data.parent().child('players/w').val()))) || (newData.child('reason').val() === 'checkmate' && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1 && ((data.parent().child('ply').val() % 2 === 0 && newData.child('winner').val() === 'w') || (!(data.parent().child('ply').val() % 2 === 0) && newData.child('winner').val() === 'b'))) || ((newData.child('reason').val() === 'stalemate' || newData.child('reason').val() === 'insufficient' || newData.child('reason').val() === 'repetition' || newData.child('reason').val() === 'fifty') && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1 && newData.child('winner').val() === 'draw') || (newData.child('reason').val() === 'timeout' && data.parent().child('clock').exists() && ((data.parent().child('ply').val() % 2 === 0 && newData.child('winner').val() === 'b' && now - data.parent().child('lastMoveAt').val() >= data.parent().child('time/w').val() - 2000) || (data.parent().child('ply').val() % 2 === 1 && newData.child('winner').val() === 'w' && now - data.parent().child('lastMoveAt').val() >= data.parent().child('time/b').val() - 2000))))",
+          ".validate": "newData.hasChildren(['winner', 'reason']) && newData.parent().child('status').val() === 'over' && (data.exists() || (newData.child('reason').val() === 'resigned' && ((newData.child('winner').val() === 'w' && auth.uid === data.parent().child('players/b').val()) || (newData.child('winner').val() === 'b' && auth.uid === data.parent().child('players/w').val()))) || (newData.child('reason').val() === 'agreed' && newData.child('winner').val() === 'draw' && ((data.parent().child('drawOffer').val() === 'w' && auth.uid === data.parent().child('players/b').val()) || (data.parent().child('drawOffer').val() === 'b' && auth.uid === data.parent().child('players/w').val()))) || (newData.child('reason').val() === 'checkmate' && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1 && ((data.parent().child('ply').val() % 2 === 0 && newData.child('winner').val() === 'w') || (!(data.parent().child('ply').val() % 2 === 0) && newData.child('winner').val() === 'b'))) || ((newData.child('reason').val() === 'stalemate' || newData.child('reason').val() === 'insufficient' || newData.child('reason').val() === 'repetition' || newData.child('reason').val() === 'fifty') && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1 && newData.child('winner').val() === 'draw') || (((newData.child('reason').val() === 'race' && newData.parent().child('moves').val().matches(/[qrbn]$/)) || (newData.child('reason').val() === 'middle' && newData.parent().child('moves').val().matches(/[de][45]$/)) || newData.child('reason').val() === 'checks') && data.parent().child('mini').val() === newData.child('reason').val() && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1 && ((data.parent().child('ply').val() % 2 === 0 && newData.child('winner').val() === 'w') || (data.parent().child('ply').val() % 2 === 1 && newData.child('winner').val() === 'b'))) || (newData.child('reason').val() === 'timeout' && data.parent().child('clock').exists() && ((data.parent().child('ply').val() % 2 === 0 && newData.child('winner').val() === 'b' && now - data.parent().child('lastMoveAt').val() >= data.parent().child('time/w').val() - 2000) || (data.parent().child('ply').val() % 2 === 1 && newData.child('winner').val() === 'w' && now - data.parent().child('lastMoveAt').val() >= data.parent().child('time/b').val() - 2000))))",
           "winner": {
             ".validate": "newData.isString() && newData.val().matches(/^(w|b|draw)$/) && (!data.exists() || newData.val() === data.val())"
           },
           "reason": {
-            ".validate": "newData.isString() && newData.val().matches(/^(checkmate|stalemate|insufficient|repetition|fifty|agreed|resigned|timeout)$/) && (!data.exists() || newData.val() === data.val())"
+            ".validate": "newData.isString() && newData.val().matches(/^(checkmate|stalemate|insufficient|repetition|fifty|agreed|resigned|timeout|race|middle|checks)$/) && (!data.exists() || newData.val() === data.val())"
           },
           "$other": {
             ".validate": false
@@ -76,6 +76,9 @@
           "$other": {
             ".validate": false
           }
+        },
+        "mini": {
+          ".validate": "newData.isString() && newData.val().matches(/^(race|middle|checks|rooks)$/) && ((!data.exists() && !data.parent().exists()) || newData.val() === data.val())"
         },
         "clock": {
           ".validate": "newData.isNumber() && (newData.val() === 300000 || newData.val() === 600000 || newData.val() === 900000) && (!data.exists() || newData.val() === data.val()) && (data.exists() || !data.parent().exists())"
@@ -231,6 +234,9 @@
           },
           "at": {
             ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() >= now - 60000"
+          },
+          "mini": {
+            ".validate": "newData.isString() && newData.val().matches(/^(race|middle|checks|rooks)$/)"
           },
           "$other": {
             ".validate": false
