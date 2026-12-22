@@ -19,6 +19,10 @@ test("a finished bot game is saved, listed from the Play card, and plays back wi
   await page.locator("#result-overlay .overlay-close").click();
   await page.goBack(); // Home
 
+  // Its own picture: it used to be the Rules book.
+  const pictures = await page.locator("#home img").evaluateAll((all) => all.map((img) => img.getAttribute("src")));
+  expect(pictures.filter((src) => src === "icons/home/past.svg")).toHaveLength(1);
+  expect(await page.locator("#past-games-btn img").evaluate((img) => [img.getAttribute("src"), img.naturalWidth > 0])).toEqual(["icons/home/past.svg", true]);
   await page.locator("#past-games-btn").click();
   await expect(page.locator("#past-games")).toBeVisible();
   await expect(page.locator(".past-day").first()).toHaveText("Today");

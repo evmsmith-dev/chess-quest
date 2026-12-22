@@ -87,6 +87,11 @@ home('again', 'an arrow going around, for mistakes to fix', [o], shadow +
  f'<circle cx="100" cy="98" r="80" fill="{F(o)}"/><path d="M64 112 A40 40 0 1 0 72 68" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M68 40 V74 H102" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/>\n')
 home('drill', 'a lightning bolt, for Speed drill', [y], shadow +
  f'<path d="M116 14 L40 108 H90 L78 182 L162 80 H108 Z" fill="{F(y)}" stroke="{y}" stroke-width="12" stroke-linejoin="round"/>\n')
+# Few, big squares: the button shows it small.
+photo = ''.join(f'<rect x="{41 + c * 38}" y="{33 + r_ * 38}" width="38" height="38" fill="{"#f3edcf" if (r_ + c) % 2 else "#3f8a58"}"/>' for r_ in range(3) for c in range(3))
+home('past', 'old photos of a board, for Past games', ['#e0a955', '#fbf7ea'], shadow +
+ f'<rect x="38" y="20" width="136" height="156" rx="12" fill="{F("#e0a955")}" transform="rotate(14 106 98)"/>'
+ f'<g transform="rotate(-7 98 98)"><rect x="26" y="18" width="144" height="164" rx="12" fill="{F("#fbf7ea")}" stroke="#a98c55" stroke-width="5"/>{photo}</g>\n')
 duel_star = lambda cx, cy: f'<path d="M{cx} {cy-30} L{cx+9} {cy-11} L{cx+30} {cy-8} L{cx+15} {cy+7} L{cx+18} {cy+28} L{cx} {cy+18} L{cx-18} {cy+28} L{cx-15} {cy+7} L{cx-30} {cy-8} L{cx-9} {cy-11} Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
 home('duel', 'two score circles, for a Puzzle duel', ["#4fb477", y], shadow +
  f'<circle cx="68" cy="68" r="54" fill="{F("#4fb477")}"/>{duel_star(66, 66)}\n<circle cx="130" cy="126" r="58" fill="{F(y)}" stroke="#fff" stroke-width="6"/>{duel_star(130, 126)}\n')
