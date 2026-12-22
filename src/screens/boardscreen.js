@@ -18,7 +18,10 @@ export const board = new Board(byId("board"), {
     if (view !== null || confirming) { queueMicrotask(() => { board.deselect(); cancelConfirm(); stopViewing(true); }); return []; }
     return mode?.getTargets?.(from) || [];
   },
-  onMove: (from, to) => mode?.onMove?.(from, to),
+  onMove: (from, to) => {
+    if (!setting("confirmMoves")) board.clearInk(); // the plan is played (or changed)
+    mode?.onMove?.(from, to);
+  },
   onIllegal: (from, to, how) => mode?.onIllegal?.(from, to, how),
   onTap: (square) => {
     if (view !== null || confirming) { cancelConfirm(); stopViewing(true); return; }
@@ -28,13 +31,19 @@ export const board = new Board(byId("board"), {
 });
 const applyView = () => board.setTilted(setting("boardView") === "tilted");
 applyView();
-onSettingsChange(() => { applyView(); drawMaterial(); });
+onSettingsChange((settings, changes) => {
+  applyView();
+  drawMaterial();
+  if ("arrows" in changes) { if (!settings.arrows) { stopDrawing(); board.clearInk(); } mode?.redraw?.(); }
+});
 
 /**
  * Makes `handlers` the active mode: { getTargets, onMove, onIllegal, onTap, leave, refresh }.
  * `refresh()` draws the game as it is now again, after looking back at an earlier move.
  */
 export function useMode(handlers) {
+  stopDrawing();
+  board.clearInk();
   cancelConfirm();
   stopViewing(false);
   live = null;
@@ -71,6 +80,10 @@ export function setTitle(title, sub = "", face = "") {
 
 /** The message box under the board. `tone` is "", "good", "bad" or "info". */
 export function setMessage(html, tone = "") {
+  if (drawing) { drawing.message = [html, tone]; return; } // shown when the pencil is put away
+  showMessage(html, tone);
+}
+function showMessage(html, tone) {
   const el = byId("message");
   el.innerHTML = html;
   el.className = `message${tone ? ` is-${tone}` : ""}`;
@@ -80,6 +93,7 @@ export function setMessage(html, tone = "") {
 /** Buttons below the message: [{ label, id?, onClick, kind?, disabled? }]. */
 export function setControls(buttons) {
   if (confirming) { savedControls = buttons; return; } // ✓ and ✕ stay until answered
+  if (drawing) { drawing.controls = buttons; return; }
   showControls(buttons);
 }
 function showControls(buttons) {
@@ -98,6 +112,49 @@ function showControls(buttons) {
   }));
 }
 
+/** The buttons now, to put back later. */
+const controlsNow = () => [...byId("controls").children].map((b) => ({ label: b.innerHTML, id: b.id || undefined, ariaLabel: b.getAttribute("aria-label") || undefined, kind: [...b.classList].find((c) => c.startsWith("is-"))?.slice(3), disabled: b.disabled, onClick: b._onClick }));
+
+// ---------- The pencil: the player's own arrows and marks ----------
+
+const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l1.2-5L16 4.2a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L9 18.8z" fill="#ffc83d" stroke="#8a5a00" stroke-width="1.4" stroke-linejoin="round"/><path d="M4 20l1.2-5 3.8 3.8z" fill="#f3d9b1" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+let drawing = null; // { message, controls }: what was there before, back after Done
+
+/** For setControls, where there's no player bar to hold the pencil (puzzles). Empty when it's off in Settings. */
+export const pencilButton = () => (setting("arrows") ? [{ label: PENCIL, id: "draw-btn", ariaLabel: "Draw arrows", kind: "pencil", onClick: startDrawing }] : []);
+
+function startDrawing() {
+  if (drawing) { stopDrawing(); return; }
+  cancelConfirm();
+  stopViewing(true);
+  const message = byId("message");
+  const tone = [...message.classList].find((c) => c.startsWith("is-"))?.slice(3) || "";
+  drawing = { message: [message.innerHTML, tone], controls: controlsNow() };
+  board.setDrawing(true);
+  byId("play").classList.add("is-drawing");
+  showMessage("<strong>Drawing.</strong> Drag to draw an arrow, or tap a square to mark it. Only you can see it.", "task");
+  showControls([
+    { label: "Clear", id: "draw-clear", onClick: () => board.clearInk() },
+    { label: "✓ Done", id: "draw-done", kind: "primary", onClick: () => { stopDrawing(); byId("draw-btn")?.focus({ preventScroll: true }); } },
+  ]);
+  byId("draw-done").focus({ preventScroll: true });
+}
+
+/** Puts the pencil away. What's drawn stays, until the player moves. */
+function stopDrawing() {
+  if (!drawing) return;
+  const before = drawing;
+  drawing = null;
+  board.setDrawing(false);
+  byId("play").classList.remove("is-drawing");
+  showMessage(...before.message);
+  showControls(before.controls);
+}
+/** A new position: the pencil goes away, and so do the arrows. */
+export function clearDrawing() { stopDrawing(); board.clearInk(); }
+
+byId("bar-bottom").addEventListener("click", (e) => { if (e.target.closest("#draw-btn")) startDrawing(); });
+
 export function setControlDisabled(id, disabled) {
   const el = byId(id);
   if (el) el.disabled = disabled;
@@ -106,6 +163,7 @@ export function setControlDisabled(id, disabled) {
 let players = null; // the two sides in the bars, and the game they're playing
 
 /** The bars above and below the board: { name, emoji, color, status }, and the chess.js `game`,
+ * (`pencil: true` puts the pencil at the end of the bottom one)
  * which gives the captured pieces and who's ahead. `emoji` can also be a picture (HTML from faces.js). */
 export function setBars(top, bottom, game = null) {
   players = game && { top: top.color, bottom: bottom.color, you: bottom.name === "You", game };
@@ -116,7 +174,8 @@ export function setBars(top, bottom, game = null) {
     el.innerHTML = `<span class="bar-avatar" aria-hidden="true">${info.emoji || ""}</span>`
       + `<span class="bar-name">${info.name}</span>`
       + '<span class="bar-caps"></span>'
-      + `<span class="bar-status">${info.status || ""}</span>`;
+      + `<span class="bar-status">${info.status || ""}</span>`
+      + (id === "bar-bottom" && info.pencil && setting("arrows") ? `<button type="button" id="draw-btn" class="bar-pencil" aria-label="Draw arrows">${PENCIL}</button>` : "");
   }
   drawMaterial();
 }
@@ -238,6 +297,7 @@ function lookAt(ply) {
   const total = live.history.length;
   if (ply >= total || ply < 0) { stopViewing(true); return; }
   cancelConfirm();
+  stopDrawing();
   board.deselect();
   view = ply;
   showView();
@@ -298,12 +358,13 @@ let savedControls = []; // the game's buttons, back after ✓ or ✕
 export function confirmMove(pieces, move, { always = false } = {}) {
   if (!always && !setting("confirmMoves")) return Promise.resolve(true);
   cancelConfirm();
+  stopDrawing();
   board.deselect();
   board.setMovable(null);
   board.setPieces(pieces, { moves: [[move.from, move.to]] });
   board.setHighlights({ lastMove: [move.from, move.to] });
   // ✓ and ✕ take the place of the buttons pinned under the board, so they're always in view.
-  savedControls = [...byId("controls").children].map((b) => ({ label: b.innerHTML, id: b.id || undefined, ariaLabel: b.getAttribute("aria-label") || undefined, kind: [...b.classList].find((c) => c.startsWith("is-"))?.slice(3), disabled: b.disabled, onClick: b._onClick }));
+  savedControls = controlsNow();
   showControls([
     { label: `✓ Play ${move.san}`, id: "move-confirm-ok", kind: "primary", onClick: () => answerConfirm(true) },
     { label: "✕ Cancel", id: "move-confirm-no", onClick: () => answerConfirm(false) },
@@ -316,6 +377,7 @@ function answerConfirm(yes) {
   const resolve = confirming;
   confirming = null;
   showControls(savedControls);
+  if (yes) board.clearInk();
   resolve?.(yes);
 }
 /** Takes back a move waiting for ✓ (the game changed, or the player tapped the board). */
@@ -388,6 +450,7 @@ export function showResult({ emoji, title, text, stats = [], checks = [], primar
   byId("result-stats").hidden = !stats.length && !checks.length;
   byId("result-detail").innerHTML = detail; // a Puzzle duel's two scores
   byId("result-detail").hidden = !detail;
+  stopDrawing();
   resultAction = null;
   resultClosed = onClose;
   const wire = (id, spec) => {

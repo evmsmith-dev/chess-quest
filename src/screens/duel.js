@@ -4,7 +4,7 @@
 // row: playSolo().
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
-import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
 import { loadTrainer, trainerGoal, trainerAlsoTip, THEME_NAME } from "./puzzle.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, backTo } from "../ui/overlays.js";
 import { ROUNDS, LEVELS, duelState, saveDuel, newDuel, isOver, turnOf, total, resultOf, pointsFor, withRecent } from "../lib/duel.js";
@@ -154,13 +154,14 @@ async function showPuzzle() {
   const game = new Chess(puzzle.fen);
   T = { puzzle, game, color: game.turn(), step: 0, locked: false, player };
   hideBoard(false);
+  clearDrawing();
   setTitle(S?.title || `${D.names[player]}'s turn`, `Puzzle ${round + 1} of ${ROUNDS}`);
   board.setOrientation(T.color);
   board.setPieces(piecesFromFen(puzzle.fen), { animate: false });
   board.setHighlights({ check: checkSquare(game) });
   board.setMovable(T.color);
   prompt();
-  setControls([{ label: "⏭ Skip (0 points)", id: "duel-skip", onClick: skip }]);
+  setControls([...pencilButton(), { label: "⏭ Skip (0 points)", id: "duel-skip", onClick: skip }]);
   startClock();
   drawScore();
 }

@@ -169,6 +169,7 @@ const mode = {
     playerMove({ from, to, promotion }, { shown: setting("confirmMoves") });
   },
   refresh() { if (g) render(false); },
+  redraw() { if (g) render(false); },
   onIllegal(from, to) {
     if (!g) return;
     const reason = explainIllegal(g.game.fen(), from, to);
@@ -195,7 +196,7 @@ function render(animate = true, lastMove = null) {
   board.setHighlights({ lastMove: last ? [last.from, last.to] : [], check: checkSquare(game) });
   if (isFriend()) {
     // The player at the bottom is whoever the board faces.
-    const bar = (color) => ({ name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", color, status: !g.over && game.turn() === color ? "to move" : "" });
+    const bar = (color) => ({ pencil: !g.over, name: nameOf(color), emoji: color === "w" ? "⚪" : "⚫", color, status: !g.over && game.turn() === color ? "to move" : "" });
     const bottom = board.orientation;
     setBars(bar(bottom === "w" ? "b" : "w"), bar(bottom), game);
     setMoveList(game.history(), false, 1, history);
@@ -207,7 +208,7 @@ function render(animate = true, lastMove = null) {
   const botColor = g.color === "w" ? "b" : "w";
   setBars(
     { name: bot.name, emoji: botFace(bot.id), color: botColor, status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + clock(botColor) },
-    { name: "You", emoji: "🙂", color: g.color, status: clock(g.color) },
+    { name: "You", pencil: !g.over, emoji: "🙂", color: g.color, status: clock(g.color) },
     game,
   );
   setMoveList(game.history(), false, 1, history);

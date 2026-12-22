@@ -478,7 +478,7 @@ function render() {
   const oppName = opponentName();
   setBars(
     { name: rec.players?.[opp] ? escapeHtml(oppName) : "Waiting…", emoji: avatarFace(rec.players?.[opp] ? avatarOf(rec, opp) : "❔"), color: opp, status: oppStatus + clock(opp) },
-    { name: "You", emoji: avatarFace(avatarOf(rec, O.color)), color: O.color, status: (O.sending ? "sending… " : "") + clock(O.color) },
+    { name: "You", pencil: rec.status === "playing", emoji: avatarFace(avatarOf(rec, O.color)), color: O.color, status: (O.sending ? "sending… " : "") + clock(O.color) },
     game,
   );
   const history = game.history({ verbose: true });

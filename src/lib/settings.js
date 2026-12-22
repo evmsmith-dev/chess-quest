@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   turnAlerts: true, // online games: sound, vibration and a badge when it's your move and you've looked away
   legalDots: true, // dots on the squares the picked-up piece can go to
   coordinates: true,
+  arrows: true, // the pencil: your own arrows and marks on the board, in games and puzzles
   materialBar: true, // games: the bar under the board that shows who's ahead in pieces
   autoQueen: false, // skip the promotion choice
   dragMoves: true, // pieces can be dragged as well as tapped

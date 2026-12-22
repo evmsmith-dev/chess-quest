@@ -8,6 +8,7 @@
 import { buzz } from "./haptics.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { TILT, cellAt, pieceBox, standAt, project, unproject } from "../lib/tilt.js";
+import { noInk, hasInk, withStroke, inkShapes, inkViewBox } from "../lib/ink.js";
 
 const FILES = "abcdefgh";
 const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
@@ -81,6 +82,9 @@ export class Board {
     this.numberEls = []; // the little numbers on premoves
     this.drag = null;
     this.tilted = false;
+    this.ink = noInk(); // the player's own arrows and marks
+    this.drawing = false; // the pencil is on: strokes draw, and pieces can't move
+    this.stroke = null; // the one being drawn: { from, to, pointerId }
 
     el.classList.add("board");
     el.setAttribute("role", "group");
@@ -90,7 +94,11 @@ export class Board {
     this.layer = document.createElement("div");
     this.layer.className = "pieces";
     this.layer.setAttribute("aria-hidden", "true");
-    el.append(this.squaresEl, this.layer);
+    this.inkEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    this.inkEl.setAttribute("class", "ink");
+    this.inkEl.setAttribute("aria-hidden", "true");
+    this.inkEl.setAttribute("preserveAspectRatio", "none");
+    el.append(this.squaresEl, this.layer, this.inkEl);
     this.squareEls = {};
     for (let rank = 7; rank >= 0; rank--) {
       for (let file = 0; file < 8; file++) {
@@ -114,7 +122,7 @@ export class Board {
     el.addEventListener("pointerdown", (e) => this.pointerDown(e));
     el.addEventListener("pointermove", (e) => this.pointerMove(e));
     el.addEventListener("pointerup", (e) => this.pointerUp(e));
-    el.addEventListener("pointercancel", () => this.cancelDrag());
+    el.addEventListener("pointercancel", () => { this.cancelDrag(); this.endStroke(); });
     el.addEventListener("lostpointercapture", () => { if (this.drag?.dragging) this.cancelDrag(); });
     el.addEventListener("contextmenu", (e) => e.preventDefault());
     // Keyboard: Enter/Space activate a square (a pointer tap is handled on pointerdown instead).
@@ -142,6 +150,7 @@ export class Board {
     this.focusSquare = focusable.dataset.square;
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
     for (const el of this.numberEls) this.placeEl(el, el.dataset.on);
+    this.showInk();
   }
 
   setOrientation(color) {
@@ -158,6 +167,7 @@ export class Board {
     this.el.classList.toggle("is-tilted", tilted);
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
     for (const el of this.numberEls) this.placeEl(el, el.dataset.on);
+    this.showInk();
   }
 
   /** Grid position of a square for this orientation: [col, row] from the top left. */
@@ -221,6 +231,7 @@ export class Board {
     this.pieceEls = next;
     this.pieces = { ...pieces };
     if (this.selected && !pieces[this.selected]) this.deselect();
+    this.showInk(); // arrows stop short of pieces
     this.updateLabels();
     // Let the layout settle before transitions come back on.
     if (!animate) requestAnimationFrame(() => this.layer.classList.remove("no-anim"));
@@ -235,7 +246,8 @@ export class Board {
   updateLabels() {
     for (const [square, button] of Object.entries(this.squareEls)) {
       const code = this.pieces[square];
-      const extra = this.marks[square]?.label;
+      const drawn = [this.ink.marks.includes(square) && "marked", ...this.ink.arrows.filter(([from]) => from === square).map(([, to]) => `arrow to ${to}`)];
+      const extra = [this.marks[square]?.label, ...drawn].filter(Boolean).join(", ");
       button.setAttribute("aria-label", `${square}${code ? `, ${pieceName(code)}` : ""}${extra ? `, ${extra}` : ""}`);
     }
   }
@@ -280,6 +292,45 @@ export class Board {
       this.marks[square] = { label: `premove ${list.join(" and ")}` };
       return el;
     });
+  }
+
+  // ---------- The pencil ----------
+
+  /** Turns drawing on or off. What's drawn stays. */
+  setDrawing(on) {
+    this.drawing = on;
+    this.endStroke();
+    this.cancelDrag();
+    this.deselect();
+    this.el.classList.toggle("is-drawing", on);
+  }
+
+  clearInk() {
+    if (!hasInk(this.ink) && !this.stroke) return;
+    this.ink = noInk();
+    this.endStroke();
+  }
+
+  draw(from, to) {
+    this.ink = withStroke(this.ink, from, to);
+    this.updateLabels();
+  }
+
+  /** Forgets the stroke being drawn, and shows the ink as it is. */
+  endStroke() {
+    if (this.stroke) this.squareEls[this.stroke.from].classList.remove("is-selected");
+    this.stroke = null;
+    this.showInk();
+    this.updateLabels();
+  }
+
+  showInk() {
+    if (!this.inkEl) return; // still being set up
+    const s = this.stroke;
+    // An arrow shows while it's being drawn.
+    const ink = s?.to && s.to !== s.from ? { ...this.ink, arrows: [...this.ink.arrows.filter(([a, b]) => a !== s.from || b !== s.to), [s.from, s.to]] } : this.ink;
+    this.inkEl.setAttribute("viewBox", inkViewBox(this.tilted));
+    this.inkEl.innerHTML = hasInk(ink) ? inkShapes(ink, { coords: (square) => this.coords(square), tilted: this.tilted, pieceOn: (square) => Boolean(this.pieces?.[square]) }) : "";
   }
 
   // ---------- Selecting and moving ----------
@@ -329,6 +380,14 @@ export class Board {
 
   /** A tap (or keyboard press) on a square. Returns what happened. */
   tap(square, { keyboard = false } = {}) {
+    if (this.drawing) {
+      // Keyboard: the first square, then the one the arrow goes to (or the same one, to mark it).
+      const from = this.stroke?.from;
+      if (!from) { this.stroke = { from: square, to: null }; this.squareEls[square].classList.add("is-selected"); return "draw"; }
+      this.draw(from, square);
+      this.endStroke();
+      return "draw";
+    }
     if (this.selected) {
       if (square === this.selected) { this.deselect(); return "deselect"; }
       if (this.tryMove(this.selected, square)) return "move";
@@ -377,6 +436,12 @@ export class Board {
     e.preventDefault(); // no text selection, no focus ring flash, no page scroll from the board
     this.squareEls[square].focus({ preventScroll: true });
     this.setFocus(square);
+    if (this.drawing) {
+      this.endStroke();
+      this.stroke = { from: square, to: square, pointerId: e.pointerId };
+      try { this.el.setPointerCapture(e.pointerId); } catch { /* old browsers */ }
+      return;
+    }
     const wasSelected = this.selected === square;
     if (this.selected && !wasSelected && (!this.canPick(square) || this.targets.includes(square))) {
       this.tap(square); // a move to a target (a premove's can hold your own piece), or an illegal tap
@@ -401,6 +466,12 @@ export class Board {
   }
 
   pointerMove(e) {
+    if (this.stroke && e.pointerId === this.stroke.pointerId) {
+      e.preventDefault();
+      const to = this.squareAt(e.clientX, e.clientY);
+      if (to !== this.stroke.to) { this.stroke.to = to; this.showInk(); }
+      return;
+    }
     const drag = this.drag;
     if (!drag || e.pointerId !== drag.pointerId) return;
     if (!drag.dragging) {
@@ -440,6 +511,13 @@ export class Board {
   }
 
   pointerUp(e) {
+    if (this.stroke && e.pointerId === this.stroke.pointerId) {
+      const { from } = this.stroke;
+      const { to } = this.stroke;
+      if (to) { this.draw(from, to); buzz("tap"); } // let go off the board: nothing
+      this.endStroke();
+      return;
+    }
     const drag = this.drag;
     if (!drag || e.pointerId !== drag.pointerId) return;
     this.drag = null;
