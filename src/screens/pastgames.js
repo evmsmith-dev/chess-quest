@@ -3,20 +3,23 @@
 // the opening's name, the best move of the game and the biggest mistakes (the same checks as the
 // game review), and how it ended. At a mistake, 🎯 Try it looks for the better move. Watching
 // never changes the rating, badges or Second chances: those counted when the game was played.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
+// ♟ Play from here starts a practice game at the moment on the board (playFromHere in game.js).
+import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, gameOutcome, DRAW_RULE } from "../chess/rules.js";
 import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
 import { openingAt } from "../lib/openings.js";
-import { botById } from "../content/bots.js";
+import { BOTS, botById } from "../content/bots.js";
 import { coachFace, botFace, avatarFace, playIcon } from "../ui/faces.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
-import { openScreen } from "../ui/overlays.js";
+import { openScreen, openOverlay, closeTopThen } from "../ui/overlays.js";
+import { readJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { findMoments } from "./review.js";
-import { confirm } from "./game.js";
+import { confirm, playFromHere } from "./game.js";
+import { momentName } from "../lib/practice.js";
 
 const byId = (id) => document.getElementById(id);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -206,9 +209,7 @@ async function watch(id) {
   W = mine;
   openScreen("play", { onLeave: () => { if (W === mine) { W.token++; W = null; } renderList(); } });
   useMode(mode);
-  const { name } = opponentOf(game);
-  const date = new Date(game.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  setTitle(game.mode === "friend" ? "Replay" : `Replay: you vs ${name.replace(/&amp;/g, "&")}`, `${date} · ${resultOf(game).text}`);
+  showTitle();
   board.setOrientation(game.mode === "friend" ? "w" : game.you);
   board.setMovable(null);
   show(0);
@@ -220,6 +221,12 @@ async function watch(id) {
   say(`Let's watch the game. I'll stop when there's something to see.`, "info");
   controls();
   mine.timer = setTimeout(() => { if (W === mine) resume(); }, 900);
+}
+
+function showTitle() {
+  const { game } = W;
+  const date = new Date(game.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  setTitle(game.mode === "friend" ? "Replay" : `Replay: you vs ${opponentOf(game).name.replace(/&amp;/g, "&")}`, `${date} · ${resultOf(game).text}`);
 }
 
 /** Puts the position after `ply` moves on the board. `move` animates the last one. */
@@ -236,8 +243,8 @@ function show(ply, { animate = false } = {}) {
   const top = bottom === "w" ? "b" : "w";
   const bar = (c) => ({ name: escapeHtml(nameOf(w.game, c)), emoji: barFace(w.game, c), color: c });
   setBars(bar(top), bar(bottom), g);
-  setReplayMoves(w.history.map((m) => m.san), ply, jumpTo);
   w.position = g;
+  setReplayMoves(w.history.map((m) => m.san), ply, jumpTo);
 }
 
 function barFace(game, color) {
@@ -371,6 +378,8 @@ function controls() {
   const w = W;
   const end = w.ply >= w.history.length && !w.playing && !w.note;
   const kept = findPastGame(w.game.id)?.kept;
+  // While it's stopped, unless the game is over on the board (checkmate, stalemate).
+  byId("play-here").hidden = !w.notes || w.playing || w.trying || Boolean(gameOutcome(w.position));
   if (!w.notes) { setControls([]); return; }
   const speedButton = { label: SPEEDS[speed][0], id: "replay-speed", ariaLabel: `Speed: ${SPEEDS[speed][0]}. Tap to change`, onClick: changeSpeed };
   if (w.playing) {
@@ -402,6 +411,73 @@ function controls() {
     speedButton,
     { label: w.note ? "▶ Continue" : "▶ Play", id: "replay-play", kind: "primary", onClick: resume },
   ]);
+}
+
+// ---------- Play from here ----------
+
+let choice = null; // { bot, friend, color, others } in the pop-up
+
+byId("play-here").addEventListener("click", () => {
+  const { game, position, ply } = W;
+  const prefs = readJson("gamePrefs", {});
+  const bot = botById(game.bot) || botById(prefs.level) || BOTS[0];
+  choice = { bot: bot.id, first: bot.id, friend: game.mode === "friend", others: false, color: game.you || position.turn() };
+  byId("here-title").textContent = `Play from ${momentName(ply)}`;
+  drawChoice();
+  openOverlay("here-overlay", { focus: "#here-start" });
+});
+
+function drawChoice() {
+  const { bot, first, friend, others, color } = choice;
+  const card = (id, face, name, on) => `<button type="button" class="here-choice" data-here="${id}" aria-pressed="${on}"><span aria-hidden="true">${face}</span>${name}</button>`;
+  // The bot in the first place is the one from the game, or the one picked instead.
+  byId("here-who").innerHTML = card("bot", botFace(bot), botById(bot).name, !friend && !others) + card("others", botFace(BOTS.find((b) => b.id !== first && b.id !== bot).id), "Another bot", others) + card("friend", playIcon("friend"), "Friend here", friend);
+  byId("here-bots").hidden = !others;
+  byId("here-bots").innerHTML = others ? BOTS.filter((b) => b.id !== first).map((b) => card(`bot:${b.id}`, botFace(b.id), b.name, false)).join("") : "";
+  byId("here-color").hidden = friend;
+  for (const b of byId("here-color").querySelectorAll("[data-here-color]")) b.setAttribute("aria-pressed", String(b.dataset.hereColor === color));
+  byId("here-start").disabled = others;
+}
+
+byId("here-overlay").addEventListener("click", (e) => {
+  const side = e.target.closest("[data-here-color]");
+  if (side) { choice.color = side.dataset.hereColor; drawChoice(); return; }
+  const picked = e.target.closest("[data-here]")?.dataset.here;
+  if (!picked) return;
+  const id = picked.startsWith("bot:") ? picked.slice(4) : null;
+  if (id) choice.bot = id;
+  choice.friend = picked === "friend";
+  choice.others = picked === "others";
+  drawChoice();
+  byId("here-who").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+});
+
+byId("here-start").addEventListener("click", () => {
+  const w = W;
+  const { bot, friend, color } = choice;
+  if (!w) return;
+  const { ply } = w;
+  const prefs = readJson("gamePrefs", {});
+  const { helpers } = botById(bot);
+  closeTopThen(() => {
+    if (W !== w) return;
+    playFromHere({
+      ...(friend
+        ? { level: "friend", color: "w", names: w.game.names || {}, coach: false, hints: false }
+        : { level: bot, color, coach: prefs.coach ?? helpers, hints: prefs.hints ?? true }),
+      moves: w.game.moves.slice(0, ply),
+      past: w.game,
+      onExit: () => { if (W === w) backToReplay(ply); },
+    });
+  });
+});
+
+/** After practice: the replay again, at the moment it started from. */
+function backToReplay(ply) {
+  useMode(mode);
+  showTitle();
+  board.setOrientation(W.game.mode === "friend" ? "w" : W.game.you);
+  goTo(ply, { comment: true });
 }
 
 /** At a mistake: find the better move on the board. */

@@ -47,6 +47,7 @@ export function useMode(handlers) {
   byId("controls").classList.remove("is-quiz"); // a lesson quiz stacks its answers; nothing else should
   byId("coach").hidden = true;
   byId("offer").hidden = true;
+  byId("play-here").hidden = true;
   byId("task-dots").hidden = true;
   byId("move-list").hidden = true;
   setBars(null, null);
@@ -321,9 +322,11 @@ function answerConfirm(yes) {
 export function cancelConfirm() { if (confirming) answerConfirm(false); }
 
 /** The game menu (⋯ More). Online games show only what applies to them. */
-export function openGameMenu({ online = false } = {}) {
+/** `practice`: a game started with Play from here, which has no New game. */
+export function openGameMenu({ online = false, practice = false } = {}) {
   byId("menu-overlay").dataset.kind = online ? "online" : "game";
   for (const id of ["menu-draw", "menu-resign", "menu-new"]) byId(id).hidden = online;
+  if (practice) byId("menu-new").hidden = true;
   openOverlay("menu-overlay");
 }
 

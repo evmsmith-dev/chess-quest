@@ -6,12 +6,13 @@ import { botMove, bestMove, scorePositions } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
 import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
-import { openOverlay, closeTopThen, openScreen, currentScreen } from "../ui/overlays.js";
+import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { startReview } from "./review.js";
 import { addPastGame } from "../lib/pastgames.js";
+import { momentName, howItWent, practiceResult } from "../lib/practice.js";
 import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
 import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
@@ -53,6 +54,21 @@ export function newFriendGame({ names, autoFlip, undo }) {
   begin({ level: "friend", color: "w", names, autoFlip, undo, coach: false, hints: false, moves: [] });
 }
 
+/**
+ * Play from here: practice from a moment of a past game, on top of its replay. `moves` are the
+ * moves up to there; `level` is a bot or "friend"; onExit puts the replay back.
+ * With `from` set, a game is never saved and never counts (save() and finishIfOver() stop there).
+ */
+export function playFromHere({ moves, past, onExit, ...options }) {
+  begin({ topics: [], shown: [], time: null, ...options, moves, from: { moves, past, options, onExit, open: false } });
+}
+/** The same moment again. */
+function restart() {
+  const { from } = g;
+  g.token++; // ignore a reply still on its way
+  begin({ topics: [], shown: [], time: null, ...from.options, moves: from.moves, from });
+}
+
 /** Continues a saved game: "bot" or "friend". */
 export function resumeGame(kind = "bot") {
   const saved = kind === "friend" ? savedFriendGame() : savedGame();
@@ -82,27 +98,34 @@ function begin(saved) {
   for (const uci of saved.moves) game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   g = { ...saved, game, thinking: false, over: null, token: 0, hintsUsed: saved.hintsUsed || 0, undosUsed: saved.undosUsed || 0, coachPending: null, clue: null, praise: "", remark: "", topics: saved.topics || [], shown: saved.shown || [] };
   startClock(saved);
-  if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
+  if (g.from ? !g.from.open : currentScreen() !== "play") {
+    if (g.from) g.from.open = true; // a screen of its own, so Back returns to the replay
+    openScreen("play", { onLeave: leave });
+  }
   useMode(mode);
   if (isFriend()) {
-    setTitle("Two players", `${nameOf("w")} vs ${nameOf("b")}`);
+    setTitle("Two players", g.from ? practiceTitle() : `${nameOf("w")} vs ${nameOf("b")}`);
     board.setOrientation(g.autoFlip ? game.turn() : "w");
     render(false);
     save();
     setMessage(game.history().length ? turnMessage() : `${label("w")} moves first. Pass the device after each move.`);
     return;
   }
-  setTitle(BOT[g.level].name, g.color === "w" ? "You play White" : "You play Black", botFace(BOT[g.level].id));
+  setTitle(BOT[g.level].name, g.from ? practiceTitle() : g.color === "w" ? "You play White" : "You play Black", botFace(BOT[g.level].id));
   board.setOrientation(g.color);
   render(false);
   controls();
   save();
   if (game.turn() !== g.color) botTurn();
+  else if (g.from) setMessage(`${yourMove()} What would you play this time?`);
   // The bot says hello unless the coach (and its chatter) is switched off in Settings.
   else setMessage(game.history().length ? yourMove() : `${setting("coach") ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
 }
 
+const practiceTitle = () => `From ${momentName(g.from.moves.length)} · Practice`;
+
 function leave() {
+  const from = g?.from;
   if (g) {
     g.token++; // ignore a reply still on its way
     clearInterval(g.ticker);
@@ -110,10 +133,11 @@ function leave() {
   }
   g = null;
   hooks.onChange();
+  from?.onExit();
 }
 
 function save() {
-  if (!g) return;
+  if (!g || g.from) return;
   if (g.over) { writeJson(slot(), null); hooks.onChange(); return; }
   chargeClock();
   const { level, color, coach, undo, hints, hintsUsed, undosUsed, names, autoFlip, topics, shown, minutes, time } = g;
@@ -193,6 +217,7 @@ function render(animate = true, lastMove = null) {
 
 function controls() {
   if (!g) return;
+  if (g.from) { practiceControls(); return; }
   if (g.over) {
     setControls([
       { label: "✨ New", ariaLabel: "New game", onClick: () => openNewGame(isFriend() ? "friend" : "bot") },
@@ -216,6 +241,22 @@ function controls() {
     // With the help button there, flipping the board moves to the game menu (⋯ More).
     ...(g.hints ? [] : [{ label: "⇅ Flip", ariaLabel: "Flip the board", onClick: flip }]),
     { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu() },
+  ]);
+}
+
+/** Practice: Restart goes back to the moment it started from (so there's no Undo). */
+function practiceControls() {
+  const again = { label: g.over ? "↺ Try again" : "↺ Restart", id: "ctl-restart", ariaLabel: g.over ? "Try again" : `Restart from ${momentName(g.from.moves.length)}`, onClick: restart };
+  if (g.over) {
+    setControls([{ label: "‹ See replay", id: "ctl-replay", onClick: goBack }, { ...again, kind: "primary" }]);
+    return;
+  }
+  const help = !isFriend() && g.hints;
+  setControls([
+    ...(help ? [{ label: HELP_LABEL[g.clue?.step || 0], id: "ctl-help", kind: "help", onClick: helpMe, disabled: g.thinking || g.coachPending || Boolean(g.clue?.loading) || g.game.turn() !== g.color }] : []),
+    { ...again, disabled: g.game.history().length === g.from.moves.length },
+    ...(help ? [] : [{ label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => { flip(); if (isFriend()) render(false); } }]),
+    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ practice: true }) },
   ]);
 }
 
@@ -387,6 +428,7 @@ function finishIfOver(forced) {
   g.thinking = false;
   g.flipping = false;
   render(false);
+  if (g.from) { practiceOver(outcome); return true; }
   save();
   // Kept in Past games, to watch again.
   const moves = g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || ""));
@@ -433,6 +475,27 @@ function finishIfOver(forced) {
     setMessage(won ? "You won! 🎉" : outcome.reason === "timeoutDraw" ? "Time ran out: it's a draw." : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
   }, 700);
   return true;
+}
+
+/** The end of a practice game: nothing is counted or kept. */
+function practiceOver(outcome) {
+  const winner = outcome.result;
+  const draw = winner === "draw";
+  const friend = isFriend();
+  const won = friend ? !draw : winner === g.color;
+  const { from } = g;
+  setTimeout(() => {
+    if (!g || g.over !== outcome) return;
+    play(draw ? "draw" : won ? "win" : "lose");
+    buzz(won ? "win" : "lose");
+    if (won) window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
+    const ply = from.moves.length;
+    const said = friend
+      ? { emoji: draw ? "🤝" : "🏆", title: draw ? "Draw" : `${nameOf(winner)} wins!`, text: `That's how it went from ${momentName(ply)}. Want another go?` }
+      : practiceResult(draw ? "draw" : won ? "won" : "lost", howItWent(from.past, g.color), { bot: BOT[g.level].name, ply });
+    showResult({ ...said, rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined, secondary: ["See replay", goBack], primary: ["↺ Try again", restart] });
+    setMessage(draw ? drawMessage(outcome.reason) : friend ? `${label(winner)} wins! 🎉` : won ? "You won! 🎉" : `${BOT[g.level].name} won this time.`);
+  }, 700);
 }
 
 // ---------- The clock (bot games, if chosen in the picker) ----------
