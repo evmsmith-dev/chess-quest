@@ -14,7 +14,7 @@ const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "
 const DRAG_START_PX = 6;
 
 // Every piece style and its file. Each file is fetched the first time its style is needed.
-const STYLE_FILES = { classic: "standard", soft: "soft", bold: "bold", clay: "clay", paper: "paper", shapes: "shapes", tokens: "tokens", stone: "stone", metal: "metal" };
+const STYLE_FILES = { classic: "standard", soft: "soft", bold: "bold", clay: "clay", paper: "paper", shapes: "shapes", tokens: "tokens", stone: "stone", metal: "metal", skysea: "skysea", gold: "gold", porcelain: "porcelain", moon: "moon", modern: "modern" };
 export const PIECE_STYLES = Object.keys(STYLE_FILES);
 const sprites = new Map();
 

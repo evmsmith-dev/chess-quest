@@ -23,7 +23,7 @@ const colorsOf = (board) => {
 };
 
 test("every look can be backed up and restored", () => {
-  assert.equal(choices("board").length, 10);
+  assert.equal(choices("board").length, 16);
   for (const look of ["board", "pieces", "boardView"]) {
     for (const value of choices(look)) {
       const { data } = readBackup(JSON.stringify({ app: "chess-quest", version: 1, data: { settings: { [look]: value } } }));
@@ -34,6 +34,16 @@ test("every look can be backed up and restored", () => {
 
 test("every board has all four colors", () => {
   for (const board of choices("board")) assert.deepEqual(Object.keys(colorsOf(board)).sort(), ["coord-on-dark", "coord-on-light", "sq-dark", "sq-light"], board);
+});
+
+test("the framed picture boards: coordinates can be read (3 to 1), and each has its picture", () => {
+  const pictures = read("vendor/boards/boards.css");
+  for (const board of ["bluemarble", "rosemarble", "terracotta", "ice", "lagoon", "sunset"]) {
+    const c = colorsOf(board);
+    for (const tone of ["light", "dark"]) assert.ok(contrast(c[`coord-on-${tone}`], c[`sq-${tone}`]) >= 3, `${board}: ${tone}`);
+    assert.ok(pictures.includes(`[data-board="${board}"] { --picture: url("${board}.webp"); --edge: `), board);
+    assert.ok(readFileSync(new URL(`../../vendor/boards/${board}.webp`, import.meta.url)).length > 5000, board);
+  }
 });
 
 test("High contrast: squares, pieces and coordinates all stand out (4.5 to 1)", () => {

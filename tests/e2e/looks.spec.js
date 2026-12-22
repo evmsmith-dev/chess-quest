@@ -17,8 +17,8 @@ test("every look can be picked in Board and pieces, is saved, and fits with big 
   await page.locator("#settings-btn").click();
   await page.locator("#look-btn").click();
   for (const [group, setting, values] of [
-    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble", "green"]],
-    ["#piece-options", "pieces", ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "classic"]],
+    ["#board-options", "board", ["blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble", "bluemarble", "rosemarble", "terracotta", "ice", "lagoon", "sunset", "green"]],
+    ["#piece-options", "pieces", ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "skysea", "gold", "porcelain", "moon", "modern", "classic"]],
     ["#view-options", "boardView", ["tilted", "overhead"]],
   ]) {
     for (const value of values) {
@@ -43,7 +43,7 @@ for (const [board, color] of [["slate", "rgb(123, 133, 146)"], ["evening", "rgb(
   });
 }
 
-for (const style of ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal"]) {
+for (const style of ["soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "skysea", "gold", "porcelain", "moon", "modern"]) {
   test(`the ${style} pieces show everywhere, and every drawing exists`, async ({ page }) => {
     await openApp(page, { storage: { settings: { pieces: style } } });
     await openLesson(page);
@@ -120,7 +120,7 @@ test("the preview shows each choice at once, and stays in view while scrolling",
   await expect(preview.locator('[data-square="a1"]')).toHaveCSS("background-color", "rgb(123, 133, 146)");
   // Each color's button keeps its own colors, whichever is chosen.
   const swatches = await page.locator("#board-options .swatch").evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundImage));
-  expect(new Set(swatches).size).toBe(10);
+  expect(new Set(swatches).size).toBe(16);
   await page.locator('#piece-options [value="soft"]').click();
   await expect(preview.locator('[data-on="g1"] use')).toHaveAttribute("href", "#soft-wk");
   await page.locator('#view-options [value="tilted"]').click();
@@ -235,11 +235,36 @@ for (const view of ["overhead", "tilted"]) {
   });
 }
 
+test("each framed board shows its own picture and frame, and a chosen piece's square stands out", async ({ page }) => {
+  await openApp(page);
+  await openLesson(page);
+  await square(page, "g1").click();
+  for (const board of ["bluemarble", "rosemarble", "terracotta", "ice", "lagoon", "sunset"]) {
+    await page.evaluate((board) => { document.documentElement.dataset.board = board; }, board);
+    const seen = await page.evaluate(async (board) => {
+      const image = new Image();
+      image.src = `vendor/boards/${board}.webp`;
+      await image.decode();
+      const square = document.querySelector('#board [data-square="g1"]');
+      return {
+        layers: getComputedStyle(document.querySelector("#board .squares"), "::before").backgroundImage,
+        square: getComputedStyle(square).backgroundColor,
+        ring: getComputedStyle(square, "::before").boxShadow,
+        width: image.naturalWidth,
+        loose: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    }, board);
+    expect(seen.layers).toMatch(new RegExp(`^url\\("[^"]*/vendor/boards/${board}\\.webp"\\), linear-gradient.*linear-gradient`));
+    expect(seen).toMatchObject({ square: "rgba(0, 0, 0, 0)", ring: expect.stringContaining("rgb(255, 200, 61)"), width: 960 });
+    expect(seen.loose).toBeLessThanOrEqual(0);
+  }
+});
+
 test("3D sets: a bishop is clearly taller than a pawn, so they're easy to tell apart on a phone", async ({ page }) => {
   await openApp(page);
   const heights = await page.evaluate(async () => {
     const out = {};
-    for (const style of ["stone", "metal"]) {
+    for (const style of ["stone", "metal", "skysea", "gold", "porcelain", "moon", "modern"]) {
       const svg = new DOMParser().parseFromString(await (await fetch(`vendor/pieces/${style}.svg`)).text(), "image/svg+xml");
       for (const piece of ["wb", "wp", "bb", "bp"]) {
         const image = new Image();
@@ -255,5 +280,5 @@ test("3D sets: a bishop is clearly taller than a pawn, so they're easy to tell a
     }
     return out;
   });
-  for (const set of ["stone-w", "stone-b", "metal-w", "metal-b"]) expect(heights[`${set}b`] / heights[`${set}p`], JSON.stringify(heights)).toBeGreaterThan(1.35);
+  for (const set of ["stone", "metal", "skysea", "gold", "porcelain", "moon", "modern"].flatMap((style) => [`${style}-w`, `${style}-b`])) expect(heights[`${set}b`] / heights[`${set}p`], JSON.stringify(heights)).toBeGreaterThan(1.35);
 });

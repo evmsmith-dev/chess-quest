@@ -16,7 +16,8 @@ Soft 3D pieces (soft.svg)
 
 Drawn for Chess Quest; not based on the pieces above.
 
-Bold, Clay, Paper cut, Shapes, Tokens, Polished stone and Silver & bronze pieces
-(bold.svg, clay.svg, paper.svg, shapes.svg, tokens.svg, stone.svg, metal.svg)
+Bold, Clay, Paper cut, Shapes, Tokens, Polished stone, Silver & bronze, Sky and sea, Gold & onyx,
+Porcelain, Moon & stars and Modern pieces (bold.svg, clay.svg, paper.svg, shapes.svg, tokens.svg,
+stone.svg, metal.svg, skysea.svg, gold.svg, porcelain.svg, moon.svg, modern.svg)
 
 Drawn for Chess Quest; not based on the pieces above.

@@ -33,9 +33,15 @@
 [data-board="candy"] { --sq-light: #fff3e8; --sq-dark: #ea9db8; --coord-on-light: #a34468; --coord-on-dark: #64213c; }
 /* High contrast: the blue is as far from black as from white, so both colors of pieces stand out on it. */
 [data-board="contrast"] { --sq-light: #ffffff; --sq-dark: #3278bd; --coord-on-light: #1d5288; --coord-on-dark: #ffffff; }
-/* The wood and the marble are pictures: vendor/boards/boards.css. */
+/* From here on the boards are pictures: vendor/boards/boards.css. */
 [data-board="realwood"] { --sq-light: #ddba8a; --sq-dark: #764a2f; --coord-on-light: #5a3820; --coord-on-dark: #f7e6c9; }
 [data-board="greenmarble"] { --sq-light: #ecdfc7; --sq-dark: #62907a; --coord-on-light: #35604a; --coord-on-dark: #fffbef; }
+[data-board="bluemarble"] { --sq-light: #e8e9e8; --sq-dark: #5d7fa6; --coord-on-light: #2f4c6e; --coord-on-dark: #ffffff; }
+[data-board="rosemarble"] { --sq-light: #f1e3d8; --sq-dark: #b9797c; --coord-on-light: #7d3f44; --coord-on-dark: #ffffff; }
+[data-board="terracotta"] { --sq-light: #ead5b4; --sq-dark: #b86744; --coord-on-light: #84402a; --coord-on-dark: #fff8ec; }
+[data-board="ice"] { --sq-light: #eaf4fa; --sq-dark: #82b5d4; --coord-on-light: #2f6384; --coord-on-dark: #0f3a55; }
+[data-board="lagoon"] { --sq-light: #f1e6c8; --sq-dark: #41a2a2; --coord-on-light: #1c6467; --coord-on-dark: #06302f; }
+[data-board="sunset"] { --sq-light: #f8e3dd; --sq-dark: #ce7c89; --coord-on-light: #8a3f55; --coord-on-dark: #3d0f2a; }
 :root[data-theme="dark"] {
   --bg: #0f1f19;
   --card: #1a2f27;
@@ -739,7 +745,7 @@ html.no-coords .coord { display: none; }
 .look-choices .setting-label:first-child { margin-top: 0; }
 .look-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .look-tiles.is-pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* Three to a row, then the last four in pairs. */
+/* Three to a row, then the longer names in pairs. */
 .look-tiles.is-colors { display: flex; flex-wrap: wrap; }
 .look-tiles.is-colors button { flex: 1 1 30%; }
 .look-tiles.is-colors button:nth-child(n + 7) { flex-basis: 40%; }
