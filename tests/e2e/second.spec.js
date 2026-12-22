@@ -103,7 +103,7 @@ test("a new player can find out what it is, and start a game from there", async 
   await openApp(page);
   await page.locator("#challenges-btn").click();
   // Something they can do right away comes first.
-  expect(await page.locator("#set-list button").evaluateAll((all) => all.slice(0, 4).map((b) => b.id))).toEqual(["trainer-btn", "trainer-help", "drill-btn", "second-card"]);
+  expect(await page.locator("#set-list button").evaluateAll((all) => all.slice(0, 5).map((b) => b.id))).toEqual(["trainer-btn", "trainer-help", "drill-btn", "duel-btn", "second-card"]);
   await page.locator("#second-card").click();
   await expect(page.locator("#second-overlay .how-steps li")).toHaveCount(3);
   await expect(page.locator("#second-play")).toBeInViewport({ ratio: 0.9 });
@@ -118,7 +118,7 @@ test("a new player can find out what it is, and start a game from there", async 
 test("with positions ready, the card starts a round and the ? explains", async ({ page }) => {
   await openApp(page, withCards(FREE_QUEEN));
   await page.locator("#challenges-btn").click();
-  expect(await page.locator("#set-list .set-card").evaluateAll((all) => all.slice(0, 3).map((b) => b.id))).toEqual(["trainer-btn", "second-btn", "drill-btn"]);
+  expect(await page.locator("#set-list .set-card").evaluateAll((all) => all.slice(0, 4).map((b) => b.id))).toEqual(["trainer-btn", "second-btn", "drill-btn", "duel-btn"]);
   await expect(page.locator("#second-btn")).toContainText("Fix mistakes from your own games");
   const help = await page.locator("#second-help").boundingBox();
   expect(Math.min(help.width, help.height)).toBeGreaterThanOrEqual(44);

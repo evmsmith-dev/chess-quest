@@ -1036,3 +1036,30 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .past-empty, .past-note { color: var(--muted); text-align: center; margin: 16px 8px; }
 .past-note { margin: 0 0 8px; color: var(--text); }
 .result-saved { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+
+/* ---------- Puzzle duel ---------- */
+#duel-resume { width: 100%; }
+.duel-player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 14px 0; }
+.duel-score { display: grid; gap: 4px; padding: 8px 12px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+.duel-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.duel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.duel-row:not(.is-turn) .duel-name { color: var(--muted); }
+.duel-pips { display: flex; gap: 4px; flex: none; }
+/* The number says the points, so nobody has to go by the color. */
+.duel-pip { box-sizing: border-box; display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid transparent; background: var(--bg); color: var(--muted); font-size: 0.82rem; font-weight: 700; line-height: 1; }
+.duel-pip.is-now { border-color: #ffc83d; color: var(--text); }
+.duel-pip.is-2 { background: #23794f; color: #fff; }
+.duel-pip.is-1 { background: #ffc83d; color: #1b1b1b; }
+.duel-pip.is-0 { background: #56655f; color: #fff; }
+.duel-total { flex: none; min-width: 44px; text-align: right; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.duel-total strong { font-size: 1.1rem; }
+.duel-time { display: block; color: var(--muted); font-size: 0.75rem; }
+.duel-sides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 6px 0 10px; text-align: center; }
+.duel-side { display: grid; min-width: 0; }
+.duel-side strong { font-size: 2.2rem; line-height: 1.1; }
+.duel-side.is-winner strong { color: var(--primary-dark); }
+.duel-side small, .duel-to, .duel-rounds span:not(.duel-pip), .duel-wins { color: var(--muted); }
+.duel-rounds { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.duel-rounds li { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; padding: 3px 8px; border-radius: 10px; background: var(--bg); font-size: 0.9rem; }
+.duel-rounds .duel-pip:not([class*="is-"]) { background: var(--card); }
+.duel-wins { margin: 0 0 6px; text-align: center; font-size: 0.9rem; }

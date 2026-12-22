@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: two score circles, for a Puzzle duel. Original drawing. -->
+<defs><radialGradient id="r4fb477" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#9ed6b4"/><stop offset=".5" stop-color="#4fb477"/><stop offset="1" stop-color="#398256"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<circle cx="68" cy="68" r="54" fill="url(#r4fb477)"/><path d="M66 36 L75 55 L96 58 L81 73 L84 94 L66 84 L48 94 L51 73 L36 58 L57 55 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="130" cy="126" r="58" fill="url(#rffc83d)" stroke="#fff" stroke-width="6"/><path d="M130 96 L139 115 L160 118 L145 133 L148 154 L130 144 L112 154 L115 133 L100 118 L121 115 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+</svg>
