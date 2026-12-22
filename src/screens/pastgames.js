@@ -4,6 +4,7 @@
 // game review), and how it ended. At a mistake, 🎯 Try it looks for the better move. Watching
 // never changes the rating, badges or Second chances: those counted when the game was played.
 // ♟ Play from here starts a practice game at the moment on the board (playFromHere in game.js).
+import { liveCoach } from "../ui/characters.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
 import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
@@ -203,7 +204,7 @@ function progress(fraction) {
 /** A message with Coach Knightly beside it (when he's on in Settings). */
 function say(html, tone = "", mood = "happy") {
   if (!setting("coach")) { setMessage(html, tone); return; }
-  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>`, tone);
+  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${(mood === "happy" && liveCoach()) || coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>`, tone);
 }
 
 const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };

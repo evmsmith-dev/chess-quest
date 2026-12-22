@@ -97,7 +97,7 @@ test("a boss: win the pawn race, earn stars, and see them in Challenges", async 
   // The engine playing for the player sometimes takes a move more than the fastest win, so 2 or 3
   // stars; the card must show the same stars and the best move count.
   const text = await page.locator("#result-text").textContent();
-  const stars = text.match(/^⭐+/)[0];
+  const stars = "★".repeat(await page.locator("#result-stars .is-got").count());
   const moves = Number(text.match(/Promoted in (\d+) moves/)[1]);
   expect(stars.length).toBe(moves <= 4 ? 3 : 2);
   await page.locator("#result-primary").click();
@@ -188,7 +188,7 @@ test("boss: Breakthrough can be won with three stars by following only the hints
     if (await page.locator("#result-overlay").isVisible()) break;
   }
   await expect(page.locator("#result-title")).toHaveText("Boss beaten!");
-  await expect(page.locator("#result-text")).toContainText("⭐⭐⭐");
+  await expect(page.locator("#result-stars")).toHaveAttribute("aria-label", "3 of 3 stars");
 });
 
 test("boss: a move that spoils Breakthrough is pointed out at once, and the hint says so too", async ({ page }) => {

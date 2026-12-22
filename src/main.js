@@ -32,6 +32,7 @@ import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/comm
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, watchDuels, forgetDuelRecord, isDuelCode, showJoin } from "./screens/onlineduel.js";
+import { liveliness } from "./ui/characters.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
@@ -48,6 +49,13 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 // ---------- Home ----------
 
 const NEWCOMER_LESSONS = 3;
+
+/** A progress bar on Home. It only moves while Home is on screen, so the player sees it fill. */
+function fillBar(id, percent) {
+  if (byId("home").hidden) return;
+  requestAnimationFrame(() => { byId(id).style.width = `${percent}%`; });
+}
+let ticked = null; // the steps of Today's path seen as done, so a new one can tick itself
 
 function renderHome() {
   renderDuelCard();
@@ -98,7 +106,7 @@ function renderHome() {
   const progress = lessonProgress();
   const doneCount = ALL_LESSONS.filter((l) => progress[l.id]).length;
   const next = nextLesson();
-  byId("learn-bar").style.width = `${(doneCount / ALL_LESSONS.length) * 100}%`;
+  fillBar("learn-bar", (doneCount / ALL_LESSONS.length) * 100);
   byId("learn-summary").innerHTML = `${doneCount} of ${ALL_LESSONS.length}<span class="visually-hidden"> lessons</span>`;
   byId("learn-tagline").hidden = doneCount > 0;
   // Brand-new players: point them at the first lesson.
@@ -119,7 +127,7 @@ function renderHome() {
   const solved = solvedPuzzles();
   const total = SETS.reduce((n, s) => n + puzzleList(s.id).length, 0);
   const solvedCount = SETS.reduce((n, s) => n + (solved[s.id]?.length || 0), 0);
-  byId("challenge-bar").style.width = total ? `${(solvedCount / total) * 100}%` : "0";
+  fillBar("challenge-bar", total ? (solvedCount / total) * 100 : 0);
   byId("challenge-summary").innerHTML = total ? `${solvedCount} of ${total}<span class="visually-hidden"> solved</span>` : "";
   byId("challenge-tagline").hidden = solvedCount > 0;
 
@@ -270,14 +278,16 @@ function renderPath() {
     puzzle2: () => [homeIcon("puzzle"), "One more puzzle", "Puzzle trainer"],
     game: () => [botFace(bot.id), `A game against ${bot.name}`, "Win, lose or draw: it counts"],
   };
+  const fresh = (s) => s.done && ticked && !ticked.has(s.id);
   byId("path-steps").innerHTML = steps.map((s) => {
     const [icon, title, small] = text[s.id](s.done);
     const flame = s.id === "puzzle" && streak > 0;
     return `<li><button type="button" class="path-step${s.done ? " is-done" : ""}" data-path="${s.id}" aria-label="${title}${flame ? `, daily puzzle streak: ${days}` : ""}${s.done ? ", done" : ""}">
-      <span class="path-icon" aria-hidden="true">${s.done ? homeIcon("done") : icon}</span>
+      <span class="path-icon${fresh(s) ? " is-fresh" : ""}" aria-hidden="true">${s.done ? homeIcon("done") : icon}</span>
       <span class="path-text"><strong>${title}</strong><small>${small}</small></span>
       ${flame ? `<span class="path-streak" aria-hidden="true">${homeIcon("streak")}${streak}</span>` : ""}<span class="path-go" aria-hidden="true">${s.done ? "" : "➜"}</span></button></li>`;
   }).join("");
+  if (!byId("home").hidden) ticked = new Set(steps.filter((s) => s.done).map((s) => s.id));
   const doneCount = steps.filter((s) => s.done).length;
   byId("path-count").textContent = `${doneCount} of ${steps.length}`;
   const all = pathDone(path);
@@ -959,6 +969,7 @@ function applySettings() {
   document.documentElement.classList.toggle("no-coords", !s.coordinates);
   for (const input of document.querySelectorAll("[data-setting]")) input.checked = Boolean(s[input.dataset.setting]);
   for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", String(b.value === s[b.dataset.look]));
+  for (const b of document.querySelectorAll("[data-characters]")) b.setAttribute("aria-pressed", String(b.dataset.characters === liveliness()));
   const theme = readJson("theme", "auto");
   for (const b of document.querySelectorAll("[data-theme-choice]")) b.setAttribute("aria-pressed", String(b.dataset.themeChoice === theme));
 }
@@ -973,6 +984,7 @@ function applyTheme() {
 for (const input of document.querySelectorAll("[data-setting]")) {
   input.addEventListener("change", () => { updateSettings({ [input.dataset.setting]: input.checked }); renderNotifyButton(); if (input.dataset.setting === "vibration") buzz("win"); }); // switching it on gives a sample
 }
+for (const b of document.querySelectorAll("[data-characters]")) b.addEventListener("click", () => updateSettings({ characters: b.dataset.characters }));
 // Board colors, piece style and board view.
 for (const b of document.querySelectorAll("[data-look]")) {
   b.addEventListener("click", () => updateSettings({ [b.dataset.look]: b.value }));

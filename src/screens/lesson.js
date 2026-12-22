@@ -85,7 +85,8 @@ function bossWon(boss, used) {
   showResult({
     emoji: stars === 3 ? "🏆" : "🎉",
     title: "Boss beaten!",
-    text: `${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}  ${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}`,
+    stars,
+    text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}`,
     stats: [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
     secondary: ["↺ Try again", () => startTask(0)],
     primary: ["Back to Challenges", () => backTo("challenges")],
@@ -118,7 +119,8 @@ function openingDone(boss, game, color) {
   showResult({
     emoji: stars === 3 ? "🏆" : stars ? "🎉" : "📋",
     title: stars === 3 ? "A perfect opening!" : stars ? "Report card" : "Not yet!",
-    text: `${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}  ${passed} of 4 checks.${stars === 3 ? "" : " Get all four for 3 stars."}`,
+    stars,
+    text: `${passed} of 4 checks.${stars === 3 ? "" : " Get all four for 3 stars."}`,
     checks: report,
     secondary: ["↺ Try again", () => startTask(0)],
     primary: ["Back to Challenges", () => backTo("challenges")],
@@ -201,7 +203,8 @@ function finishLesson() {
   showResult({
     emoji: "🎓",
     title: "Lesson complete!",
-    text: `${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}  ${L.mistakes === 0 ? "Perfect, no mistakes!" : `${L.mistakes} mistake${L.mistakes === 1 ? "" : "s"}. Try again any time for 3 stars.`}`,
+    stars,
+    text: `${L.mistakes === 0 ? "Perfect, no mistakes!" : `${L.mistakes} mistake${L.mistakes === 1 ? "" : "s"}. Try again any time for 3 stars.`}`,
     ...(L.visiting ? { primary: ["Back to your game", goBack], onClose: goBack } : {
       secondary: ["All lessons", () => backTo("learn")],
       primary: next ? [`Next: ${next.title}`, () => startLesson(next.id)] : ["Done", () => backTo("learn")],
@@ -319,7 +322,7 @@ function moveTask(task) {
       board.setPieces(piecesFromFen(game.fen()), { moves: animationFor(move) });
       feelMove(move, game.inCheck());
       if (verdict.ok) {
-        board.setHighlights({ lastMove: [from, to], check: checkSquare(game), good: to });
+        board.setHighlights({ lastMove: [from, to], check: checkSquare(game), good: to, tick: to });
         succeed(task.successFor?.[uci] || task.successFor?.[uci.slice(0, 4)] || task.success || "Well done!");
         return;
       }

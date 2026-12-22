@@ -281,7 +281,13 @@
           </div>
         </details>
         <details id="fold-coach" class="setting-fold">
-          <summary><span class="fold-emoji" aria-hidden="true">🐴</span><span class="fold-text"><strong>Coach and badges</strong><small>Coach Knightly, badge pop-ups</small></span></summary>
+          <summary><span class="fold-emoji" aria-hidden="true">🐴</span><span class="fold-text"><strong>Characters and badges</strong><small>Lively bots, Coach Knightly, badge pop-ups</small></span></summary>
+          <div class="lively-setting"><p class="setting-label" id="lively-label">Lively characters<small>Bots react in games. Quiet: faces, no words</small></p>
+          <div class="segmented" role="group" aria-labelledby="lively-label">
+            <button type="button" data-characters="full">Full</button>
+            <button type="button" data-characters="quiet">Quiet</button>
+            <button type="button" data-characters="off">Off</button>
+          </div></div>
           <div class="toggles">
             <label class="toggle"><span>Coach Knightly<small>Off: the same tips, without him</small></span><input type="checkbox" data-setting="coach"></label>
             <label class="toggle"><span>Badge pop-ups<small>Off: badges still go to Achievements</small></span><input type="checkbox" data-setting="badgePopups"></label>
@@ -609,6 +615,7 @@
     <div class="overlay-card result-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <div id="result-emoji" class="result-emoji" aria-hidden="true"></div>
+      <div id="result-stars" class="result-stars" role="img" hidden></div>
       <h2 id="result-title"></h2>
       <p id="result-text" class="result-text"></p>
       <div id="result-stats" class="result-stats"></div>
@@ -842,6 +849,12 @@
         <button type="button" id="menu-resign" class="menu-item">🏳️ Resign</button>
         <button type="button" id="menu-new" class="menu-item">✨ New game</button>
       </div>
+      <div id="menu-lively" hidden><div class="lively-setting"><p class="setting-label" id="menu-lively-label">Lively characters<small>Bots react in games. Quiet: faces, no words</small></p>
+          <div class="segmented" role="group" aria-labelledby="menu-lively-label">
+            <button type="button" data-characters="full">Full</button>
+            <button type="button" data-characters="quiet">Quiet</button>
+            <button type="button" data-characters="off">Off</button>
+          </div></div></div>
     </div>
   </div>
 

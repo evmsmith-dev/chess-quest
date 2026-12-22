@@ -80,6 +80,9 @@ export class Board {
     this.targets = [];
     this.marks = {};
     this.goal = []; // a mini game's goal squares
+    this.onCapture = null; // (piece element, its code): draws the captured piece on its way to the bar
+    this.tickEl = null;
+    this.checked = null; // the king last shown in check
     this.numberEls = []; // the little numbers on premoves
     this.drag = null;
     this.tilted = false;
@@ -151,6 +154,7 @@ export class Board {
     this.focusSquare = focusable.dataset.square;
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
     for (const el of this.numberEls) this.placeEl(el, el.dataset.on);
+    if (this.tickEl) this.placeEl(this.tickEl, this.tickEl.dataset.on);
     this.showInk();
   }
 
@@ -168,6 +172,7 @@ export class Board {
     this.el.classList.toggle("is-tilted", tilted);
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
     for (const el of this.numberEls) this.placeEl(el, el.dataset.on);
+    if (this.tickEl) this.placeEl(this.tickEl, this.tickEl.dataset.on);
     this.showInk();
   }
 
@@ -209,7 +214,8 @@ export class Board {
       if (!pieceEl || !pieces[to]) continue;
       old.delete(from);
       const captured = old.get(to);
-      if (captured) { old.delete(to); this.removeEl(captured, animate); }
+      if (captured) { old.delete(to); this.takeOff(captured, animate, pieceEl); }
+      if (animate) this.nudge(pieceEl, "is-landing");
       if (pieceEl.dataset.piece !== pieces[to]) pieceEl.innerHTML = pieceSvg((pieceEl.dataset.piece = pieces[to]));
       this.placeEl(pieceEl, to);
       next.set(to, pieceEl);
@@ -228,7 +234,9 @@ export class Board {
       this.layer.append(pieceEl);
       next.set(square, pieceEl);
     }
-    for (const pieceEl of old.values()) this.removeEl(pieceEl, animate);
+    // (En passant: the pawn taken isn't on the square the other one went to.)
+    const mover = moves.length === 1 ? next.get(moves[0][1]) : null;
+    for (const pieceEl of old.values()) this.takeOff(pieceEl, animate, mover);
     this.pieceEls = next;
     this.pieces = { ...pieces };
     if (this.selected && !pieces[this.selected]) this.deselect();
@@ -236,6 +244,21 @@ export class Board {
     this.updateLabels();
     // Let the layout settle before transitions come back on.
     if (!animate) requestAnimationFrame(() => this.layer.classList.remove("no-anim"));
+  }
+
+  /** Removes a piece; one captured by `by` flies to the bar of the side that took it, where there is one. */
+  takeOff(pieceEl, animate, by) {
+    const taken = animate && by && by.dataset.piece[0] !== pieceEl.dataset.piece[0];
+    if (taken && this.onCapture?.(pieceEl, pieceEl.dataset.piece)) pieceEl.remove();
+    else this.removeEl(pieceEl, animate);
+  }
+
+  /** A short movement of the piece's drawing, once: "is-landing" or "is-wobbling". */
+  nudge(pieceEl, name) {
+    pieceEl.classList.remove("is-landing", "is-wobbling");
+    void pieceEl.offsetWidth;
+    pieceEl.classList.add(name);
+    setTimeout(() => pieceEl.classList.remove(name), 750);
   }
 
   removeEl(pieceEl, animate) {
@@ -269,9 +292,9 @@ export class Board {
 
   /**
    * Highlights: { lastMove: [from, to], check: square, hint: [squares], stars: [squares],
-   * good: square(s), bad: square(s), premoves: [{ from, to }] }. Anything left out is cleared.
+   * good: square(s), bad: square(s), premoves: [{ from, to }], tick: square (solved) }. Anything left out is cleared.
    */
-  setHighlights({ lastMove = [], check = null, hint = [], stars = [], good = null, bad = null, premoves = [] } = {}) {
+  setHighlights({ lastMove = [], check = null, hint = [], stars = [], good = null, bad = null, premoves = [], tick = null } = {}) {
     for (const [square, button] of Object.entries(this.squareEls)) {
       button.classList.toggle("is-last", lastMove.includes(square));
       button.classList.toggle("is-check", square === check);
@@ -281,9 +304,25 @@ export class Board {
       button.classList.toggle("is-bad", [].concat(bad).includes(square));
       button.classList.toggle("is-premove", premoves.some((m) => m.from === square || m.to === square));
     }
+    if (check && check !== this.checked && this.pieceEls.has(check)) this.nudge(this.pieceEls.get(check), "is-wobbling");
+    this.checked = check;
+    this.showTick(tick);
     this.marks = Object.fromEntries(stars.map((s) => [s, { label: "star" }]));
     this.showNumbers(premoves);
     this.updateLabels();
+  }
+
+  /** A green tick on the corner of the square that solved a puzzle, until the next highlights. */
+  showTick(square) {
+    if (this.tickEl?.dataset.on === square) return;
+    this.tickEl?.remove();
+    this.tickEl = null;
+    if (!square) return;
+    this.tickEl = document.createElement("div");
+    this.tickEl.className = "solved-tick";
+    this.tickEl.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M6.5 12.500l3.800 3.800 7.200-8"/></svg>';
+    this.placeEl(this.tickEl, square);
+    this.layer.append(this.tickEl);
   }
 
   /** Numbers each premove on the square it goes to ("1", or "1, 3" if two of them go there). */

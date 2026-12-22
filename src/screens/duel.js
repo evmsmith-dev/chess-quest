@@ -257,7 +257,7 @@ const mode = {
     if (verdict === "done" || verdict === "forced") {
       play("win");
       buzz("win");
-      board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(T.game) });
+      board.setHighlights({ lastMove: [from, to], good: to, tick: to, check: checkSquare(T.game) });
       const got = pointsFor(D.misses);
       endTurn(got, `🎉 <strong>${move.san}${T.game.isCheckmate() ? " is checkmate" : verdict === "forced" ? " forces checkmate" : ""}! ${points(got)}.</strong> ${got === 2 ? "First try!" : "Second try, well found."}`, "good");
       return;
