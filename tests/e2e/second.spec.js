@@ -16,7 +16,7 @@ test("a reviewed bot game saves the mistake, and it waits until tomorrow", async
   // 2...Qg5 hangs the queen, and White plays a3 instead of taking it.
   await openApp(page, { storage: { current: { level: "beginner", color: "w", coach: false, undo: false, hints: false, moves: ["e2e4", "e7e5", "g1f3", "d8g5", "a2a3"] } } });
   await page.locator("#challenges-btn").click();
-  await expect(page.locator("#second-card")).toContainText("Fix mistakes from your own games");
+  await expect(page.locator("#second-card")).toContainText("none yet");
   await page.goBack();
   await page.locator("#continue-btn").click();
   await page.clock.runFor(3000);
@@ -58,7 +58,7 @@ test("a round: a miss comes back tomorrow, a first-try find moves on, and the en
   await expect(page.locator("#result-stats")).toContainText("1 of 2");
   await page.locator("#result-primary").click();
   await page.clock.runFor(500);
-  await expect(page.locator("#second-card")).toContainText("Next one tomorrow");
+  await expect(page.locator("#second-card")).toContainText("next tomorrow");
   const state = await saved(page);
   expect(state.cards.map((c) => [c.id, c.step, c.due])).toEqual([["q", 0, "2026-11-23"]]);
   expect(state.done).toEqual(["m"]);
@@ -118,16 +118,16 @@ test("a new player can find out what it is, and start a game from there", async 
 test("with positions ready, the card starts a round and the ? explains", async ({ page }) => {
   await openApp(page, withCards(FREE_QUEEN));
   await page.locator("#challenges-btn").click();
-  expect(await page.locator("#set-list .set-card").evaluateAll((all) => all.slice(0, 4).map((b) => b.id))).toEqual(["trainer-btn", "second-btn", "drill-btn", "duel-btn"]);
-  await expect(page.locator("#second-btn")).toContainText("Fix mistakes from your own games");
+  expect(await page.locator("#set-list .practice-tile .home-tile").evaluateAll((all) => all.slice(0, 4).map((b) => b.id))).toEqual(["trainer-btn", "second-btn", "drill-btn", "duel-btn"]);
+  await expect(page.locator("#second-btn")).toContainText("1 ready");
   const help = await page.locator("#second-help").boundingBox();
   expect(Math.min(help.width, help.height)).toBeGreaterThanOrEqual(44);
-  // The "?" is inside the card, which is as wide as the others.
+  // The "?" is inside the tile, which is as wide as the others.
   const card = await page.locator("#second-btn").boundingBox();
   expect(Math.abs(card.width - (await page.locator("#trainer-btn").boundingBox()).width)).toBeLessThan(1);
   expect(help.x + help.width).toBeLessThanOrEqual(card.x + card.width);
-  const count = await page.locator("#second-btn .set-count").boundingBox();
-  expect(count.x + count.width).toBeLessThanOrEqual(help.x);
+  const icon = await page.locator("#second-btn .tile-icon").boundingBox();
+  expect(icon.x + icon.width).toBeLessThanOrEqual(help.x);
   await page.locator("#second-help").click();
   await expect(page.locator("#second-play")).toBeHidden();
   await page.locator("#second-ok").click();

@@ -141,8 +141,8 @@ test("each practice tile opens its practice, and Back to Challenges works from t
   const names = await page.locator("#practice-tiles strong").allTextContents();
   const notes = await page.locator("#practice-tiles small").allTextContents();
   await page.locator("#challenges-btn").click();
-  expect(await page.locator("#set-list .set-card strong").evaluateAll((all) => all.slice(0, 3).map((e) => e.textContent))).toEqual(names);
-  expect(await page.locator("#set-list .set-count").evaluateAll((all) => all.slice(0, 2).map((e) => e.textContent))).toEqual(notes.slice(0, 2));
+  expect(await page.locator("#set-list .practice-tile strong").evaluateAll((all) => all.slice(0, 3).map((e) => e.textContent))).toEqual(names);
+  expect(await page.locator("#set-list .practice-tile small").evaluateAll((all) => all.slice(0, 3).map((e) => e.textContent))).toEqual(notes);
   await page.goBack();
   await page.locator("#practice-drill-btn").click();
   await expect(page.locator("#drill-overlay")).toBeVisible();

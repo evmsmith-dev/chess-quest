@@ -18,8 +18,8 @@ export function gameChooser(row) {
     set(id) {
       const game = miniById(id);
       picked = game.id;
-      button.setAttribute("aria-label", `Game: ${game.name}. ${game.about} Change`);
-      button.innerHTML = `${picture(game)}<span class="game-text"><strong>${game.name}</strong><small>${game.about}</small></span><span class="game-change" aria-hidden="true">Change</span>`;
+      button.setAttribute("aria-label", `Game: ${game.name}. ${game.about} Choose from ${MINI_GAMES.length} games`);
+      button.innerHTML = `${picture(game)}<span class="game-text"><strong>${game.name}</strong><small>${game.about}</small></span><span class="game-change" aria-hidden="true">${MINI_GAMES.length} games ›</span>`;
     },
   };
   chooser.set(picked);

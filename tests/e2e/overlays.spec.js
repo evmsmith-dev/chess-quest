@@ -1,6 +1,6 @@
 // Every pop-up must be dismissable four ways: its ✕, a tap outside it, Escape, and Back.
 import { test, expect } from "@playwright/test";
-import { openApp, tapMove, pickLesson } from "./helpers.js";
+import { openApp, tapMove, pickLesson, pickChallenge } from "./helpers.js";
 
 const OPENERS = {
   "settings-overlay": async (page) => page.locator("#settings-btn").click(),
@@ -125,7 +125,7 @@ const OPENERS = {
     await page.evaluate((all) => localStorage.setItem("chessQuest_puzzles", JSON.stringify({ mate1: all })), all);
     await page.reload();
     await page.locator("#challenges-btn").click();
-    await page.locator('[data-set="mate1"]').click();
+    await pickChallenge(page, '[data-set="mate1"]');
   },
   "second-overlay": async (page) => {
     await page.locator("#challenges-btn").click();

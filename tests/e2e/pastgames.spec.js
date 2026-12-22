@@ -62,7 +62,7 @@ test("watching back: pause, step, and a mistake you can try again", async ({ pag
   await page.locator(".past-open").click();
   await expect(page.locator("#replay-pause")).toBeVisible({ timeout: 30000 });
   await page.locator("#replay-pause").click();
-  await expect(page.locator("#replay-play")).toHaveText("▶ Play");
+  await expect(page.locator("#replay-play")).toHaveText("Play");
   await expect(page.locator("#replay-next")).toHaveCount(0); // not while paused
   await expect(page.locator("#replay-forward")).toBeVisible();
   await page.locator("#replay-play").click();
@@ -139,7 +139,7 @@ test("replay: tap any move to go there and wait, forward or back", async ({ page
   await expect(page.locator("#message")).toContainText("2... Bxg4");
   await expect(moves.nth(3)).toHaveAttribute("aria-current", "true");
   await expect(page.locator("#move-list .is-later")).toHaveText(["Bc4", "dxc4"]);
-  await expect(page.locator("#replay-play")).toHaveText("▶ Play");
+  await expect(page.locator("#replay-play")).toHaveText("Play");
   await page.waitForTimeout(1800); // it waits
   await expect(moves.nth(3)).toHaveAttribute("aria-current", "true");
   // Back, to a mistake: with its comment, and Try it.
@@ -171,7 +171,7 @@ test("replay speeds: ½× to 4×, and only 4× plays past Coach Knightly's comme
   await expect(page.locator("#replay-pause")).toBeVisible({ timeout: 30000 });
   if (page.viewportSize().width < 500) {
     await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
-    expect(await page.locator("#controls button").evaluateAll((all) => new Set(all.map((b) => Math.round(b.getBoundingClientRect().top))).size)).toBe(1);
+    await expect.poll(() => page.locator("#controls button").evaluateAll((all) => new Set(all.map((b) => Math.round(b.getBoundingClientRect().top))).size)).toBe(1);
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   }
   await expect(speed).toHaveText("1×", { timeout: 30000 });

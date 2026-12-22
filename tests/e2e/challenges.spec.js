@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { Chess } from "chess.js";
-import { openApp, tapMove, pieceOn, pickLesson } from "./helpers.js";
+import { openApp, tapMove, pieceOn, pickLesson, pickChallenge } from "./helpers.js";
 
 const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url)));
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -36,7 +36,7 @@ async function openChallenges(page) {
 test("solving the last puzzle of a set celebrates and suggests the next set", async ({ page }) => {
   await openApp(page, { storage: { puzzles: { mate1: range(MATE1 - 1) }, puzzlesClean: { mate1: range(MATE1 - 1) } } });
   await openChallenges(page);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await expect(page.locator("#play-sub")).toContainText(`Puzzle ${MATE1} of ${MATE1}`);
   await solve(page, "mate1", MATE1 - 1);
   await expect(page.locator("#result-title")).toHaveText("Mate in 1 complete!");
@@ -51,7 +51,7 @@ test("solving the last puzzle of a set celebrates and suggests the next set", as
 test("the completion pop-up's button opens the suggested set", async ({ page }) => {
   await openApp(page, { storage: { puzzles: { mate1: range(MATE1 - 1) }, puzzlesClean: { mate1: [] } } });
   await openChallenges(page);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await solve(page, "mate1", MATE1 - 1);
   await expect(page.locator("#result-text")).toContainText(`${MATE1 - 1} of them took more than one try`);
   await page.locator("#result-primary").click();
@@ -64,7 +64,7 @@ test("a finished set offers Retry missed, and getting them all earns the crown",
   await openChallenges(page);
   await expect(page.locator('[data-set="mate1"] .set-count')).toContainText("✓");
   await expect(page.locator('[data-set="mate1"]')).toContainText(`${MATE1 - 2}/${MATE1} on the first try`);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await expect(page.locator("#set-overlay")).toBeVisible();
   await expect(page.locator("#set-retry")).toContainText("Retry missed (2)");
   await page.locator("#set-retry").click();
@@ -78,13 +78,13 @@ test("a finished set offers Retry missed, and getting them all earns the crown",
   await expect(page.locator("#result-title")).toHaveText("Retry round done!");
   await expect(page.locator("#result-emoji")).toHaveText("👑");
   await page.locator("#result-primary").click();
-  await expect(page.locator('[data-set="mate1"] .set-count')).toContainText("👑");
+  await expect(page.locator('[data-set="mate1"] .set-count img[src="icons/badges/crown.svg"]')).toBeAttached();
 });
 
 test("Practice plays a finished set in a shuffled order", async ({ page }) => {
   await openApp(page, { storage: { puzzles: { mate1: range(MATE1) }, puzzlesClean: { mate1: range(MATE1) } } });
   await openChallenges(page);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await expect(page.locator("#set-retry")).toBeHidden();
   await page.locator("#set-practice").click();
   await expect(page.locator("#play-sub")).toContainText(`Practice · 1 of ${MATE1}`);
@@ -133,7 +133,7 @@ test("speed drill ends when time runs out", async ({ page }) => {
 test("puzzles solved before first-try tracking count as first-try", async ({ page }) => {
   await openApp(page, { storage: { puzzles: { mate1: range(MATE1) } } });
   await openChallenges(page);
-  await expect(page.locator('[data-set="mate1"] .set-count')).toContainText("👑");
+  await expect(page.locator('[data-set="mate1"] .set-count img[src="icons/badges/crown.svg"]')).toBeAttached();
 });
 
 /** Replaces navigator.storage with a fake that counts persist() requests. */
@@ -152,7 +152,7 @@ test("saving puzzle progress asks the browser to keep the data, at most once a d
   await openApp(page);
   expect(await page.evaluate(() => window.__persistCalls)).toBe(0); // not on first load
   await openChallenges(page);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await solve(page, "mate1", 0);
   await expect.poll(() => page.evaluate(() => window.__persistCalls)).toBe(1);
   // Next puzzle, and after a reload the same day: no new request.
@@ -160,7 +160,7 @@ test("saving puzzle progress asks the browser to keep the data, at most once a d
   await solve(page, "mate1", 1);
   await page.reload();
   await openChallenges(page);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await solve(page, "mate1", 2);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__persistCalls)).toBe(1);
@@ -170,7 +170,7 @@ test("no request when the browser already keeps the data", async ({ page }) => {
   await fakeStorage(page, { persisted: true });
   await openApp(page);
   await openChallenges(page);
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await solve(page, "mate1", 0);
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => window.__persistCalls)).toBe(0);
@@ -193,12 +193,12 @@ test("the new sets: a mate in 3 played through, and a Defend! puzzle names the t
   await openApp(page, { storage: { puzzles: {} } });
   await openChallenges(page);
   for (const id of ["pin", "discovered", "mate3", "defend"]) await expect(page.locator(`[data-set="${id}"]`)).toBeEnabled();
-  await page.locator('[data-set="mate3"]').click();
+  await pickChallenge(page, '[data-set="mate3"]');
   await expect(page.locator("#message")).toContainText("Force checkmate in three moves");
   await solveLine(page, "mate3", 0);
   await expect(page.locator("#message")).toContainText("checkmate");
   await page.goBack();
-  await page.locator('[data-set="defend"]').click();
+  await pickChallenge(page, '[data-set="defend"]');
   const first = PUZZLES.defend[0];
   await solveLine(page, "defend", 0);
   await expect(page.locator("#message")).toContainText("It stopped the threat");
@@ -209,7 +209,7 @@ test("finishing Win material now points to Pins & skewers", async ({ page }) => 
   const n = PUZZLES.material.length;
   await openApp(page, { storage: { puzzles: { material: range(n - 1) } } });
   await openChallenges(page);
-  await page.locator('[data-set="material"]').click();
+  await pickChallenge(page, '[data-set="material"]');
   await solveLine(page, "material", n - 1);
   await expect(page.locator("#result-primary")).toHaveText("Try Pins & skewers ➜");
 });
@@ -217,13 +217,13 @@ test("finishing Win material now points to Pins & skewers", async ({ page }) => 
 test("a wrong move says what to look for in that set", async ({ page }) => {
   await openApp(page, { storage: { puzzles: {} } });
   await openChallenges(page);
-  await page.locator('[data-set="mate3"]').click();
+  await pickChallenge(page, '[data-set="mate3"]');
   let miss = wrongMove("mate3", 0);
   await tapMove(page, miss.slice(0, 2), miss.slice(2, 4));
   await expect(page.locator("#message")).toContainText("doesn't force checkmate in 3");
   await page.clock.runFor(1200);
   await page.goBack();
-  await page.locator('[data-set="defend"]').click();
+  await pickChallenge(page, '[data-set="defend"]');
   miss = wrongMove("defend", 0);
   await tapMove(page, miss.slice(0, 2), miss.slice(2, 4));
   await expect(page.locator("#message")).toContainText("doesn't stop your opponent's threat");
@@ -235,7 +235,7 @@ test("other good moves: a move that wins as much finishes a puzzle, and one that
   // Forks 15: Qg7+ Ne7, and then Qxh8 wins as much as the line's Nxd6.
   const fork = PUZZLES.fork[14];
   expect(fork.accept[2]).toContain("g7h8");
-  await page.locator('[data-set="fork"]').click();
+  await pickChallenge(page, '[data-set="fork"]');
   // The set opens on its first puzzle; Skip goes on to the next.
   for (let k = 0; k < 14; k++) await page.getByRole("button", { name: "Skip ➜" }).click();
   await expect(page.locator("#play-sub")).toContainText("Puzzle 15 of");
@@ -267,7 +267,7 @@ test("other good moves: a move that wins as much finishes a puzzle, and one that
 test("Coach Knightly gives the hints in a puzzle: a question, the piece, then the move and why", async ({ page }) => {
   await openApp(page);
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-set="hanging"]').click();
+  await pickChallenge(page, '[data-set="hanging"]');
   const message = page.locator("#message");
   await expect(message.locator(".coach-avatar")).toHaveCount(0); // not on the instructions
   for (let i = 1; i <= 3; i++) {
@@ -285,7 +285,7 @@ test("Coach Knightly gives the hints in a puzzle: a question, the piece, then th
 test("with Coach Knightly off, the same hints come without him", async ({ page }) => {
   await openApp(page, { storage: { settings: { coach: false } } });
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-set="hanging"]').click();
+  await pickChallenge(page, '[data-set="hanging"]');
   await page.locator("#ctl-hint").click();
   await expect(page.locator("#message")).toContainText("Hint 1 of 3");
   await expect(page.locator("#message .coach-avatar")).toHaveCount(0);
@@ -307,7 +307,7 @@ test("hints in a lesson and against an endgame boss come from the coach too, in 
   await page.goBack();
   await page.goBack();
   await page.locator("#challenges-btn").click();
-  await page.locator("[data-boss]").first().click();
+  await pickChallenge(page, "[data-boss]");
   await page.locator("#tip-overlay .primary").click();
   for (let i = 1; i <= 3; i++) {
     await page.getByRole("button", { name: "Hint" }).click();

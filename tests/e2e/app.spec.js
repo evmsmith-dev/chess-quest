@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openApp, square, tapMove, dragMove, pieceOn, pickLesson, hintedMove, openSettings } from "./helpers.js";
+import { openApp, square, tapMove, dragMove, pieceOn, pickLesson, hintedMove, openSettings, pickChallenge } from "./helpers.js";
 
 async function startGame(page, { level = "pip", color = "w" } = {}) {
   await page.locator("#new-game-btn").click();
@@ -237,7 +237,7 @@ test("a challenge puzzle can be solved", async ({ page }) => {
   const puzzles = await page.evaluate(() => fetch("data/puzzles.json").then((r) => r.json()));
   const first = puzzles.mate1[0];
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   const uci = first.line[0];
   await tapMove(page, uci.slice(0, 2), uci.slice(2, 4));
   if (uci[4]) await page.locator(`[data-promo="${uci[4]}"]`).click();
@@ -412,7 +412,7 @@ test("the built page has a Content Security Policy and nothing breaks it", async
   await page.goBack();
   await page.goBack();
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await page.goBack();
   await page.goBack();
   await page.locator("#rules-btn").click();
@@ -902,10 +902,10 @@ test("Advanced challenges: the three new sets are listed, and a three-move puzzl
   await openApp(page);
   const puzzles = await page.evaluate(() => fetch("data/puzzles.json").then((r) => r.json()));
   await page.locator("#challenges-btn").click();
-  await expect(page.locator(".tier-title", { hasText: "Advanced" }).first()).toBeVisible();
+  await page.locator('[data-section="Advanced"] > summary').click();
   for (const id of ["sacrifice", "quiet", "combo"]) await expect(page.locator(`[data-set="${id}"]`)).toBeVisible();
   const first = puzzles.sacrifice[0];
-  await page.locator('[data-set="sacrifice"]').click();
+  await pickChallenge(page, '[data-set="sacrifice"]');
   const play = async (uci) => { await tapMove(page, uci.slice(0, 2), uci.slice(2, 4)); if (uci[4]) await page.locator(`[data-promo="${uci[4]}"]`).click(); };
   await play(first.line[0]);
   // The opponent's reply comes by itself, then the finishing move.

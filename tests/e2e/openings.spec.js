@@ -1,7 +1,7 @@
 // The Opening plans unit and the opening bosses.
 import { test, expect } from "@playwright/test";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
-import { openApp, tapMove, pickLesson } from "./helpers.js";
+import { openApp, tapMove, pickLesson, pickChallenge } from "./helpers.js";
 
 test("the Italian Game lesson: Nf3, Bc4, a quiz, then d4", async ({ page }) => {
   await openApp(page, { clock: false });
@@ -71,8 +71,8 @@ test("opening boss: 10 moves as White, a report card, and stars in Challenges", 
   test.setTimeout(150000);
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
-  await expect(page.locator(".tier-title", { hasText: "Opening bosses" })).toBeVisible();
-  await page.locator('[data-boss="boss-opening-white"]').click();
+  await expect(page.locator('[data-section="Opening bosses"] > summary')).toBeVisible();
+  await pickChallenge(page, '[data-boss="boss-opening-white"]');
   await page.locator("#tip-overlay .primary").click();
   await expect(page.locator("#play-title")).toContainText("Opening as White");
   await expect(page.locator("#message")).toContainText("Moves played: 0 of 10");

@@ -1,7 +1,7 @@
 // Badges: earned from progress, celebrated with a banner, shown on the badge wall.
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { openApp, tapMove, pickLesson, openSettings } from "./helpers.js";
+import { openApp, tapMove, pickLesson, openSettings, pickChallenge } from "./helpers.js";
 
 const PUZZLES = JSON.parse(readFileSync(new URL("../../data/puzzles.json", import.meta.url)));
 
@@ -9,7 +9,7 @@ test("solving a first puzzle earns a badge: banner, badge wall, Home summary", a
   await openApp(page, { storage: { achievements: {} } });
   await expect(page.locator("#achievements-summary")).toContainText("0 of");
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   const uci = PUZZLES.mate1[0].line[0];
   await tapMove(page, uci.slice(0, 2), uci.slice(2, 4));
   await page.clock.runFor(1000);

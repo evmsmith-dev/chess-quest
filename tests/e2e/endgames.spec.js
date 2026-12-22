@@ -2,7 +2,7 @@
 // player's moves (so these check the goals work end to end, not the player's skill).
 import { test, expect } from "@playwright/test";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
-import { openApp, tapMove, pickLesson } from "./helpers.js";
+import { openApp, tapMove, pickLesson, pickChallenge } from "./helpers.js";
 
 const searcher = new Searcher();
 
@@ -88,7 +88,7 @@ test("a boss: win the pawn race, earn stars, and see them in Challenges", async 
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
   await expect(page.locator('[data-boss="boss-race"]')).toContainText("☆☆☆");
-  await page.locator('[data-boss="boss-race"]').click();
+  await pickChallenge(page, '[data-boss="boss-race"]');
   await expect(page.locator("#tip-overlay")).toBeVisible();
   await page.locator("#tip-overlay .primary").click();
   await expect(page.locator("#play-title")).toContainText("Pawn race");
@@ -101,7 +101,7 @@ test("a boss: win the pawn race, earn stars, and see them in Challenges", async 
   const moves = Number(text.match(/Promoted in (\d+) moves/)[1]);
   expect(stars.length).toBe(moves <= 4 ? 3 : 2);
   await page.locator("#result-primary").click();
-  await expect(page.locator('[data-boss="boss-race"]')).toContainText(stars);
+  await expect(page.locator('[data-boss="boss-race"]')).toContainText("★".repeat(stars.length));
   await expect(page.locator('[data-boss="boss-race"]')).toContainText(`Best: ${moves} moves`);
 });
 
@@ -124,7 +124,7 @@ test("boss: King leads the way can be won", async ({ page }) => {
   test.setTimeout(180000);
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-boss="boss-king-leads"]').click();
+  await pickChallenge(page, '[data-boss="boss-king-leads"]');
   await page.locator("#tip-overlay .primary").click();
   // King and pawn needs a deep look: at depth 8 the engine's first move (Ke5) doesn't win, and
   // only Kc6 does. Depth 16 finds it in well under a second in a position this small.
@@ -172,7 +172,7 @@ async function followHint(page) {
 test("boss: Breakthrough can be won with three stars by following only the hints", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-boss="boss-breakthrough"]').click();
+  await pickChallenge(page, '[data-boss="boss-breakthrough"]');
   await expect(page.locator("#tip-body")).toContainText("Start with the middle pawn");
   await page.locator("#tip-overlay .primary").click();
   const message = page.locator("#message");
@@ -194,7 +194,7 @@ test("boss: Breakthrough can be won with three stars by following only the hints
 test("boss: a move that spoils Breakthrough is pointed out at once, and the hint says so too", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-boss="boss-breakthrough"]').click();
+  await pickChallenge(page, '[data-boss="boss-breakthrough"]');
   await page.locator("#tip-overlay .primary").click();
   await tapMove(page, "f5", "f6");
   await expect(page.locator("#message")).toContainText("After f6, there's no sure way to promote in time");
@@ -266,8 +266,8 @@ test("the outside passed pawn: the lesson and the Advanced boss can be won", asy
   await expect(page.locator("#message")).toContainText("Promoted!");
   await page.goto("index.html");
   await page.locator("#challenges-btn").click();
-  await expect(page.locator(".tier-title", { hasText: "Advanced bosses" })).toBeVisible();
-  await page.locator('[data-boss="boss-outside-passer"]').click();
+  await expect(page.locator('[data-section="Advanced bosses"] > summary')).toBeVisible();
+  await pickChallenge(page, '[data-boss="boss-outside-passer"]');
   await page.locator("#tip-overlay .primary").click();
   await expect(page.locator("#play-sub")).toContainText("Advanced boss");
   await playOut(page, "w", 14, 16);

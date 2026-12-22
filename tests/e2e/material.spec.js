@@ -1,6 +1,6 @@
 // The material bar: who's ahead in pieces, in the leader's color, from this player's side.
 import { test, expect } from "@playwright/test";
-import { openApp, tapMove } from "./helpers.js";
+import { openApp, tapMove, pickChallenge } from "./helpers.js";
 
 // After 1.e4 e5 2.Nf3 Nc6 3.Nxe5 Nxe5 White has given a knight for a pawn: Black is ahead by 2.
 const MOVES = ["e2e4", "e7e5", "g1f3", "b8c6", "f3e5", "c6e5"];
@@ -85,7 +85,7 @@ test("two players: the bar is for the player at the bottom, and says which color
 test("no bar in puzzles", async ({ page }) => {
   await openApp(page, { clock: false });
   await page.locator("#challenges-btn").click();
-  await page.locator('[data-set="mate1"]').click();
+  await pickChallenge(page, '[data-set="mate1"]');
   await expect(page.locator("#message")).toContainText("to move");
   await expect(bar(page)).toBeHidden();
 });

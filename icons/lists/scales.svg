@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a pair of scales, for a list. Original drawing. -->
+<defs><radialGradient id="rb9783f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d8b595"/><stop offset=".5" stop-color="#b9783f"/><stop offset="1" stop-color="#85562d"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="92" y="28" width="16" height="140" rx="6" fill="url(#rb9783f)" /><rect x="54" y="160" width="92" height="22" rx="10" fill="url(#rb9783f)" /><path d="M30 52 Q100 34 170 52" stroke="#c98d10" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M30 54 L10 112 M30 54 L50 112 M170 54 L150 112 M170 54 L190 112" stroke="#8fa3b0" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M2 110 H58 C58 134 46 144 30 144 C14 144 2 134 2 110 Z" fill="url(#rffc83d)" /><path d="M142 110 H198 C198 134 186 144 170 144 C154 144 142 134 142 110 Z" fill="url(#rffc83d)" /><circle cx="100" cy="26" r="13" fill="url(#rffc83d)"/>
+</svg>

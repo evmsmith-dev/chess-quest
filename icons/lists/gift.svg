@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a wrapped present, for a list. Original drawing. -->
+<defs><radialGradient id="re8524a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2a09b"/><stop offset=".5" stop-color="#e8524a"/><stop offset="1" stop-color="#a73b35"/></radialGradient><radialGradient id="rf2695f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f8aca7"/><stop offset=".5" stop-color="#f2695f"/><stop offset="1" stop-color="#ae4c44"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="30" y="84" width="140" height="96" rx="12" fill="url(#re8524a)" /><rect x="20" y="58" width="160" height="38" rx="10" fill="url(#rf2695f)" /><rect x="86" y="58" width="28" height="122" rx="3" fill="url(#rffc83d)" /><path d="M98 56 C84 22 46 14 44 36 C42 54 72 56 98 56 M102 56 C116 22 154 14 156 36 C158 54 128 56 102 56" stroke="#ffc83d" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="54" cy="74" rx="16" ry="6" fill="#fff" opacity="0.4" transform="rotate(0 54 74)"/>
+</svg>

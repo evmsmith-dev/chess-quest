@@ -1,3 +1,4 @@
+import { drawnIcon } from "../ui/faces.js";
 // Runs a Learn lesson: its Tip Card, then each task in turn.
 import { markPath } from "../lib/path.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, gameOutcome, PIECE_WORD } from "../chess/rules.js";
@@ -60,7 +61,7 @@ export function startBoss(id) {
   L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
-  setTitle(`${boss.emoji} ${boss.title}`, opening ? `Opening boss · ${"⭐".repeat(3)} for all 4 checks` : `${advanced ? "Advanced" : "Endgame"} boss`);
+  setTitle(boss.title, opening ? "Opening boss · ★★★ for all 4 checks" : `${advanced ? "Advanced" : "Endgame"} boss`, drawnIcon(boss.icon));
   showTip(() => startTask(0));
 }
 

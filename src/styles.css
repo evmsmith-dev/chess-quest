@@ -284,13 +284,25 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .lesson-text small { color: var(--muted); }
 .lesson-stars { color: #f2a900; letter-spacing: 1px; font-size: 1.05rem; }
 .lesson-stars .dim { color: var(--muted); }
-.unit-title .bot-img, .learn-stars .bot-img { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.unit-title small .bot-img, .learn-stars .bot-img { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 .learn-stars { margin: 0 4px 14px; color: var(--muted); line-height: 1.35; }
 .learn-stars strong { color: var(--text); }
 .lesson-next { background: var(--accent); color: var(--accent-text); font-weight: 700; border-radius: 999px; padding: 2px 12px; font-size: 0.9rem; }
 
 .tier-title { margin: 6px 0 8px; color: var(--muted); font-size: 1.05rem; }
-.set-list { display: grid; gap: 10px; }
+.set-list { display: grid; gap: 8px; }
+.set-list .unit { margin: 0; }
+.set-cards { display: grid; gap: 8px; }
+.unit-icon { flex: none; line-height: 0; }
+.unit-icon .bot-img { width: 32px; height: 32px; vertical-align: 0; }
+/* The four kinds of practice at the top of Challenges; a "?" sits in the tile's corner. */
+.practice-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 2px; }
+.practice-tile { position: relative; display: grid; }
+.practice-tile .home-tile { min-height: 104px; }
+.practice-tile .tile-icon { width: 44px; height: 44px; }
+.practice-tile strong { font-size: 1.05rem; }
+.practice-tile .second-help { top: 0; right: 0; margin: 0; }
+.set-count .bot-img, #drill-list .bot-img { width: 1.25em; height: 1.25em; vertical-align: -0.25em; }
 .set-card {
   display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
   border: 0; border-radius: 18px; padding: 14px; background: var(--card); box-shadow: var(--shadow);
@@ -302,10 +314,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .set-card.is-complete { outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent); }
 /* The Puzzle trainer, and Second chances with positions ready: a full-width card with a "?" at its right edge. The "?" is
    its own button on top of the card (44px to tap), since a button can't hold another. */
-.second-row { position: relative; }
-.second-row .set-card { height: 100%; padding-right: 62px; }
 .second-help { position: absolute; right: 8px; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; font-weight: 700; }
-.second-help span, #second-card .set-count { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); }
+.second-help span { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dark); }
 .how-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .how-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg); line-height: 1.3; }
 .how-steps strong, .how-steps small { display: block; }
@@ -526,6 +536,15 @@ button.mv { font: inherit; font-weight: 600; color: inherit; background: none; b
   border: 0; border-radius: 14px; background: var(--card); box-shadow: var(--shadow);
   font-weight: 600; font-size: 1rem; padding: 8px 12px; white-space: nowrap;
 }
+/* The line icon and its word. */
+.line-icon { width: 1.3em; height: 1.3em; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.control:has(> .line-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 0.4em; }
+.game-controls:not(.is-stacked) .control.is-quiet .control-text { display: none; }
+/* Large text: icons above the words, so the buttons share one row (fitControls() in boardscreen.js). */
+.game-controls.is-stacked { gap: 6px; }
+.is-stacked .control { font-size: 0.86rem; padding: 7px 4px; }
+.is-stacked .control:has(> .line-icon) { flex-direction: column; gap: 2px; line-height: 1.15; }
+.is-stacked .line-icon { width: 1.5rem; height: 1.5rem; }
 .control.is-primary { background: var(--accent); color: var(--accent-text); }
 .control.is-accent { background: var(--accent); color: var(--accent-text); } /* like primary, but stays in place */
 .game-controls.is-quiz { flex-direction: column; align-items: stretch; }
@@ -849,7 +868,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .game-text { flex: 1; min-width: 0; }
 .game-text strong { display: block; font-size: 1.05rem; }
 .game-text small { display: block; color: var(--muted); font-size: 0.88rem; line-height: 1.3; }
-.game-change { color: var(--primary); font-weight: 700; }
+.game-change { color: var(--primary); font-weight: 700;  white-space: nowrap; }
 .games-list { display: grid; gap: 8px; }
 .game-choice { gap: 14px; padding: 8px; border: 2px solid transparent; }
 .game-choice .mini-board { width: 84px; flex: none; }
@@ -960,7 +979,8 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .play-card, .home-tiles { grid-column: 1 / -1; }
   .play-choice { min-height: 72px; flex-direction: row; gap: 10px; font-size: 1.05rem; }
   .lesson-path { grid-template-columns: repeat(2, 1fr); }
-  .set-list { grid-template-columns: repeat(2, 1fr); }
+  .practice-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .set-cards { grid-template-columns: repeat(2, 1fr); }
   .tier-title { grid-column: 1 / -1; }
   .board-screen { max-width: 860px; }
   .play-title h2 { font-size: 1.5rem; }
