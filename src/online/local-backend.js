@@ -3,6 +3,7 @@
 // two phones would through Firebase. Each tab is its own player (its id is in sessionStorage).
 // It applies the same checks as the server rules, via the shared helpers in common.js.
 import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, colorOf, PAIR_LIFETIME_MS } from "./common.js";
+import { newDuelRecord, withDuelJoin, withDuelScore, sideOf, scoreRecord } from "./duel-record.js";
 
 const STORE = "chessQuest_localServer";
 const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("chess-quest-online") : null;
@@ -128,10 +129,10 @@ export async function createLocalBackend() {
     },
     setFriendPair: (code, id) => transact(code, (g) => (g && !g.friendPair && colorOf(g, uid) ? { ...g, friendPair: id } : null)),
     async invite(id, code) {
-      write(`pair:${id}`, { expires: Date.now() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: Date.now() } });
+      write(`pair:${id}`, { ...read(`pair:${id}`), expires: Date.now() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: Date.now() } });
       return true;
     },
-    clearInvite: (id) => transact(`pair:${id}`, (p) => (p ? { expires: p.expires } : null)),
+    clearInvite: (id) => transact(`pair:${id}`, (p) => (p ? { ...p, invite: undefined } : null)),
     watchPair(id, cb) {
       const key = `pair:${id}`;
       if (!listeners.has(key)) listeners.set(key, new Set());
@@ -139,6 +140,44 @@ export async function createLocalBackend() {
       setTimeout(() => cb(read(key)), 0);
       return () => listeners.get(key)?.delete(cb);
     },
+    // ---------- Puzzle duels ----------
+    async createDuel({ avatar, level, same, puzzles, friendPair = null }) {
+      let code;
+      do code = makeCode(); while (read(`duel:${code}`));
+      write(`duel:${code}`, newDuelRecord({ uid, avatar, level, same, puzzles, friendPair, now: Date.now() }));
+      return code;
+    },
+    readDuel: async (code) => read(`duel:${code}`),
+    async joinDuel(code, choice) {
+      const duel = read(`duel:${code}`);
+      if (!duel || duel.expires < Date.now()) throw new Error("not-found");
+      const mine = sideOf(duel, uid);
+      if (mine === "a") throw new Error("own");
+      if (mine) return duel;
+      const next = withDuelJoin(duel, uid, choice);
+      if (!next) throw new Error("full");
+      write(`duel:${code}`, next);
+      return next;
+    },
+    async scoreDuel(code, side, points, ms) {
+      if (window.__CHESS_DUEL_FAIL || !navigator.onLine) return false; // tests: a score that can't be sent
+      if (read(`duel:${code}`)?.scores?.[side]) return true;
+      return transact(`duel:${code}`, (d) => withDuelScore(d, uid, side, scoreRecord(points, ms)));
+    },
+    watchDuel(code, cb) { return this.watch(`duel:${code}`, cb); },
+    async cancelDuel(code) {
+      const duel = read(`duel:${code}`);
+      if (!duel || duel.players.b || duel.players.a !== uid) return false;
+      write(`duel:${code}`, null);
+      return true;
+    },
+    setDuelRematch: (code, newCode) => transact(`duel:${code}`, (d) => (d && !d.rematch && sideOf(d, uid) ? { ...d, rematch: newCode } : null)),
+    async inviteDuel(id, code) {
+      const pair = read(`pair:${id}`);
+      write(`pair:${id}`, { ...pair, expires: Date.now() + PAIR_LIFETIME_MS, duels: { ...pair?.duels, [uid]: { code, at: Date.now() } } });
+      return true;
+    },
+    clearDuelInvite: (id, by = uid) => transact(`pair:${id}`, (p) => (p ? { ...p, duels: { ...p.duels, [by]: undefined } } : null)),
     async recordDaily(day, firstTry) {
       return transact(`stats:${day}`, (st) => ({ solved: (st?.solved || 0) + 1, firstTry: (st?.firstTry || 0) + (firstTry ? 1 : 0) }));
     },

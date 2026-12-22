@@ -1,5 +1,7 @@
 // A Puzzle duel on one device: the players pass it to each other after every puzzle.
 // The rules, the scoring and the choice of puzzles are in src/lib/duel.js.
+// An online duel (src/screens/onlineduel.js) uses the same board for one player's five puzzles in a
+// row: playSolo().
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
 import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
@@ -15,9 +17,10 @@ import { buzz } from "../ui/haptics.js";
 const byId = (id) => document.getElementById(id);
 const plain = (text) => text.replace(/[<>&"'`]/g, "").trim();
 const points = (n) => `${n} point${n === 1 ? "" : "s"}`;
-const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+export const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 let D = null; // the duel on screen
+let S = null; // for one player's part of an online duel: { title, save, done, intro }
 let T = null; // the puzzle on the board: { puzzle, game, color, step, locked, from }
 let ticker = null;
 
@@ -55,7 +58,8 @@ byId("duel-resume").addEventListener("click", () => closeTopThen(async () => {
   if (current && current.puzzles.flat().every((id) => ids.has(id))) enter(current);
   else if (list.length) { saveDuel({ ...duelState(), current: null }); openDuel(); }
 }));
-byId("duel-start").addEventListener("click", () => {
+/** Starts a duel on this device, from the pop-up. */
+export function startHere() {
   const typed = [0, 1].map((i) => plain(byId(`duel-name-${i}`).value));
   const levels = [0, 1].map(pressedLevel);
   const state = duelState();
@@ -65,7 +69,7 @@ byId("duel-start").addEventListener("click", () => {
   const names = typed.map((n, i) => n || `Player ${i + 1}`);
   if (names[0].toLowerCase() === names[1].toLowerCase()) { names[0] += " 1"; names[1] += " 2"; }
   closeTopThen(() => begin({ names, levels }));
-});
+}
 
 async function begin({ names, levels, first = 0 }) {
   const list = await loadTrainer();
@@ -78,39 +82,63 @@ async function begin({ names, levels, first = 0 }) {
 
 // ---------- The duel ----------
 
-function enter(duel) {
+const over = () => (S ? D.points[0].length >= ROUNDS : isOver(D));
+const turn = () => (S ? { player: 0, round: D.points[0].length } : turnOf(D));
+/** Saves the duel as it stands, so it can be continued. */
+const store = () => (S ? S.save(D) : saveDuel({ ...duelState(), current: D }));
+
+/**
+ * One player's five puzzles, for an online duel. `solo`: { title, save(duel), done(duel), intro() },
+ * where intro gives { message, controls } for the screen before the clock starts.
+ */
+export function playSolo({ level, puzzles, points: got, ms, misses }, solo) {
+  enter({ names: ["You", ""], levels: [level, level], first: 0, puzzles: [puzzles, []], points: [got, []], ms: [ms, 0], misses }, solo);
+}
+
+function enter(duel, solo = null) {
+  if (D && T) keep();
+  stopClock();
+  T = null;
   D = duel;
+  S = solo;
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   // They left between the second miss and the answer: that turn is over.
-  if (!isOver(D) && !pointsFor(D.misses)) { D.points[turnOf(D).player].push(0); D.misses = 0; }
-  if (isOver(D)) { hideBoard(true); finish(); } else pass();
+  if (!over() && !pointsFor(D.misses)) { D.points[turn().player].push(0); D.misses = 0; }
+  if (over()) { hideBoard(true); finish(); } else pass();
 }
 
 function leave() {
   if (D && T) keep(); // the time so far, and a miss, still count when they come back
   stopClock();
   D = null;
+  S = null;
   T = null;
   byId("duel-score").hidden = true;
 }
 
-/** Saves the duel as it stands, so it can be continued. */
 function keep() {
   bank();
-  saveDuel({ ...duelState(), current: D });
+  store();
 }
 
 /** Between turns: nothing on the board, so the next player's puzzle and clock wait for them. */
 function pass() {
   T = null;
   stopClock();
-  const { player, round } = turnOf(D);
+  const { player, round } = turn();
   const name = D.names[player];
   board.setMovable(null);
   hideBoard(true);
-  setTitle("Puzzle duel", `Puzzle ${round + 1} of ${ROUNDS}`, homeIcon("duel"));
+  setTitle(S?.title || "Puzzle duel", `Puzzle ${round + 1} of ${ROUNDS}`, homeIcon("duel"));
   drawScore();
+  if (S) {
+    const { message, controls } = S.intro();
+    setMessage(`${message}${D.misses ? " You have one try left on this one." : ""} Your clock starts when you tap ${round ? "Continue" : "Start"}.`);
+    setControls([...controls, { label: round ? "Continue ➜" : "Start ➜", id: "duel-go", kind: "primary", onClick: showPuzzle }]);
+    byId("duel-go").focus({ preventScroll: true });
+    return;
+  }
   const start = !D.points[0].length && !D.points[1].length;
   setMessage(`<strong>${start ? `${name} goes first` : `Pass to ${name}`}</strong><br>${name}, your ${LEVELS[D.levels[player]].name.toLowerCase()} puzzle is ready. ${D.misses ? "You have one try left. " : ""}Your clock starts when you tap Start.`);
   setControls([{ label: `I'm ${name}. Start ➜`, id: "duel-go", kind: "primary", onClick: showPuzzle }]);
@@ -121,12 +149,12 @@ async function showPuzzle() {
   const duel = D;
   const list = await loadTrainer();
   if (!D || D !== duel) return;
-  const { player, round } = turnOf(D);
+  const { player, round } = turn();
   const puzzle = list.find((p) => puzzleId(p) === D.puzzles[player][round]);
   const game = new Chess(puzzle.fen);
   T = { puzzle, game, color: game.turn(), step: 0, locked: false, player };
   hideBoard(false);
-  setTitle(`${D.names[player]}'s turn`, `Puzzle ${round + 1} of ${ROUNDS}`);
+  setTitle(S?.title || `${D.names[player]}'s turn`, `Puzzle ${round + 1} of ${ROUNDS}`);
   board.setOrientation(T.color);
   board.setPieces(piecesFromFen(puzzle.fen), { animate: false });
   board.setHighlights({ check: checkSquare(game) });
@@ -173,9 +201,9 @@ const pip = (n) => `<span class="duel-pip is-${n}">${n}</span>`;
 /** Each player's row: a circle for every puzzle, with its points once it's played, the total and the time. */
 function drawScore() {
   const el = byId("duel-score");
-  const now = isOver(D) ? null : turnOf(D);
+  const now = over() ? null : turn();
   el.hidden = false;
-  el.innerHTML = [0, 1].map((i) => {
+  el.innerHTML = (S ? [0] : [0, 1]).map((i) => {
     const got = D.points[i];
     const circles = Array.from({ length: ROUNDS }, (_, r) => (r < got.length ? pip(got[r]) : `<span class="duel-pip${now?.player === i && r === got.length ? " is-now" : ""}"></span>`)).join("");
     return `<div class="duel-row${now?.player === i ? " is-turn" : ""}"><span class="duel-name">${D.names[i]}</span><span class="duel-pips" aria-hidden="true">${circles}</span>`
@@ -304,15 +332,26 @@ function endTurn(got, message, tone) {
   stopClock();
   D.points[T.player].push(got);
   D.misses = 0;
-  saveDuel({ ...duelState(), current: D });
+  store();
   drawScore();
   setMessage(message, tone);
-  const over = isOver(D);
-  setControls([{ label: over ? "See who won ➜" : `Pass to ${D.names[turnOf(D).player]} ➜`, id: "duel-next", kind: "primary", onClick: over ? finish : pass }]);
+  const last = over();
+  const next = last ? (S ? "Finish ➜" : "See who won ➜") : S ? "Next puzzle ➜" : `Pass to ${D.names[turnOf(D).player]} ➜`;
+  setControls([{ label: next, id: "duel-next", kind: "primary", onClick: last ? finish : S ? showPuzzle : pass }]);
   byId("duel-next").focus({ preventScroll: true });
 }
 
+/** How it ended, for the result pop-up: both scores, puzzle by puzzle. `sides`: [{ name, face, points, ms, level }] */
+export function scoreDetail(sides, winner, extra = "") {
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const side = (i) => `<div class="duel-side${winner === i ? " is-winner" : ""}">${sides[i].face || ""}<span class="duel-name">${sides[i].name}</span><strong>${sum(sides[i].points)}</strong><small>${clock(sides[i].ms)} · ${LEVELS[sides[i].level].name}</small></div>`;
+  const rounds = Array.from({ length: ROUNDS }, (_, r) => `<li>${pip(sides[0].points[r])}<span>Puzzle ${r + 1}</span>${pip(sides[1].points[r])}</li>`).join("");
+  return `<div class="duel-sides">${side(0)}<span class="duel-to">to</span>${side(1)}</div><ol class="duel-rounds">${rounds}</ol>${extra ? `<p class="duel-wins">${extra}</p>` : ""}`;
+}
+export const pipRow = (list) => `<div class="duel-pips is-row" role="img" aria-label="Points for each puzzle: ${list.join(", ")}">${list.map(pip).join("")}</div>`;
+
 function finish() {
+  if (S) { T = null; S.done(D); return; }
   const d = D;
   const { winner, byTime } = resultOf(d);
   const state = duelState();
@@ -325,15 +364,13 @@ function finish() {
   drawScore();
   const { names, levels, points: got } = d;
   if (winner !== null) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
-  const side = (i) => `<div class="duel-side${winner === i ? " is-winner" : ""}"><span class="duel-name">${names[i]}</span><strong>${total(d, i)}</strong><small>${clock(d.ms[i])} · ${LEVELS[levels[i]].name}</small></div>`;
-  const rounds = Array.from({ length: ROUNDS }, (_, r) => `<li>${pip(got[0][r])}<span>Puzzle ${r + 1}</span>${pip(got[1][r])}</li>`).join("");
-  const wins = state.wins[0] + state.wins[1] > 1 ? `<p class="duel-wins">Duels won: ${names[0]} ${state.wins[0]}, ${names[1]} ${state.wins[1]}</p>` : "";
+  const wins = state.wins[0] + state.wins[1] > 1 ? `Duels won: ${names[0]} ${state.wins[0]}, ${names[1]} ${state.wins[1]}` : "";
   showResult({
     emoji: winner === null ? "🤝" : "🏆",
     title: winner === null ? "It's a tie!" : `${names[winner]} wins the duel!`,
     text: winner === null ? "The same points and the same time. Well played, both of you!"
       : byTime ? `The same points, and ${names[winner]} was quicker. Well played, both of you!` : `Well played, ${names[1 - winner]}!`,
-    detail: `<div class="duel-sides">${side(0)}<span class="duel-to">to</span>${side(1)}</div><ol class="duel-rounds">${rounds}</ol>${wins}`,
+    detail: scoreDetail([0, 1].map((i) => ({ name: names[i], points: got[i], ms: d.ms[i], level: levels[i] })), winner, wins),
     secondary: ["Done", () => backTo("challenges")],
     // The other player starts the next one.
     primary: ["Rematch", () => begin({ names, levels, first: 1 - d.first })],

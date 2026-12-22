@@ -599,7 +599,8 @@ test("the privacy page opens from Settings and closing it returns to Settings", 
   await openApp(page);
   await page.locator("#settings-btn").click();
   await page.locator("#privacy-btn").click();
-  await expect(page.locator("#privacy-overlay")).toContainText("Games are deleted after 7 days");
+  await expect(page.locator("#privacy-overlay")).toContainText("Games and duels are deleted after 7 days");
+  await expect(page.locator("#privacy-overlay")).toContainText("An online puzzle duel stores:");
   await expect(page.locator("#privacy-overlay")).toContainText("protected by reCAPTCHA");
   await page.keyboard.press("Escape");
   await expect(page.locator("#privacy-overlay")).toBeHidden();

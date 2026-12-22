@@ -29,6 +29,11 @@ const OPENERS = {
     await page.locator("#challenges-btn").click();
     await page.locator("#duel-btn").click();
   },
+  "duel-join-overlay": async (page) => {
+    // Someone's duel, opened from its link.
+    await page.evaluate(() => localStorage.setItem("chessQuest_localServer", JSON.stringify({ "duel:K7QF2M": { created: Date.now(), expires: Date.now() + 6e8, players: { a: "someone" }, avatars: { a: 4 }, same: false, levels: { a: 1 }, puzzles: { a: "a b c d e" } } })));
+    await page.goto("index.html?duel=K7QF2M");
+  },
   "newgame-overlay": async (page) => page.locator("#new-game-btn").click(),
   "rating-overlay": async (page) => {
     await page.evaluate(() => localStorage.setItem("chessQuest_rating", JSON.stringify({ value: 640, games: 3, best: 660, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 632 }, { t: 3, r: 660 }, { t: 4, r: 640 }] })));

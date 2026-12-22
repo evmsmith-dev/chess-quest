@@ -31,7 +31,7 @@ import { isOffline, onConnectionChange, withTimeout } from "./online/connection.
 import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
-import { openDuel } from "./screens/duel.js";
+import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, watchDuels, forgetDuelRecord, isDuelCode, showJoin } from "./screens/onlineduel.js";
 import { openPastGames } from "./screens/pastgames.js";
 import { pastGames } from "./lib/pastgames.js";
 import { secondStatus } from "./lib/second.js";
@@ -48,6 +48,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 const NEWCOMER_LESSONS = 3;
 
 function renderHome() {
+  renderDuelCard();
   const saved = savedGame();
   const cont = byId("continue-btn");
   cont.hidden = !saved;
@@ -346,7 +347,7 @@ function renderChallenges() {
     </button>`;
   const duel = `<button type="button" class="set-card" id="duel-btn">
       <span class="set-emoji" aria-hidden="true">${homeIcon("duel")}</span>
-      <span class="set-text"><strong>Puzzle duel</strong><small>Two players, one device. Five puzzles each, and the best score wins.</small></span>
+      <span class="set-text"><strong>Puzzle duel</strong><small>Five puzzles each, and the best score wins. Here or online.</small></span>
       <span class="set-count" aria-hidden="true">➜</span>
     </button>`;
   // The same order as Home's practice tiles. Second chances is last until there's a first mistake to fix.
@@ -384,7 +385,7 @@ byId("set-list").addEventListener("click", (e) => {
   if (e.target.closest("#trainer-help")) { openTrainerHelp(); return; }
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
-  if (e.target.closest("#duel-btn")) { openDuel(); return; }
+  if (e.target.closest("#duel-btn")) { openDuelMenu(); return; }
   if (e.target.closest("#trainer-btn")) { startTrainer(); return; }
   const boss = e.target.closest("[data-boss]")?.dataset.boss;
   if (boss) { startBoss(boss); return; }
@@ -688,6 +689,7 @@ byId("friend-list").addEventListener("click", async (e) => {
     const gone = friends().find((f) => f.id === remove);
     saveFriends(friends().filter((f) => f.id !== remove));
     forgetFriendRecord(remove);
+    forgetDuelRecord(remove);
     renderOnline();
     if (gone) toast(`${gone.name} removed`);
     return;
@@ -743,6 +745,17 @@ const invites = new Map(); // friend link id → its latest value
 const watched = new Map(); // friend link id → stop function
 let inviteBackend = null;
 
+/** A puzzle duel that needs this player: a challenge, a result or puzzles left to solve. */
+function renderDuelCard() {
+  const duel = homeDuel();
+  const card = byId("duel-card");
+  card.hidden = !duel;
+  if (duel) card.innerHTML = `<span class="continue-emoji" aria-hidden="true">${duel.face}</span><span class="continue-text"><strong>${duel.title}</strong><br>${duel.note}</span><span class="continue-go" aria-hidden="true">→</span>`;
+  refreshDuelMenu();
+}
+setDuelHooks({ onChange: renderDuelCard });
+byId("duel-card").addEventListener("click", () => homeDuel()?.open());
+
 async function watchFriends() {
   const list = friends();
   for (const [id, stop] of watched) if (!list.some((f) => f.id === id)) { stop(); watched.delete(id); invites.delete(id); }
@@ -753,7 +766,7 @@ async function watchFriends() {
     return; // offline: try again when the app comes back
   }
   for (const f of list) {
-    if (!watched.has(f.id)) watched.set(f.id, inviteBackend.watchPair(f.id, (value) => { invites.set(f.id, value); renderInvite(); }));
+    if (!watched.has(f.id)) watched.set(f.id, inviteBackend.watchPair(f.id, (value) => { invites.set(f.id, value); renderInvite(); setDuelInvites(f.id, value?.duels); }));
   }
 }
 
@@ -896,6 +909,12 @@ async function joinOnline() {
     const { color } = await withTimeout(backend.join(code, onlineAvatar), TIMEOUT_MS);
     closeTopThen(() => openOnlineGame(code, color));
   } catch (error) {
+    // A puzzle duel's code works here too.
+    if (error?.message === "not-found" && await isDuelCode(code)) {
+      setOnlineBusy(false);
+      closeTopThen(() => showJoin(code));
+      return;
+    }
     onlineError(error?.message === "not-found" ? "There's no game with that code. Check it, or ask for a new one."
       : error?.message === "full" ? "That game already has two players." : errorText(error));
     setOnlineBusy(false);
@@ -1158,6 +1177,7 @@ async function start() {
   renderHome();
   warmUp();
   watchFriends();
+  watchDuels();
   refreshInstall();
   document.body.classList.add("is-ready");
   // A join link (…?join=K7QF2M) opens the online pop-up with the code filled in.
@@ -1165,6 +1185,12 @@ async function start() {
   if (joinCode || new URLSearchParams(location.search).has("join")) {
     history.replaceState(history.state, "", location.pathname);
     if (joinCode) openOnline(joinCode);
+  }
+  // A duel link (…?duel=K7QF2M) opens the invitation.
+  const duelCode = new URLSearchParams(location.search).get("duel");
+  if (duelCode !== null) {
+    history.replaceState(history.state, "", location.pathname);
+    if (cleanCode(duelCode)) showJoin(cleanCode(duelCode));
   }
   registerServiceWorker();
 }

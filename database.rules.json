@@ -119,6 +119,96 @@
         }
       }
     },
+    "duels": {
+      ".indexOn": [
+        "expires"
+      ],
+      ".read": "auth != null && query.orderByChild == 'expires' && query.endAt <= now && query.limitToFirst <= 25",
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/)",
+        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && ((!data.exists() && newData.child('players/a').val() === auth.uid && !newData.child('players/b').exists()) || (data.exists() && !newData.exists() && (data.child('expires').val() < now || (data.child('players/a').val() === auth.uid && !data.child('players/b').exists()))) || (data.exists() && newData.exists() && data.child('expires').val() > now && (!data.child('players/a').exists() || newData.child('players/a').exists()) && (!data.child('players/b').exists() || newData.child('players/b').exists()) && (!data.child('avatars/a').exists() || newData.child('avatars/a').exists()) && (!data.child('avatars/b').exists() || newData.child('avatars/b').exists()) && (!data.child('levels/a').exists() || newData.child('levels/a').exists()) && (!data.child('levels/b').exists() || newData.child('levels/b').exists()) && (!data.child('puzzles/a').exists() || newData.child('puzzles/a').exists()) && (!data.child('puzzles/b').exists() || newData.child('puzzles/b').exists()) && (!data.child('scores/a').exists() || newData.child('scores/a').exists()) && (!data.child('scores/b').exists() || newData.child('scores/b').exists()) && (!data.child('rematch').exists() || newData.child('rematch').exists()) && (data.child('players/a').val() === auth.uid || data.child('players/b').val() === auth.uid || (!data.child('players/b').exists() && newData.child('players/b').val() === auth.uid) || (newData.child('players/a').val() === auth.uid && root.child('duelSeats/' + $code + '/a/' + newData.child('reclaimWith').val()).exists()) || (newData.child('players/b').val() === auth.uid && root.child('duelSeats/' + $code + '/b/' + newData.child('reclaimWith').val()).exists()))))",
+        ".validate": "newData.hasChildren(['created', 'expires', 'players', 'avatars', 'same', 'levels', 'puzzles'])",
+        "created": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || newData.val() === data.val())"
+        },
+        "expires": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() <= now + 691200000) || newData.val() === data.val())"
+        },
+        "players": {
+          "a": {
+            ".validate": "newData.isString() && newData.val().length <= 128 && ((!data.exists() && newData.val() === auth.uid) || newData.val() === data.val() || (newData.val() === auth.uid && root.child('duelSeats/' + $code + '/a/' + newData.parent().parent().child('reclaimWith').val()).exists() && !newData.parent().parent().parent().parent().child('duelSeats/' + $code + '/a/' + newData.parent().parent().child('reclaimWith').val()).exists()))"
+          },
+          "b": {
+            ".validate": "newData.isString() && newData.val().length <= 128 && ((!data.exists() && newData.val() === auth.uid) || newData.val() === data.val() || (newData.val() === auth.uid && root.child('duelSeats/' + $code + '/b/' + newData.parent().parent().child('reclaimWith').val()).exists() && !newData.parent().parent().parent().parent().child('duelSeats/' + $code + '/b/' + newData.parent().parent().child('reclaimWith').val()).exists()))"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "avatars": {
+          "a": {
+            ".validate": "(!data.exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= 11 && newData.val() % 1 === 0 && !data.parent().parent().child('players/a').exists() && newData.parent().parent().child('players/a').val() === auth.uid) || (data.exists() && newData.val() === data.val())"
+          },
+          "b": {
+            ".validate": "(!data.exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= 11 && newData.val() % 1 === 0 && !data.parent().parent().child('players/b').exists() && newData.parent().parent().child('players/b').val() === auth.uid) || (data.exists() && newData.val() === data.val())"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "same": {
+          ".validate": "newData.isBoolean() && ((!data.exists() && !data.parent().exists()) || newData.val() === data.val())"
+        },
+        "levels": {
+          "a": {
+            ".validate": "(!data.exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= 2 && newData.val() % 1 === 0 && !data.parent().parent().child('players/a').exists() && newData.parent().parent().child('players/a').val() === auth.uid) || (data.exists() && newData.val() === data.val())"
+          },
+          "b": {
+            ".validate": "(!data.exists() && newData.isNumber() && newData.val() >= 0 && newData.val() <= 2 && newData.val() % 1 === 0 && (newData.parent().parent().child('same').val() === false || newData.val() === newData.parent().child('a').val()) && !data.parent().parent().child('players/b').exists() && newData.parent().parent().child('players/b').val() === auth.uid) || (data.exists() && newData.val() === data.val())"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "puzzles": {
+          "a": {
+            ".validate": "(!data.exists() && newData.isString() && newData.val().matches(/^[a-z0-9]{1,8}( [a-z0-9]{1,8}){4}$/) && !data.parent().parent().child('players/a').exists() && newData.parent().parent().child('players/a').val() === auth.uid) || (data.exists() && newData.val() === data.val())"
+          },
+          "b": {
+            ".validate": "(!data.exists() && newData.isString() && newData.val().matches(/^[a-z0-9]{1,8}( [a-z0-9]{1,8}){4}$/) && (newData.parent().parent().child('same').val() === false || newData.val() === newData.parent().child('a').val()) && !data.parent().parent().child('players/b').exists() && newData.parent().parent().child('players/b').val() === auth.uid) || (data.exists() && newData.val() === data.val())"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "scores": {
+          "$side": {
+            ".validate": "$side.matches(/^(a|b)$/) && newData.hasChildren(['points', 'ms']) && ((!data.exists() && newData.parent().parent().child('players/' + $side).val() === auth.uid) || (newData.child('points').val() === data.child('points').val() && newData.child('ms').val() === data.child('ms').val()))",
+            "points": {
+              ".validate": "newData.isString() && newData.val().matches(/^[012]{5}$/)"
+            },
+            "ms": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "friendPair": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{16}$/) && (!data.exists() || newData.val() === data.val())"
+        },
+        "rematch": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/) && (!data.exists() || newData.val() === data.val())"
+        },
+        "reclaimWith": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{24}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "pairs": {
       ".indexOn": [
         "expires"
@@ -144,6 +234,20 @@
           },
           "$other": {
             ".validate": false
+          }
+        },
+        "duels": {
+          "$by": {
+            ".validate": "newData.hasChildren(['code', 'at']) && ($by === auth.uid || (newData.child('code').val() === data.child('code').val() && newData.child('at').val() === data.child('at').val()))",
+            "code": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/)"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && (newData.val() === data.val() || (newData.val() <= now + 60000 && newData.val() >= now - 60000))"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "$other": {
@@ -183,6 +287,25 @@
         "$color": {
           "$key": {
             ".write": "auth != null && ($color === 'w' || $color === 'b') && $key.matches(/^[A-HJKMNP-Z2-9]{24}$/) && newData.parent().parent().parent().parent().child('games/' + $code + '/players/' + $color).val() === auth.uid",
+            ".validate": "newData.val() === auth.uid"
+          }
+        }
+      }
+    },
+    "duelSeats": {
+      ".indexOn": [
+        "expires"
+      ],
+      ".read": "auth != null && query.orderByChild == 'expires' && query.endAt <= now && query.limitToFirst <= 25",
+      "$code": {
+        ".write": "auth != null && !newData.exists() && data.child('expires').val() < now",
+        "expires": {
+          ".write": "auth != null && (newData.parent().parent().parent().child('duels/' + $code + '/players/a').val() === auth.uid || newData.parent().parent().parent().child('duels/' + $code + '/players/b').val() === auth.uid)",
+          ".validate": "newData.isNumber() && newData.val() <= now + 691200000"
+        },
+        "$side": {
+          "$key": {
+            ".write": "auth != null && ($side === 'a' || $side === 'b') && $key.matches(/^[A-HJKMNP-Z2-9]{24}$/) && newData.parent().parent().parent().parent().child('duels/' + $code + '/players/' + $side).val() === auth.uid",
             ".validate": "newData.val() === auth.uid"
           }
         }

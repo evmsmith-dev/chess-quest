@@ -77,6 +77,15 @@ export function newDuel(list, { names, levels, first = 0, avoid = [], rand = Mat
   return { names, levels, first, puzzles, points: [[], []], ms: [0, 0], misses: 0 };
 }
 
+/** Five puzzles for one player: an online duel. Null if there aren't enough. */
+export function soloPuzzles(list, level, { avoid = [], rand = Math.random } = {}) {
+  const ids = choose(list, level, ROUNDS, SAME_THEME, new Set(avoid), rand);
+  return ids.length === ROUNDS ? ids : null;
+}
+
+/** The level that suits a Puzzle trainer rating. */
+export const levelFor = (rating) => (rating >= LEVELS.hard.from - 75 ? "hard" : rating >= LEVELS.medium.from - 25 ? "medium" : "easy");
+
 const turnsTaken = (d) => d.points[0].length + d.points[1].length;
 export const isOver = (d) => turnsTaken(d) >= ROUNDS * 2;
 /** Whose turn it is (0 or 1), and which of their puzzles (from 0). */

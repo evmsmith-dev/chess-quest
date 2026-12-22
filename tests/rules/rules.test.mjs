@@ -174,3 +174,110 @@ test("expired games can be cleaned up by anyone, others can't be deleted by stra
   await assertFails(as("carol").ref("games/BCDEFG").remove());
   await assertSucceeds(as("alice").ref("games/BCDEFG").remove()); // a player can (Cancel game)
 });
+
+// ---------- Puzzle duels ----------
+
+const IDS = "abc1 x9 k2 zz9 q";
+const duel = (extra = {}) => ({ created: now(), expires: now() + 86400000, players: { a: "alice" }, avatars: { a: 0 }, same: false, levels: { a: 1 }, puzzles: { a: IDS }, ...extra });
+const both = (extra = {}) => duel({ players: { a: "alice", b: "bob" }, avatars: { a: 0, b: 3 }, levels: { a: 1, b: 0 }, puzzles: { a: IDS, b: "a b c d e" }, ...extra });
+const joining = { "players/b": "bob", "avatars/b": 3, "levels/b": 0, "puzzles/b": "a b c d e" };
+
+test("creating a duel: only for yourself, with nothing but numbers and puzzle ids", async () => {
+  const record = { ...duel(), created: TS };
+  const at = (code) => as("alice").ref(`duels/${code}`);
+  await assertSucceeds(at("ABCDEF").set(record));
+  await assertSucceeds(at("ABCDEG").set({ ...record, friendPair: "ABCDEFGHJKMNPQRS" }));
+  await assertFails(as("bob").ref("duels/BCDEFG").set(record)); // for someone else
+  await assertFails(anon().ref("duels/BCDEFG").set(record));
+  await assertFails(at("CDEFGH").set({ ...record, players: { a: "alice", b: "bob" } })); // can't put someone in it
+  await assertFails(at("DEFGHJ").set({ ...record, name: "Alice" }));
+  await assertFails(at("DEFGHJ").set({ ...record, avatars: { a: "Alice" } }));
+  await assertFails(at("DEFGHJ").set({ ...record, levels: { a: 3 } }));
+  await assertFails(at("DEFGHJ").set({ ...record, puzzles: { a: "Hi Bob how are you" } })); // no messages
+  await assertFails(at("DEFGHJ").set({ ...record, puzzles: { a: "a b c d" } })); // five
+  await assertFails(at("DEFGHJ").set({ ...record, puzzles: { a: IDS, b: IDS } }));
+  await assertFails(at("DEFGHJ").set({ ...record, expires: now() + 30 * 86400000 }));
+  await assertFails(at("ABCDE1").set(record)); // not a code
+  await assertFails(as("carol").ref("duels").once("value")); // no list of duels
+  await assertSucceeds(as("carol").ref("duels/ABCDEF").once("value")); // knowing the code is enough
+  await assertFails(anon().ref("duels/ABCDEF").once("value"));
+});
+
+test("joining a duel: once, and only the empty place", async () => {
+  await seed("duels/ABCDEF", duel());
+  await assertFails(as("bob").ref("duels/ABCDEF").update({ ...joining, "puzzles/a": "a b c d e" })); // the other's puzzles
+  await assertFails(as("bob").ref("duels/ABCDEF").update({ ...joining, "scores/a": { points: "00000", ms: 1 } }));
+  await assertSucceeds(as("bob").ref("duels/ABCDEF").update(joining));
+  await assertFails(as("carol").ref("duels/ABCDEF").update({ ...joining, "players/b": "carol" }));
+  await assertFails(as("bob").ref("duels/ABCDEF/puzzles/b").set("f g h j k")); // no second pick
+  await assertFails(as("bob").ref("duels/ABCDEF/levels/b").set(2));
+  // "Same for both" really is the same.
+  await seed("duels/BCDEFG", duel({ same: true }));
+  await assertFails(as("bob").ref("duels/BCDEFG").update({ ...joining, "levels/b": 1 }));
+  await assertFails(as("bob").ref("duels/BCDEFG").update({ ...joining, "puzzles/b": IDS }));
+  await assertSucceeds(as("bob").ref("duels/BCDEFG").update({ ...joining, "levels/b": 1, "puzzles/b": IDS }));
+  // Not after its 7 days.
+  await seed("duels/CDEFGH", duel({ expires: now() - 1000 }));
+  await assertFails(as("bob").ref("duels/CDEFGH").update(joining));
+});
+
+test("duel scores: your own, once, five results of 0 to 2", async () => {
+  await seed("duels/ABCDEF", both());
+  const score = (uid, side, value) => as(uid).ref(`duels/ABCDEF/scores/${side}`).set(value);
+  await assertFails(score("bob", "a", { points: "00000", ms: 5000 }));
+  await assertFails(score("carol", "a", { points: "22222", ms: 5000 }));
+  await assertFails(score("alice", "a", { points: "22223", ms: 5000 }));
+  await assertFails(score("alice", "a", { points: "222222", ms: 5000 }));
+  await assertFails(score("alice", "a", { points: "22222", ms: -1 }));
+  await assertFails(score("alice", "a", { points: "22222", ms: 5000, note: "hi" }));
+  await assertSucceeds(score("alice", "a", { points: "21022", ms: 81234 }));
+  await assertFails(score("alice", "a", { points: "22222", ms: 5000 })); // no second go
+  // Nothing can be taken away either: not the other's score, not your own to try again, not a place.
+  for (const uid of ["alice", "bob"]) for (const part of ["scores/a", "scores", "players/b", "players/a", "puzzles/a", "puzzles/b", "levels/a"]) await assertFails(as(uid).ref(`duels/ABCDEF/${part}`).remove());
+  await assertSucceeds(score("bob", "b", { points: "00000", ms: 5000 }));
+  // The player who made it can go first, before anyone joins.
+  await seed("duels/BCDEFG", duel());
+  await assertSucceeds(as("alice").ref("duels/BCDEFG/scores/a").set({ points: "22222", ms: 5000 }));
+  await assertFails(as("bob").ref("duels/BCDEFG/scores/b").set({ points: "22222", ms: 5000 }));
+});
+
+test("duels: cancelling, tidying up, and one rematch", async () => {
+  await seed("duels/ABCDEF", duel());
+  await assertFails(as("bob").ref("duels/ABCDEF").remove());
+  await assertSucceeds(as("alice").ref("duels/ABCDEF").remove());
+  await seed("duels/ABCDEF", both());
+  await assertFails(as("alice").ref("duels/ABCDEF").remove()); // someone has joined
+  await assertFails(as("carol").ref("duels/ABCDEF/rematch").set("BCDEFG"));
+  await assertSucceeds(as("bob").ref("duels/ABCDEF/rematch").set("BCDEFG"));
+  await assertFails(as("alice").ref("duels/ABCDEF/rematch").set("CDEFGH"));
+  await seed("duels/BCDEFG", both({ expires: now() - 1000 }));
+  await assertSucceeds(as("carol").ref("duels/BCDEFG").remove());
+});
+
+test("a duel place can be taken back once, with its key", async () => {
+  await seed("duels/ABCDEF", both());
+  await assertFails(as("bob").ref(`duelSeats/ABCDEF/a/${KEY}`).set("bob"));
+  await assertSucceeds(as("alice").ref(`duelSeats/ABCDEF/a/${KEY}`).set("alice"));
+  await assertFails(as("alice").ref("duelSeats/ABCDEF").once("value"));
+  await assertFails(as("mallory").ref().update({ "duels/ABCDEF/players/a": "mallory", "duels/ABCDEF/reclaimWith": KEY2 }));
+  await assertFails(as("alice2").ref().update({ "duels/ABCDEF/players/a": "alice2", "duels/ABCDEF/reclaimWith": KEY })); // the key must go
+  await assertSucceeds(as("alice2").ref().update({
+    "duels/ABCDEF/players/a": "alice2", "duels/ABCDEF/reclaimWith": KEY,
+    [`duelSeats/ABCDEF/a/${KEY}`]: null, [`duelSeats/ABCDEF/a/${KEY2}`]: "alice2",
+  }));
+  await assertSucceeds(as("alice2").ref("duels/ABCDEF/scores/a").set({ points: "22222", ms: 5000 }));
+  await assertFails(as("mallory").ref().update({ "duels/ABCDEF/players/a": "mallory", "duels/ABCDEF/reclaimWith": KEY, [`duelSeats/ABCDEF/a/${KEY}`]: null }));
+});
+
+test("duel challenges on a friend link: one per player, signed, and beside a game challenge", async () => {
+  const pair = as("alice").ref("pairs/ABCDEFGHJKMNPQRS");
+  const theirs = as("bob").ref("pairs/ABCDEFGHJKMNPQRS");
+  await assertSucceeds(pair.update({ expires: now() + 86400000, "duels/alice": { code: "ABCDEF", at: now() } }));
+  await assertFails(theirs.child("duels/alice").set({ code: "BCDEFG", at: now() }));
+  await assertFails(pair.child("duels/alice").set({ code: "ABCDEF", at: now(), text: "hi" }));
+  await assertFails(pair.child("duels/alice/code").set("hello there"));
+  await assertSucceeds(theirs.update({ expires: now() + 86400000, "duels/bob": { code: "BCDEFG", at: now() } }));
+  await assertSucceeds(theirs.update({ expires: now() + 86400000, invite: { code: "CDEFGH", by: "bob", at: now() } }));
+  await assertSucceeds(theirs.child("duels/alice").remove()); // answered
+  await assertSucceeds(pair.child("invite").remove());
+});

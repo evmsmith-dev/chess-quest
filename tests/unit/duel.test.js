@@ -76,3 +76,21 @@ test("a puzzle with hardly any legal moves is never in a duel: it would be point
     assert.ok(d.puzzles.flat().every((id) => !ids.has(id)));
   }
 });
+
+test("an online duel's five puzzles: at the level, one player's, and none seen lately", async () => {
+  const { soloPuzzles, levelFor, LEVELS } = await import("../../src/lib/duel.js");
+  const { puzzleId } = await import("../../src/lib/trainer.js");
+  const list = JSON.parse((await import("node:fs")).readFileSync(new URL("../../data/trainer.json", import.meta.url), "utf8"));
+  const byId = new Map(list.map((p) => [puzzleId(p), p]));
+  assert.equal(byId.size, list.length); // ids are what's sent, so no two puzzles may share one
+  assert.ok([...byId.keys()].every((id) => /^[a-z0-9]{1,8}$/.test(id))); // database.rules.json allows only these
+  for (const level of Object.keys(LEVELS)) {
+    const first = soloPuzzles(list, level);
+    assert.equal(new Set(first).size, 5);
+    for (const id of first) assert.ok(byId.get(id).rating >= LEVELS[level].from && byId.get(id).rating <= LEVELS[level].to);
+    const next = soloPuzzles(list, level, { avoid: first });
+    assert.ok(next.every((id) => !first.includes(id)));
+  }
+  assert.equal(soloPuzzles(list.slice(0, 3), "easy"), null);
+  assert.deepEqual([200, 524, 525, 1100, 1125, 2000].map(levelFor), ["easy", "easy", "medium", "medium", "hard", "hard"]);
+});

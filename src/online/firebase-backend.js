@@ -10,6 +10,7 @@ import {
   query, orderByChild, endAt, limitToFirst,
 } from "firebase/database";
 import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, colorOf, PAIR_LIFETIME_MS, GAME_LIFETIME_MS } from "./common.js";
+import { newDuelRecord, withDuelJoin, sideOf, scoreRecord } from "./duel-record.js";
 
 export async function createFirebaseBackend(config, appCheckSiteKey = null, appCheckProvider = "enterprise") {
   const app = initializeApp(config);
@@ -55,6 +56,33 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     } catch {
       // Not critical: the game works without it; only a later reclaim would be impossible.
     }
+  }
+
+  // Duels have their own seat keys, saved on this device under "duel-CODE".
+  const duelRef = (code) => ref(db, `duels/${code}`);
+  async function saveDuelSeat(code, side) {
+    const key = makeSeatKey();
+    try {
+      await update(ref(db), { [`duelSeats/${code}/${side}/${key}`]: uid, [`duelSeats/${code}/expires`]: serverNow() + GAME_LIFETIME_MS });
+      rememberSeatKey(`duel-${code}`, side, key);
+    } catch {
+      // Not critical, as for games.
+    }
+  }
+  async function reclaimDuel(code, side) {
+    const old = seatKey(`duel-${code}`, side);
+    if (!old) return false;
+    const fresh = makeSeatKey();
+    try {
+      await update(ref(db), {
+        [`duels/${code}/players/${side}`]: uid,
+        [`duels/${code}/reclaimWith`]: old,
+        [`duelSeats/${code}/${side}/${old}`]: null,
+        [`duelSeats/${code}/${side}/${fresh}`]: uid,
+      });
+      rememberSeatKey(`duel-${code}`, side, fresh);
+      return true;
+    } catch { return false; }
   }
 
   /** Runs `change(game)` as a transaction; `change` returns null to leave the game alone. */
@@ -171,7 +199,8 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     },
     async invite(id, code) {
       try {
-        await set(pairRef(id), { expires: serverNow() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: serverNow() } });
+        // (Not a whole new value: that would take away a duel challenge.)
+        await update(pairRef(id), { expires: serverNow() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: serverNow() } });
         return true;
       } catch { return false; }
     },
@@ -180,6 +209,67 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     },
     watchPair(id, cb) {
       return onValue(pairRef(id), (snap) => cb(snap.val()), () => cb(null));
+    },
+    // ---------- Puzzle duels (duel-record.js) ----------
+    async createDuel({ avatar, level, same, puzzles, friendPair = null }) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = makeCode(secureRandom);
+        const record = { ...newDuelRecord({ uid, avatar, level, same, puzzles, friendPair, now: serverNow() }), created: serverTimestamp() };
+        const outcome = await runTransaction(duelRef(code), (d) => (d === null ? record : undefined));
+        if (outcome.committed) { await saveDuelSeat(code, "a"); return code; }
+      }
+      throw new Error("busy");
+    },
+    async readDuel(code) {
+      return (await get(duelRef(code))).val();
+    },
+    /** Takes the second place. Error "full" if someone else has it, "own" if it's this player's duel. */
+    async joinDuel(code, choice) {
+      const duel = await this.readDuel(code);
+      if (!duel || duel.expires < serverNow()) throw new Error("not-found");
+      const mine = sideOf(duel, uid);
+      if (mine === "a") throw new Error("own");
+      if (!mine) {
+        const outcome = await runTransaction(duelRef(code), (d) => (d === null ? null : withDuelJoin(d, uid, choice, serverNow()) || undefined), { applyLocally: false });
+        if (!outcome.committed || sideOf(outcome.snapshot.val(), uid) !== "b") throw new Error("full");
+        await saveDuelSeat(code, "b");
+        return outcome.snapshot.val();
+      }
+      return duel;
+    },
+    /** Sends this player's score. If Firebase gave this device a new player number, takes the place back first. */
+    async scoreDuel(code, side, points, ms) {
+      try {
+        const duel = await this.readDuel(code);
+        if (!duel) return false;
+        if (duel.scores?.[side]) return true; // it arrived the last time after all
+        if (duel.players?.[side] !== uid && !(await reclaimDuel(code, side))) return false;
+        await set(ref(db, `duels/${code}/scores/${side}`), scoreRecord(points, ms));
+        return true;
+      } catch { return false; }
+    },
+    watchDuel(code, cb) {
+      return onValue(duelRef(code), (snap) => cb(snap.val()), () => {}); // an error isn't "deleted": keep what we have
+    },
+    /** Deletes a duel nobody has joined yet. */
+    async cancelDuel(code) {
+      try {
+        const outcome = await runTransaction(duelRef(code), (d) => (d === null ? null : !d.players.b && d.players.a === uid ? null : undefined), { applyLocally: false });
+        return outcome.committed && !outcome.snapshot.exists();
+      } catch { return false; }
+    },
+    async setDuelRematch(code, newCode) {
+      try { await set(ref(db, `duels/${code}/rematch`), newCode); return true; } catch { return false; }
+    },
+    async inviteDuel(id, code) {
+      try {
+        await update(pairRef(id), { expires: serverNow() + PAIR_LIFETIME_MS, [`duels/${uid}`]: { code, at: serverNow() } });
+        return true;
+      } catch { return false; }
+    },
+    /** Takes away the challenge `by` left on a friend link. */
+    async clearDuelInvite(id, by = uid) {
+      try { await remove(ref(db, `pairs/${id}/duels/${by}`)); return true; } catch { return false; }
     },
     async recordDaily(day, firstTry) {
       try {
@@ -194,7 +284,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
       // Delete games past their 7 days (the rules allow anyone to delete an expired game).
       try {
         const deletions = [];
-        for (const path of ["games", "pairs", "seats"]) {
+        for (const path of ["games", "duels", "pairs", "seats", "duelSeats"]) {
           const old = await get(query(ref(db, path), orderByChild("expires"), endAt(serverNow() - 5 * 60 * 1000), limitToFirst(25)));
           old.forEach((child) => { deletions.push(remove(child.ref).catch(() => {})); });
         }

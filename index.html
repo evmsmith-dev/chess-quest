@@ -40,6 +40,7 @@
     <button type="button" id="continue-btn" class="continue-card" hidden></button>
     <button type="button" id="continue-friend-btn" class="continue-card" hidden></button>
     <button type="button" id="continue-online-btn" class="continue-card" hidden></button>
+    <button type="button" id="duel-card" class="continue-card duel-card" hidden></button>
     <section id="invite-card" class="invite-card" role="status" aria-live="polite" hidden>
       <span id="invite-avatar" class="invite-avatar" aria-hidden="true"></span>
       <p id="invite-text" class="invite-text"></p>
@@ -376,7 +377,7 @@
           <button type="button" id="backup-pick" class="install-setting-btn">📂 Restore from a file</button>
         </div>
         <input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain,application/octet-stream" aria-label="Backup file" tabindex="-1" hidden>
-        <p class="settings-note">Not in the file: friends, names, online games and unfinished games.</p>
+        <p class="settings-note">Not in the file: friends, names, online games, duels and unfinished games.</p>
       </div>
       <div id="backup-check" hidden>
         <p id="backup-when" class="overlay-note"></p>
@@ -566,23 +567,24 @@
       <h2 id="privacy-heading">Privacy</h2>
       <p class="privacy-lead">Chess Quest doesn't ask for your name, email or age, has no accounts and no chat, and shows no ads. Nothing is used to track you.</p>
       <h3>On this device</h3>
-      <p>Your lesson stars, puzzle progress, daily streak, settings, saved games, friends' nicknames and two-player names are kept on this phone or tablet only. They're never sent anywhere. The app asks the browser to keep them even when the device is low on space. Your record against each friend, your badges and your estimated rating (with its history) are kept here too, and so are the positions from your reviewed games saved for Second chances. If you allow notifications, "Your move" notifications are made by this device itself: no notification server or tracking ID is involved. Uninstalling the app or clearing the browser's site data deletes them.</p>
-      <p><strong>Backups:</strong> if you tap Back up in Settings, the app makes a file with your progress and settings, and you choose where it goes. Friends' nicknames and links, two-player names and online games are left out. The app never uploads it.</p>
+      <p>Your lesson stars, puzzle progress, daily streak, settings, saved games, friends' nicknames and two-player names are kept on this phone or tablet only. They're never sent anywhere. The app asks the browser to keep them even when the device is low on space. Your records against each friend, your badges and your estimated rating (with its history) are kept here too, and so are the positions from your reviewed games saved for Second chances. If you allow notifications, "Your move" notifications are made by this device itself: no notification server or tracking ID is involved. Uninstalling the app or clearing the browser's site data deletes them.</p>
+      <p><strong>Backups:</strong> if you tap Back up in Settings, the app makes a file with your progress and settings, and you choose where it goes. Friends' nicknames and links, two-player names, online games and duels are left out. The app never uploads it.</p>
       <h3>Online play (only if you use it)</h3>
       <ul>
         <li><strong>A game stores:</strong> the moves, each player's avatar (one of 12 animals), the latest emoji reaction (one of 12 from a list, never typed text), the clock times, and a random player number the app makes for this device. It isn't linked to any name, email or account.</li>
-        <li><strong>A seat key</strong>, a random code that lets this device rejoin its own game, is stored where nobody can read it.</li>
-        <li><strong>Games are deleted after 7 days.</strong> Player numbers are deleted after 30 days. Friend links (a private code only the two devices know) are deleted after 60 days without use.</li>
+        <li><strong>An online puzzle duel stores:</strong> each player's avatar and random player number, the level they picked, which puzzles they got, and their points and time.</li>
+        <li><strong>A seat key</strong>, a random code that lets this device rejoin its own game or duel, is stored where nobody can read it.</li>
+        <li><strong>Games and duels are deleted after 7 days.</strong> Player numbers are deleted after 30 days. Friend links (a private code only the two devices know) are deleted after 60 days without use.</li>
         <li><strong>Daily puzzle:</strong> solving it adds one to two anonymous counts for that day (solved, and solved on the first try). Nothing else is stored.</li>
       </ul>
       <h3>Services used</h3>
       <ul>
-        <li><strong>Google Firebase</strong> stores online games and the daily counts on Google's servers.</li>
+        <li><strong>Google Firebase</strong> stores online games, duels and the daily counts on Google's servers.</li>
         <li><strong>Google reCAPTCHA</strong> checks in the background that online requests come from the real app, not a bot. This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</li>
         <li><strong>GitHub Pages</strong> hosts the app. Like any website host, it may keep short-term technical logs of visits.</li>
       </ul>
       <h3>For parents</h3>
-      <p>Children can use every part of Chess Quest without giving any personal information. Online games are only with people you've shared a game code or friend link with: there's no matching with strangers and no way to send messages.</p>
+      <p>Children can use every part of Chess Quest without giving any personal information. Online games and duels are only with people you've shared a code or friend link with: there's no matching with strangers and no way to send messages.</p>
       <p>Questions, or want online data removed sooner? <a href="https://github.com/evmsmith-dev/chess-quest/issues" target="_blank" rel="noopener">Contact us on GitHub</a>.</p>
       <p class="settings-note">Last updated December 2026.</p>
     </div>
@@ -658,8 +660,13 @@
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="duel-heading"><img class="heading-icon" src="icons/home/duel.svg" alt="" width="28" height="28"> Puzzle duel</h2>
-      <p class="overlay-note">Two players, one device, five puzzles each. A first try earns 2 points, a second try 1. The most points wins.</p>
+      <p class="overlay-note">Five puzzles each. A first try earns 2 points, a second try 1. The most points wins.</p>
+      <p id="duel-list-label" class="setting-label" hidden>Your online duels</p>
+      <ul id="duel-list" class="duel-list" hidden></ul>
       <button type="button" id="duel-resume" class="menu-item" hidden></button>
+      <p id="duel-who-label" class="setting-label">Who are you playing?</p>
+      <div id="duel-who-list" class="duel-who-list" role="group" aria-label="Who are you playing?"></div>
+      <div id="duel-here">
       <div class="duel-player" data-duel-player="0">
         <label class="name-field"><span>Player 1</span><input type="text" id="duel-name-0" maxlength="12" placeholder="Player 1" autocomplete="off" enterkeyhint="next"></label>
         <div class="segmented" role="group" aria-label="Puzzles for player 1">
@@ -677,7 +684,53 @@
         </div>
       </div>
       <p class="overlay-note">Pick a level for each player, so anyone can win. Names stay on this device.</p>
+      </div>
+      <div id="duel-online" hidden>
+        <p id="duel-offline" class="offline-note" role="status" hidden>📡 <strong>You're offline.</strong> Online duels need the internet to start. Your puzzles in a duel work offline.</p>
+        <div id="duel-join-row" hidden>
+          <p class="setting-label">Got a code from a friend?</p>
+          <div class="join-row">
+            <label class="visually-hidden" for="duel-code">Duel code</label>
+            <input type="text" id="duel-code" class="code-input" maxlength="7" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+            <button type="button" id="duel-join" class="secondary">Join</button>
+          </div>
+        </div>
+        <p class="setting-label">Puzzles</p>
+        <div class="segmented" role="group" aria-label="Which puzzles">
+          <button type="button" data-duel-same="no">Fair match</button>
+          <button type="button" data-duel-same="yes">Same for both</button>
+        </div>
+        <p id="duel-same-note" class="overlay-note"></p>
+        <p id="duel-level-label" class="setting-label">Your puzzles</p>
+        <div id="duel-online-level" class="segmented" role="group" aria-label="Level">
+          <button type="button" data-level="easy">Easy</button>
+          <button type="button" data-level="medium">Medium</button>
+          <button type="button" data-level="hard">Hard</button>
+        </div>
+        <p class="overlay-note">Play whenever you like in the next 7 days. No names or messages are sent.</p>
+        <p id="duel-error" class="form-error" role="alert" hidden></p>
+      </div>
       <div class="result-actions"><button type="button" id="duel-start" class="primary">Start duel</button></div>
+    </div>
+  </div>
+
+  <div id="duel-join-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="duel-join-title" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card result-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <div id="duel-join-face" class="duel-join-face" aria-hidden="true"></div>
+      <h2 id="duel-join-title"></h2>
+      <p id="duel-join-text" class="result-text"></p>
+      <div id="duel-join-level" class="segmented" role="group" aria-label="Your level">
+        <button type="button" data-level="easy">Easy</button>
+        <button type="button" data-level="medium">Medium</button>
+        <button type="button" data-level="hard">Hard</button>
+      </div>
+      <p id="duel-join-error" class="form-error" role="alert" hidden></p>
+      <div class="result-actions">
+        <button type="button" id="duel-join-no" class="secondary">Not now</button>
+        <button type="button" id="duel-join-play" class="primary">Play</button>
+      </div>
     </div>
   </div>
 
