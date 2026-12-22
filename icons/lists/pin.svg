@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a push pin, for a list. Original drawing. -->
+<defs><radialGradient id="re8524a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2a09b"/><stop offset=".5" stop-color="#e8524a"/><stop offset="1" stop-color="#a73b35"/></radialGradient><radialGradient id="rf2695f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f8aca7"/><stop offset=".5" stop-color="#f2695f"/><stop offset="1" stop-color="#ae4c44"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 128 V182" stroke="#a9b7c0" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M66 20 H134 Q142 20 140 28 L130 44 V80 C148 88 158 102 160 118 Q160 128 150 128 H50 Q40 128 40 118 C42 102 52 88 70 80 V44 L60 28 Q58 20 66 20 Z" fill="url(#re8524a)" /><rect x="58" y="12" width="84" height="22" rx="11" fill="url(#rf2695f)" /><ellipse cx="84" cy="62" rx="6" ry="17" fill="#fff" opacity="0.4" transform="rotate(0 84 62)"/>
+</svg>

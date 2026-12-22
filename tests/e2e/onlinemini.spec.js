@@ -54,7 +54,7 @@ test("Pawn race online: both see the goal, a pawn across wins, and the rematch i
   await host.locator("#result-primary").click(); // Rematch
   await expect(host.locator("#message .task-meta")).toContainText("Pawn race");
   await guest.locator("#result-overlay .overlay-close").click();
-  await guest.getByRole("button", { name: "🔁 Join rematch" }).click();
+  await guest.getByRole("button", { name: "Join rematch" }).click();
   await expect(guest.locator("#play-sub")).toHaveText("Pawn race · first pawn across wins");
   await expect(guest.locator("#message")).toContainText("You play White"); // sides swap
 });

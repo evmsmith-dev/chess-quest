@@ -1,6 +1,7 @@
 // The board screen is shared by games, lessons and puzzles. This module owns the Board and the
 // parts around it (title, player bars, message, move list, buttons), and each mode plugs in its
 // own handlers with useMode().
+import { iconLabel } from "../ui/lineicons.js";
 import { Board, pieceSvg } from "../ui/board.js";
 import { openOverlay, closeTop, isOpen } from "../ui/overlays.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
@@ -103,7 +104,8 @@ function showControls(buttons) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `control${b.kind ? ` is-${b.kind}` : ""}`;
-    button.innerHTML = b.label;
+    button.innerHTML = iconLabel(b.label);
+    if (b.quiet) button.classList.add("is-quiet"); // its word shows only when the icons are above the words
     if (b.id) button.id = b.id;
     if (b.ariaLabel) button.setAttribute("aria-label", b.ariaLabel);
     button.disabled = Boolean(b.disabled);
@@ -111,10 +113,38 @@ function showControls(buttons) {
     button._onClick = b.onClick; // so the buttons can be put back after a move is confirmed
     return button;
   }));
+  fitControls();
 }
 
+/**
+ * Large text: when the buttons don't fit in one row, each icon goes above its word, so they do.
+ * (A second row would cover the list of moves.) Measured, because phones have their own text size.
+ */
+function fitControls() {
+  const el = byId("controls");
+  el.classList.remove("is-stacked");
+  const buttons = [...el.children];
+  if (buttons.length < 2 || el.classList.contains("is-quiz") || !el.offsetParent) return;
+  const top = Math.min(...buttons.map((b) => b.offsetTop));
+  if (buttons.some((b) => b.offsetTop > top + 8)) el.classList.add("is-stacked");
+}
+let controlsWidth = 0;
+new ResizeObserver(([entry]) => {
+  const width = Math.round(entry.contentRect.width);
+  if (width === controlsWidth) return; // the height changes when they're stacked
+  controlsWidth = width;
+  fitControls();
+}).observe(byId("controls"));
+// The phone's text size can change while the app is open: a probe one rem wide notices.
+const rem = document.createElement("span");
+rem.style.cssText = "position: absolute; width: 1rem; height: 0; visibility: hidden; pointer-events: none;";
+rem.setAttribute("aria-hidden", "true");
+document.body.append(rem);
+new ResizeObserver(() => fitControls()).observe(rem);
+document.fonts?.ready.then(fitControls);
+
 /** The buttons now, to put back later. */
-const controlsNow = () => [...byId("controls").children].map((b) => ({ label: b.innerHTML, id: b.id || undefined, ariaLabel: b.getAttribute("aria-label") || undefined, kind: [...b.classList].find((c) => c.startsWith("is-"))?.slice(3), disabled: b.disabled, onClick: b._onClick }));
+const controlsNow = () => [...byId("controls").children].map((b) => ({ label: b.innerHTML, id: b.id || undefined, ariaLabel: b.getAttribute("aria-label") || undefined, quiet: b.classList.contains("is-quiet"), kind: [...b.classList].find((c) => c.startsWith("is-") && c !== "is-quiet")?.slice(3), disabled: b.disabled, onClick: b._onClick }));
 
 // ---------- The pencil: the player's own arrows and marks ----------
 

@@ -8,7 +8,7 @@ export const BOSSES = [
   {
     id: "boss-queen",
     title: "Queen vs king",
-    emoji: "♛",
+    icon: "badges/queen",
     goal: "mate",
     moves: 25,
     par: 10,
@@ -19,7 +19,7 @@ export const BOSSES = [
   {
     id: "boss-two-rooks",
     title: "Two rooks",
-    emoji: "🪜",
+    icon: "badges/ladder",
     goal: "mate",
     moves: 15,
     par: 6,
@@ -30,7 +30,7 @@ export const BOSSES = [
   {
     id: "boss-rook",
     title: "Rook vs king",
-    emoji: "♜",
+    icon: "badges/castle",
     goal: "mate",
     moves: 35,
     par: 18,
@@ -41,7 +41,7 @@ export const BOSSES = [
   {
     id: "boss-race",
     title: "Pawn race",
-    emoji: "🏃",
+    icon: "badges/flag",
     goal: "promote",
     moves: 6,
     par: 4,
@@ -52,7 +52,7 @@ export const BOSSES = [
   {
     id: "boss-breakthrough",
     title: "Breakthrough",
-    emoji: "💥",
+    icon: "badges/storm",
     goal: "promote",
     moves: 8,
     par: 5, // the fewest against the best defense
@@ -74,7 +74,7 @@ export const BOSSES = [
   {
     id: "boss-king-leads",
     title: "King leads the way",
-    emoji: "👑",
+    icon: "badges/king",
     goal: "promote",
     moves: 14,
     par: 7,
@@ -90,7 +90,7 @@ export const OPENING_BOSSES = [
   {
     id: "boss-opening-white",
     title: "Opening as White",
-    emoji: "🚀",
+    icon: "badges/rocket",
     goal: "opening",
     moves: 10,
     fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
@@ -100,7 +100,7 @@ export const OPENING_BOSSES = [
   {
     id: "boss-opening-black",
     title: "Opening as Black",
-    emoji: "🛡️",
+    icon: "badges/shield",
     goal: "opening",
     moves: 10,
     fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
@@ -115,7 +115,7 @@ export const ADVANCED_BOSSES = [
   {
     id: "boss-outside-passer",
     title: "The outside passed pawn",
-    emoji: "🏃",
+    icon: "badges/pawn-up",
     goal: "promote",
     moves: 14,
     par: 8,

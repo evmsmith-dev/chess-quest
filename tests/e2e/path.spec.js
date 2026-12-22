@@ -89,8 +89,7 @@ test("the Puzzle trainer explains itself the first time, and from its ?", async 
   await expect(page.locator("#message")).toContainText("Level 6!");
   await expect(page.locator("#play-sub")).toContainText("Level 6");
   await page.goBack();
-  await expect(page.locator("#trainer-btn .set-count")).toHaveText("level 6");
-  await expect(page.locator("#trainer-btn")).toContainText("9 solved");
+  await expect(page.locator("#trainer-btn small")).toHaveText("level 6");
   // Only the first time.
   await page.locator("#trainer-btn").click();
   await expect(page.locator("#message")).toContainText("to move.");

@@ -1,7 +1,7 @@
 # Draws Home's icons in the bots' style (soft radial shading, no outlines), so they look the same on
 # every device, unlike emoji: Friend here and Online in icons/play, the rest in icons/home.
 # The badges (Achievements) go in icons/badges.
-# Usage: python3 scripts/icons/make.py icons/play icons/home icons/badges
+# Usage: python3 scripts/icons/make.py icons/play icons/home icons/badges icons/lists
 import math, os, re, sys
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 
@@ -163,3 +163,14 @@ badge("steps", "steps up to a star", rect(16, 142, 50, 38, 7, BLUE) + rect(60, 1
 badge("bulb", "a bright idea", line("M100 4 V14 M26 34 L36 42 M174 34 L164 42 M10 94 H22 M190 94 H178", GOLD, 9) + shape("M100 24 C140 24 160 54 160 84 C160 112 138 122 134 146 H66 C62 122 40 112 40 84 C40 54 60 24 100 24 Z", GOLD) + line("M84 144 V108 L72 92 M116 144 V108 L128 92 M84 108 Q100 118 116 108", "#b87a10", 6, 'opacity=".75"') + rect(66, 144, 68, 16, 7, STONE) + rect(72, 162, 56, 16, 7, STONE) + glint(70, 60, 8, 16, 25))
 badge("compass", "a compass", rect(88, 4, 24, 22, 9, WOOD) + ball(100, 104, 80, WOOD) + ball(100, 104, 64, PAPER) + line("M100 50 V58 M100 150 V158 M46 104 H54 M146 104 H154", "#8aa39a", 7) + shape("M136 68 L112 116 L88 92 Z", RED) + shape("M64 140 L88 92 L112 116 Z", BLUE) + ball(100, 104, 8, GOLD))
 badge("rocket", "a rocket", '<g transform="rotate(38 100 100)">' + shape("M82 142 H118 C120 164 110 176 100 192 C90 176 80 164 82 142 Z", ORANGE) + shape("M90 144 H110 C110 158 106 166 100 174 C94 166 90 158 90 144 Z", GOLD) + shape("M66 92 L36 128 V152 L70 138 Z", RED) + shape("M134 92 L164 128 V152 L130 138 Z", RED) + shape("M100 4 C132 30 142 74 128 146 H72 C58 74 68 30 100 4 Z", PAPER) + shape("M100 4 C114 16 124 30 129 48 H71 C76 30 86 16 100 4 Z", RED) + ball(100, 82, 19, NIGHT) + ball(100, 82, 13, "#7cc4ee") + '</g>' + star_at(38, 40, 13, GOLD) + star_at(168, 172, 10, GOLD), False)
+
+# The lists on Learn and Challenges (icons/lists), where no badge or Home icon fits
+# (`icon` in src/content/lessons.js, src/content/bosses.js and SETS in src/screens/puzzle.js).
+out = sys.argv[4]; os.makedirs(out, exist_ok=True)
+def listed(name, note, body, ground=True):
+    svg(name, f"{note}, for a list", ["#" + c for c in dict.fromkeys(re.findall(r"url\(#r([0-9a-f]{6})\)", body))], (shadow if ground else "") + body + "\n")
+listed("gift", "a wrapped present", rect(30, 84, 140, 96, 12, RED) + rect(20, 58, 160, 38, 10, "#f2695f") + rect(86, 58, 28, 122, 3, GOLD) + line("M98 56 C84 22 46 14 44 36 C42 54 72 56 98 56 M102 56 C116 22 154 14 156 36 C158 54 128 56 102 56", GOLD, 13) + glint(54, 74, 16, 6, 0))
+listed("pin", "a push pin", line("M100 128 V182", STONE, 11) + shape("M66 20 H134 Q142 20 140 28 L130 44 V80 C148 88 158 102 160 118 Q160 128 150 128 H50 Q40 128 40 118 C42 102 52 88 70 80 V44 L60 28 Q58 20 66 20 Z", RED) + rect(58, 12, 84, 22, 11, "#f2695f") + glint(84, 62, 6, 17, 0))
+listed("torch", "a flashlight", '<path d="M112 62 L186 8 V122 L138 88 Z" fill="#ffd95e" opacity=".6"/>' + '<g transform="rotate(-37 100 100)">' + rect(6, 82, 92, 42, 14, SLATE) + shape("M90 78 L132 60 V146 L90 128 Z", NIGHT) + rect(126, 54, 16, 98, 7, GOLD) + rect(44, 74, 26, 14, 6, RED) + glint(34, 94, 18, 5, 0) + "</g>", False)
+listed("scales", "a pair of scales", rect(92, 28, 16, 140, 6, WOOD) + rect(54, 160, 92, 22, 10, WOOD) + line("M30 52 Q100 34 170 52", "#c98d10", 12) + line("M30 54 L10 112 M30 54 L50 112 M170 54 L150 112 M170 54 L190 112", "#8fa3b0", 5) + shape("M2 110 H58 C58 134 46 144 30 144 C14 144 2 134 2 110 Z", GOLD) + shape("M142 110 H198 C198 134 186 144 170 144 C154 144 142 134 142 110 Z", GOLD) + ball(100, 26, 13, GOLD))
+listed("chain", "three links of a chain", '<g transform="rotate(-35 100 100)">' + "".join(f'<rect x="{x}" y="72" width="78" height="52" rx="26" fill="none" stroke="{c}" stroke-width="17"/>' for x, c in [(0, BLUE), (122, BLUE), (61, GOLD)]) + line("M14 84 Q22 78 34 79 M136 84 Q144 78 156 79 M76 84 Q84 78 96 79", "#fff", 5, 'opacity=".5"') + "</g>")

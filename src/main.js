@@ -3,7 +3,7 @@
 import { initOverlays, openOverlay, openScreen, onScreenShown, closeTopThen, currentScreen, backToHome } from "./ui/overlays.js";
 import { BADGES, BADGE_GROUPS, checkBadges, earnedBadges, best } from "./lib/achievements.js";
 import { coachLine } from "./ui/coach.js";
-import { avatarFace, botFace, coachFace, homeIcon, playIcon } from "./ui/faces.js";
+import { avatarFace, botFace, coachFace, drawnIcon, homeIcon, playIcon } from "./ui/faces.js";
 import { registerServiceWorker } from "./ui/update.js";
 import { initInstall, refreshInstall } from "./ui/install.js";
 import { buzz, hapticsAvailable } from "./ui/haptics.js";
@@ -141,6 +141,17 @@ function renderHome() {
  * Two full bars would look like the end of the game. Once every lesson or every challenge set is
  * done, Learn and Challenges share a row, and what never runs out gets tiles of its own.
  */
+const practiceNotes = () => {
+  const { total, due, next } = secondStatus();
+  const best = Math.max(0, ...Object.values(drillBests()));
+  return {
+    trainer: `level ${trainerLevel(trainerState().rating).level}`,
+    second: due ? `${due} ready` : total ? `next ${inDays(daysUntil(next))}` : "none yet",
+    drill: best ? `best ${best}` : "3 minutes",
+    duel: "here or online",
+  };
+};
+
 function renderFinished(lessonsDone, setsDone) {
   const finished = lessonsDone || setsDone;
   document.querySelector(".mode-list").classList.toggle("is-finished", finished);
@@ -153,13 +164,10 @@ function renderFinished(lessonsDone, setsDone) {
     byId("learn-summary").innerHTML = stars ? `${homeIcon("star")} ${stars}<span class="visually-hidden"> star${stars === 1 ? "" : "s"}</span> to earn` : check;
   }
   if (setsDone) byId("challenge-summary").innerHTML = check;
-  byId("practice-trainer-note").textContent = `level ${trainerLevel(trainerState().rating).level}`;
-  const { total, due, next, started } = secondStatus();
-  // The same order as on the Challenges page.
-  byId(started ? "practice-trainer-btn" : "practice-drill-btn").after(byId("practice-second-btn"));
-  byId("practice-second-note").textContent = due ? `${due} ready` : total ? `next ${inDays(daysUntil(next))}` : "none yet";
-  const best = Math.max(0, ...Object.values(drillBests()));
-  byId("practice-drill-note").textContent = best ? `best ${best}` : "3 minutes";
+  // The same names, order and notes as on the Challenges page.
+  const notes = practiceNotes();
+  for (const id of ["trainer", "second", "drill"]) byId(`practice-${id}-note`).textContent = notes[id];
+  byId(secondStatus().started ? "practice-trainer-btn" : "practice-drill-btn").after(byId("practice-second-btn"));
 }
 byId("practice-trainer-btn").addEventListener("click", () => startTrainer());
 byId("practice-second-btn").addEventListener("click", () => { if (secondStatus().due) startSecondChances(); else openSecondHelp(); });
@@ -210,7 +218,7 @@ function renderLearn() {
     const toEarn = doneHere === size ? starsLeft(unit.lessons, progress) : 0;
     const count = toEarn ? `${homeIcon("star")} ${toEarn}<span class="visually-hidden"> star${toEarn === 1 ? "" : "s"}</span> to earn` : doneHere === size ? '<span aria-hidden="true">✓</span> Done' : doneHere ? `${doneHere} of ${size}` : `${size} lessons`;
     return `<details class="unit${doneHere === size && !toEarn ? " is-done" : ""}" data-unit="${unit.id}"${open ? " open" : ""}>
-      <summary class="unit-title"><span aria-hidden="true">${unit.emoji}</span><span class="unit-name"><h3>${escapeHtml(unit.title)}</h3>${unit.tier ? `<span class="tier-tag">${unit.tier}</span>` : ""}</span><small>${count}</small></summary>
+      <summary class="unit-title"><span class="unit-icon" aria-hidden="true">${drawnIcon(unit.icon)}</span><span class="unit-name"><h3>${escapeHtml(unit.title)}</h3>${unit.tier ? `<span class="tier-tag">${unit.tier}</span>` : ""}</span><small>${count}</small></summary>
       <div class="lesson-path">${lessons}</div></details>`;
   }).join("");
 }
@@ -222,20 +230,6 @@ byId("unit-list").addEventListener("click", (e) => {
 });
 
 // ---------- Challenges ----------
-
-/**
- * The Second chances card always says what it is, then how things stand. It starts a round when
- * positions are ready (with a "?" beside it); otherwise it opens "How it works".
- */
-function secondCard() {
-  const { total, due, next, started } = secondStatus();
-  const status = due ? "" : total ? ` Next one ${inDays(daysUntil(next))}.` : started ? " All done! Review a game to find more." : " Tap to see how.";
-  const card = (id, end) => `<button type="button" class="set-card" id="${id}"><span class="set-emoji" aria-hidden="true">${homeIcon("again")}</span>
-      <span class="set-text"><strong>Second chances</strong><small>Fix mistakes from your own games.${status}</small></span>
-      <span class="set-count"${due ? "" : ' aria-hidden="true"'}>${end}</span></button>`;
-  return due ? `<div class="second-row">${card("second-btn", `${due} ready`)}<button type="button" class="second-help" id="second-help" aria-label="How Second chances works"><span aria-hidden="true">?</span></button></div>`
-    : card("second-card", "?");
-}
 
 /** "How it works". New players can start a game from here. */
 function openSecondHelp() {
@@ -333,56 +327,75 @@ onSettingsChange((settings, changes) => {
   if (!byId("home").hidden) renderHome();
 });
 
+// Sections the player opened, until the app is closed. They all start folded, so the page fits one screen.
+const sectionOpen = new Set();
+
+function section(name, icon, count, done, cards) {
+  return `<details class="unit${done ? " is-done" : ""}" data-section="${name}"${sectionOpen.has(name) ? " open" : ""}>
+      <summary class="unit-title"><span class="unit-icon" aria-hidden="true">${drawnIcon(icon)}</span><span class="unit-name"><h3>${name}</h3></span><small>${done ? '<span aria-hidden="true">✓</span> Done' : count}</small></summary>
+      <div class="set-cards">${cards.join("")}</div></details>`;
+}
+
+const TIER_ICON = { Beginner: "badges/pawn-up", Intermediate: "badges/knight", Advanced: "badges/crown" };
+
 function renderChallenges() {
-  const tiers = ["Beginner", "Intermediate", "Advanced"];
-  const trainer = trainerState();
-  const trainerCard = `<div class="second-row"><button type="button" class="set-card" id="trainer-btn">
-      <span class="set-emoji" aria-hidden="true">${homeIcon("puzzle")}</span>
-      <span class="set-text"><strong>Puzzle trainer</strong><small>Endless puzzles that match your level.${trainer.solved ? ` <b>${trainer.solved}&nbsp;solved</b>` : ""}</small></span>
-      <span class="set-count">level ${trainerLevel(trainer.rating).level}</span>
-    </button><button type="button" class="second-help" id="trainer-help" aria-label="How the Puzzle trainer works"><span aria-hidden="true">?</span></button></div>`;
-  const bestDrill = Math.max(0, ...Object.values(drillBests()));
-  const drill = `<button type="button" class="set-card" id="drill-btn">
-      <span class="set-emoji" aria-hidden="true">${homeIcon("drill")}</span>
-      <span class="set-text"><strong>Speed drill</strong><small>As many puzzles as you can in 3 minutes</small></span>
-      ${bestDrill ? `<span class="set-count">best ${bestDrill}</span>` : '<span class="set-count" aria-hidden="true">➜</span>'}
-    </button>`;
-  const duel = `<button type="button" class="set-card" id="duel-btn">
-      <span class="set-emoji" aria-hidden="true">${homeIcon("duel")}</span>
-      <span class="set-text"><strong>Puzzle duel</strong><small>Five puzzles each, and the best score wins. Here or online.</small></span>
-      <span class="set-count" aria-hidden="true">➜</span>
-    </button>`;
-  // The same order as Home's practice tiles. Second chances is last until there's a first mistake to fix.
-  byId("set-list").innerHTML = (trainerCard + (secondStatus().started ? secondCard() + drill + duel : drill + duel + secondCard())) + tiers.map((tier) => `<h3 class="tier-title">${tier}</h3>` + SETS.filter((s) => s.tier === tier).map((set) => {
-    const status = setStatus(set.id);
-    const { total, solved: count } = status;
-    const badge = status.perfect ? "👑 " : status.complete ? "✓ " : "";
-    const note = status.perfect ? "Perfect: every one on the first try" : status.complete ? `Complete · ${status.clean}/${total} on the first try` : set.goal;
-    return `<button type="button" class="set-card${status.complete ? " is-complete" : ""}" data-set="${set.id}" ${total ? "" : "disabled"}>
-      <span class="set-emoji" aria-hidden="true">${set.emoji}</span>
+  // Four tiles, in the same order as Home's practice tiles. Second chances is last until there's a
+  // first mistake to fix; with nothing ready it explains itself, and otherwise its "?" does.
+  const notes = practiceNotes();
+  const { due, started } = secondStatus();
+  const tile = (id, icon, name, note, help = "") => `<div class="practice-tile"><button type="button" class="home-tile" id="${id}">
+      <img class="tile-icon" src="icons/home/${icon}.svg" alt="" width="44" height="44"><strong>${name}</strong><small>${note}</small></button>${help}</div>`;
+  const ask = (id, name) => `<button type="button" class="second-help" id="${id}" aria-label="How ${name} works"><span aria-hidden="true">?</span></button>`;
+  const trainer = tile("trainer-btn", "puzzle", "Puzzle trainer", notes.trainer, ask("trainer-help", "the Puzzle trainer"));
+  const second = due ? tile("second-btn", "again", "Second chances", notes.second, ask("second-help", "Second chances")) : tile("second-card", "again", "Second chances", notes.second);
+  const others = tile("drill-btn", "drill", "Speed drill", notes.drill) + tile("duel-btn", "duel", "Puzzle duel", notes.duel);
+
+  const tiers = Object.keys(TIER_ICON).map((tier) => {
+    const sets = SETS.filter((s) => s.tier === tier).map((set) => ({ set, status: setStatus(set.id) }));
+    const cards = sets.map(({ set, status }) => {
+      const { total, solved: count } = status;
+      const badge = status.perfect ? `${drawnIcon("badges/crown")} ` : status.complete ? "✓ " : "";
+      const note = status.perfect ? "Perfect: every one on the first try" : status.complete ? `Complete · ${status.clean}/${total} on the first try` : set.goal;
+      return `<button type="button" class="set-card${status.complete ? " is-complete" : ""}" data-set="${set.id}" ${total ? "" : "disabled"}>
+      <span class="set-emoji" aria-hidden="true">${drawnIcon(set.icon)}</span>
       <span class="set-text"><strong>${set.title}</strong><small>${note}</small>
         <span class="progress-bar small" aria-hidden="true"><span style="width:${total ? (count / total) * 100 : 0}%"></span></span></span>
       <span class="set-count">${badge}${count}/${total}</span>
     </button>`;
-  }).join("")).join("") + renderBosses();
+    });
+    const sum = (key) => sets.reduce((n, { status }) => n + status[key], 0);
+    return section(tier, TIER_ICON[tier], sum("total") ? `${sum("solved")} of ${sum("total")}` : "", sets.every(({ status }) => status.complete), cards);
+  });
+  byId("set-list").innerHTML = `<div class="practice-tiles" role="group" aria-label="Practice">${trainer}${started ? second + others : others + second}</div>${tiers.join("")}${renderBosses()}`;
 }
 
 function renderBosses() {
   const progress = bossProgress();
-  const card = (b, best) => {
-    const p = progress[b.id];
-    const stars = p?.stars || 0;
-    return `<button type="button" class="set-card${stars === 3 ? " is-complete" : ""}" data-boss="${b.id}">
-      <span class="set-emoji" aria-hidden="true">${b.emoji}</span>
+  const group = (name, icon, bosses, best) => {
+    const starsOf = (b) => progress[b.id]?.stars || 0;
+    const cards = bosses.map((b) => {
+      const p = progress[b.id];
+      const stars = starsOf(b);
+      return `<button type="button" class="set-card${stars === 3 ? " is-complete" : ""}" data-boss="${b.id}">
+      <span class="set-emoji" aria-hidden="true">${drawnIcon(b.icon)}</span>
       <span class="set-text"><strong>${b.title}</strong><small>${b.text}${p ? ` · Best: ${best(p)}` : ""}</small></span>
-      <span class="set-count" aria-label="${stars} of 3 stars">${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}</span>
+      <span class="set-count" role="img" aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
     </button>`;
+    });
+    const beaten = bosses.filter(starsOf).length;
+    const count = beaten ? `${beaten} of ${bosses.length}` : `${bosses.length} ${bosses.length === 1 ? "boss" : "bosses"}`;
+    return section(name, icon, count, bosses.every((b) => starsOf(b) === 3), cards);
   };
-  return `<h3 class="tier-title">Opening bosses</h3>` + OPENING_BOSSES.map((b) => card(b, (p) => `${p.best} of 4 checks`)).join("")
-    + `<h3 class="tier-title">Endgame bosses</h3>` + BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("")
-    + `<h3 class="tier-title">Advanced bosses</h3>` + ADVANCED_BOSSES.map((b) => card(b, (p) => `${p.best} moves`)).join("");
+  return group("Opening bosses", "badges/rocket", OPENING_BOSSES, (p) => `${p.best} of 4 checks`)
+    + group("Endgame bosses", "badges/castle", BOSSES, (p) => `${p.best} moves`)
+    + group("Advanced bosses", "badges/summit", ADVANCED_BOSSES, (p) => `${p.best} moves`);
 }
 byId("set-list").addEventListener("click", (e) => {
+  const fold = e.target.closest("summary")?.parentElement;
+  if (fold) { // the click is about to flip it
+    if (fold.open) sectionOpen.delete(fold.dataset.section); else sectionOpen.add(fold.dataset.section);
+    return;
+  }
   if (e.target.closest("#second-card, #second-help")) { openSecondHelp(); return; }
   if (e.target.closest("#trainer-help")) { openTrainerHelp(); return; }
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
@@ -404,10 +417,10 @@ function openSetMenu(kind) {
   const set = SETS.find((s) => s.id === kind);
   const status = setStatus(kind);
   setMenuKind = kind;
-  byId("set-heading").textContent = `${status.perfect ? "👑" : set.emoji} ${set.title}`;
+  byId("set-heading").innerHTML = `${drawnIcon(status.perfect ? "badges/crown" : set.icon)} ${set.title}`;
   byId("set-summary").textContent = status.perfect
     ? `Perfect! All ${status.total} solved on the first try.`
-    : `Complete! ${status.clean} of ${status.total} solved on the first try. Get the rest on the first try to earn the 👑 crown.`;
+    : `Complete! ${status.clean} of ${status.total} solved on the first try. Get the rest on the first try to earn the crown.`;
   const missed = status.missed.length;
   byId("set-retry").hidden = !missed;
   byId("set-retry").innerHTML = `🎯 Retry missed (${missed})<small>The ones that took more than one try</small>`;
@@ -422,7 +435,7 @@ byId("set-drill").addEventListener("click", () => { const k = setMenuKind; close
 function openDrillPicker() {
   const bests = drillBests();
   byId("drill-list").innerHTML = SETS.filter((s) => puzzleList(s.id).length).map((s) =>
-    `<button type="button" class="menu-item" data-drill="${s.id}">${s.emoji} ${s.title}<small>${s.tier}${bests[s.id] ? ` · Best: ${bests[s.id]}` : ""}</small></button>`).join("");
+    `<button type="button" class="menu-item" data-drill="${s.id}">${drawnIcon(s.icon)} ${s.title}<small>${s.tier}${bests[s.id] ? ` · Best: ${bests[s.id]}` : ""}</small></button>`).join("");
   openOverlay("drill-overlay", { focus: "[data-drill]" });
 }
 byId("drill-list").addEventListener("click", (e) => {

@@ -21,5 +21,8 @@ export function avatarFace(avatar) {
 /** A drawn icon from icons/home (see scripts/icons/make.py), sized like a bot's picture. */
 export const homeIcon = (name) => `<img class="bot-img" src="icons/home/${name}.svg" alt="" decoding="sync" draggable="false">`;
 
+/** Any drawn icon, by its place in icons/ ("badges/crown", "lists/gift"). */
+export const drawnIcon = (path) => `<img class="bot-img" src="icons/${path}.svg" alt="" decoding="sync" draggable="false">`;
+
 /** The Friend here ("friend") or Online ("online") icon, sized like a bot's picture. */
 export const playIcon = (name) => `<img class="bot-img" src="icons/play/${name}.svg" alt="" decoding="sync" draggable="false">`;

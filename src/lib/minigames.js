@@ -18,7 +18,7 @@ export const MINI_GAMES = [
   { id: "full", name: "Full chess", about: "Checkmate wins.", start: NORMAL, goal: null },
   { id: "race", name: "Pawn race", about: "The first pawn to reach the other side wins.", sub: "Pawn race · first pawn across wins", tell: "Get one of your pawns to the other side first.",
     start: "4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1", goal: "race" },
-  { id: "middle", name: "King to the middle", about: "Walk your king to a middle square, or checkmate.", sub: "King to the middle wins", tell: "Walk your king to one of the four marked squares, or checkmate.",
+  { id: "middle", name: "King to the middle", about: "King to a middle square, or checkmate.", sub: "King to the middle wins", tell: "Walk your king to one of the four marked squares, or checkmate.",
     start: NORMAL, goal: "middle", art: { fen: "r1bqkb1r/ppp2ppp/2n2n2/8/8/2N1KN2/PPP2PPP/R1BQ1B1R w kq - 0 8", marks: MIDDLE } },
   { id: "checks", name: "Three checks", about: "Give check three times, or checkmate.", sub: "Three checks win", tell: "Give check three times, or checkmate.",
     start: NORMAL, goal: "checks", art: { fen: "rnb1kbnr/pppp1ppp/8/4p3/4P2q/5P2/PPPP2PP/RNBQKBNR w KQkq - 1 3", marks: ["e1"] } },

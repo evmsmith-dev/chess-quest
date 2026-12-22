@@ -43,18 +43,18 @@ export function statsLine(stats) {
 }
 
 export const SETS = [
-  { id: "mate1", title: "Mate in 1", tier: "Beginner", emoji: "♛", goal: "Find checkmate in one move." },
-  { id: "hanging", title: "Free pieces", tier: "Beginner", emoji: "🎁", goal: "Win a piece that isn't protected." },
-  { id: "mate2", title: "Mate in 2", tier: "Intermediate", emoji: "♚", goal: "Force checkmate in two moves." },
-  { id: "fork", title: "Forks", tier: "Intermediate", emoji: "🍴", goal: "Attack two pieces at once and win one." },
-  { id: "material", title: "Win material", tier: "Intermediate", emoji: "💰", goal: "Find the move that wins material." },
-  { id: "pin", title: "Pins & skewers", tier: "Intermediate", emoji: "📌", goal: "Line up two enemy pieces with a pin or a skewer, and win one." },
-  { id: "discovered", title: "Discovered attacks", tier: "Intermediate", emoji: "🔦", goal: "Move one piece to uncover an attack from another, and win material." },
-  { id: "mate3", title: "Mate in 3", tier: "Intermediate", emoji: "3️⃣", goal: "Force checkmate in three moves." },
-  { id: "defend", title: "Defend!", tier: "Intermediate", emoji: "🛡️", goal: "Your opponent is threatening something. Find the only move that saves you." },
-  { id: "sacrifice", title: "Sacrifices", tier: "Advanced", emoji: "🔥", goal: "Give up material on purpose, then win more back." },
-  { id: "quiet", title: "Quiet moves", tier: "Advanced", emoji: "🤫", goal: "The winning move isn't a capture or a check. Find it." },
-  { id: "combo", title: "Combinations", tier: "Advanced", emoji: "🔗", goal: "The win only shows a few moves ahead. Look deeper!" },
+  { id: "mate1", title: "Mate in 1", tier: "Beginner", icon: "badges/queen", goal: "Find checkmate in one move." },
+  { id: "hanging", title: "Free pieces", tier: "Beginner", icon: "lists/gift", goal: "Win a piece that isn't protected." },
+  { id: "mate2", title: "Mate in 2", tier: "Intermediate", icon: "badges/king", goal: "Force checkmate in two moves." },
+  { id: "fork", title: "Forks", tier: "Intermediate", icon: "badges/fork", goal: "Attack two pieces at once and win one." },
+  { id: "material", title: "Win material", tier: "Intermediate", icon: "badges/diamond", goal: "Find the move that wins material." },
+  { id: "pin", title: "Pins & skewers", tier: "Intermediate", icon: "lists/pin", goal: "Line up two enemy pieces with a pin or a skewer, and win one." },
+  { id: "discovered", title: "Discovered attacks", tier: "Intermediate", icon: "lists/torch", goal: "Move one piece to uncover an attack from another, and win material." },
+  { id: "mate3", title: "Mate in 3", tier: "Intermediate", icon: "badges/crown", goal: "Force checkmate in three moves." },
+  { id: "defend", title: "Defend!", tier: "Intermediate", icon: "badges/shield", goal: "Your opponent is threatening something. Find the only move that saves you." },
+  { id: "sacrifice", title: "Sacrifices", tier: "Advanced", icon: "home/streak", goal: "Give up material on purpose, then win more back." },
+  { id: "quiet", title: "Quiet moves", tier: "Advanced", icon: "badges/brain", goal: "The winning move isn't a capture or a check. Find it." },
+  { id: "combo", title: "Combinations", tier: "Advanced", icon: "lists/chain", goal: "The win only shows a few moves ahead. Look deeper!" },
 ];
 export const DAILY_IDS = ["puzzle"];
 const DAILY_ROTATION = ["mate2", "fork", "hanging", "material", "mate1"];

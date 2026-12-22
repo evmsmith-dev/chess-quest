@@ -566,7 +566,7 @@ function resultControls() {
   const addBack = theyAddedMe();
   // (The review looks for chess mistakes, so not when there's another way to win.)
   const buttons = goalOf() ? [] : [{ label: "🔍 Review", id: "ctl-review", onClick: reviewGame }];
-  if (!friendByPair(friendIdOf())) buttons.push({ label: "🤝 Add friend", id: "ctl-friend", kind: addBack ? "primary" : undefined, onClick: addFriend });
+  if (!friendByPair(friendIdOf())) buttons.push({ label: "👤 Add friend", id: "ctl-friend", kind: addBack ? "primary" : undefined, onClick: addFriend });
   else buttons.unshift({ label: "🏠 Home", onClick: () => backToHome() });
   const rematchKind = addBack ? undefined : "primary";
   if (rec.rematch && rec.rematch !== O.startedRematch) buttons.push({ label: "🔁 Join rematch", kind: "primary", onClick: () => joinRematch(rec.rematch) });
@@ -670,7 +670,7 @@ byId("message").addEventListener("click", async (e) => {
 
 // ---------- Reactions (a fixed set of emoji: no typing, no chat) ----------
 
-const reactButton = () => (setting("reactions") ? [{ label: "😊", id: "ctl-react", ariaLabel: "Send a reaction", onClick: openReactions }] : []);
+const reactButton = () => (setting("reactions") ? [{ label: "😊 React", quiet: true, id: "ctl-react", ariaLabel: "Send a reaction", onClick: openReactions }] : []);
 
 function openReactions() {
   if (!O?.rec) return;

@@ -14,7 +14,7 @@ export const UNITS = [
   {
     id: "pieces",
     title: "Meet the pieces",
-    emoji: "♟️",
+    icon: "home/play",
     lessons: [
       {
         id: "board",
@@ -125,7 +125,7 @@ export const UNITS = [
   {
     id: "capturing",
     title: "Winning pieces",
-    emoji: "⚖️",
+    icon: "lists/scales",
     lessons: [
       {
         id: "values",
@@ -169,7 +169,7 @@ export const UNITS = [
   {
     id: "checkmate",
     title: "Check and checkmate",
-    emoji: "👑",
+    icon: "badges/crown",
     lessons: [
       {
         id: "check",
@@ -232,7 +232,7 @@ export const UNITS = [
   {
     id: "special",
     title: "Special moves",
-    emoji: "✨",
+    icon: "badges/shining-star",
     lessons: [
       {
         id: "castling",
@@ -276,7 +276,7 @@ export const UNITS = [
   {
     id: "endings",
     title: "How games end",
-    emoji: "🏁",
+    icon: "badges/flag",
     lessons: [
       {
         id: "stalemate",
@@ -309,7 +309,7 @@ export const UNITS = [
   {
     id: "plans",
     title: "Winning plans",
-    emoji: "🧭",
+    icon: "badges/compass",
     lessons: [
       {
         id: "opening",
@@ -363,7 +363,7 @@ export const UNITS = [
   {
     id: "openings",
     title: "Opening basics",
-    emoji: "🚀",
+    icon: "badges/rocket",
     lessons: [
       {
         id: "center",
@@ -427,7 +427,7 @@ export const UNITS = [
   {
     id: "opening-plans",
     title: "Opening plans",
-    emoji: "🗺️",
+    icon: "badges/map",
     lessons: [
       {
         id: "italian",
@@ -513,7 +513,7 @@ export const UNITS = [
   {
     id: "more-openings",
     title: "More openings",
-    emoji: "🧭",
+    icon: "badges/book",
     lessons: [
       {
         id: "black-d4",
@@ -598,7 +598,7 @@ export const UNITS = [
   {
     id: "patterns",
     title: "Checkmate patterns",
-    emoji: "🎯",
+    icon: "home/challenges",
     lessons: [
       {
         id: "back-rank",
@@ -650,7 +650,7 @@ export const UNITS = [
   {
     id: "tactics",
     title: "Tactics",
-    emoji: "⚔️",
+    icon: "badges/fork",
     lessons: [
       {
         id: "pins",
@@ -714,7 +714,7 @@ export const UNITS = [
   {
     id: "endgames",
     title: "Endgames",
-    emoji: "🏁",
+    icon: "badges/pawn-up",
     lessons: [
       {
         id: "square-rule",
@@ -776,7 +776,7 @@ export const UNITS = [
   {
     id: "advanced-tactics",
     title: "Tactics II",
-    emoji: "🧠",
+    icon: "badges/brain",
     tier: "Advanced",
     lessons: [
       {
@@ -823,7 +823,7 @@ export const UNITS = [
   {
     id: "advanced-endgames",
     title: "Endgames II",
-    emoji: "🏰",
+    icon: "badges/castle",
     tier: "Advanced",
     lessons: [
       {

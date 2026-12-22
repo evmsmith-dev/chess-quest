@@ -39,6 +39,14 @@ export async function pickLesson(page, id) {
   await lesson.click();
 }
 
+/** Starts a puzzle set or a boss from Challenges, by its selector, opening its section first if it's folded. */
+export async function pickChallenge(page, selector) {
+  const card = page.locator(selector).first();
+  await expect(card).toBeAttached();
+  if (!(await card.isVisible())) await page.locator("details[data-section]", { has: page.locator(selector) }).first().locator("> summary").click();
+  await card.click();
+}
+
 /** Tap a piece, then a square. */
 export async function tapMove(page, from, to) {
   await square(page, from).click();
