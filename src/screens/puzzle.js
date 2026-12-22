@@ -514,7 +514,7 @@ function threatNote() {
 function solved(move, { forced = false } = {}) {
   P.locked = true;
   board.setMovable(null);
-  board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(P.game) });
+  board.setHighlights({ lastMove: [move.from, move.to], good: move.to, tick: move.to, check: checkSquare(P.game) });
   play("win");
   buzz("win");
   const clean = P.mistakes === 0 && P.hints === 0;

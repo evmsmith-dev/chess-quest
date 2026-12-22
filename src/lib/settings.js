@@ -18,6 +18,7 @@ export const DEFAULT_SETTINGS = {
   confirmMoves: false, // games: a move waits for ✓ before it's played
   premoves: false, // online games: set up the next moves while the opponent thinks
   autoPremoves: true, // online games: premoves play by themselves; off, each one waits for ✓
+  characters: "auto", // bots that react in games: "full", "quiet" (faces, no words), "off", or "auto" until chosen (src/ui/characters.js)
   largeText: false,
   todayPath: true, // Today's path on Home
   board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble", "bluemarble", "rosemarble", "terracotta", "ice", "lagoon" or "sunset"

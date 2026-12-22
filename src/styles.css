@@ -114,7 +114,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 }
 .play-btn.secondary-play { background: var(--primary-soft); color: var(--primary-dark); box-shadow: none; }
 .progress-bar { height: 8px; border-radius: 999px; background: var(--primary-soft); overflow: hidden; margin: 10px 0 4px; }
-.progress-bar > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: inherit; transition: width 0.4s; }
+.progress-bar > span { display: block; height: 100%; width: 0; background: var(--primary); border-radius: inherit; transition: width 0.6s ease; }
 .progress-bar.small { height: 6px; margin: 6px 0 0; }
 
 /* ---------- Home ---------- */
@@ -412,6 +412,58 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 :root[data-theme="dark"] .cap svg { filter: drop-shadow(0 0 0.7px #fff) drop-shadow(0 0 0.7px #fff); } /* black pieces on a dark page */
 .bar-caps .cap svg { width: 100%; height: 100%; }
 .bar-plus { flex: none; margin-left: 6px; font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+/* A lively bot: a little larger than the plain picture, and larger still while it reacts. The layers
+   of its drawing (.f) show by data-face; src/ui/characters.js sets it. */
+.player-bar { position: relative; }
+.bar-avatar:has(.live) { width: 38px; align-self: stretch; }
+.live { display: block; position: relative; height: 100%; }
+.live-face { overflow: visible; --look-x: 0px; --look-y: 0px; }
+.live .live-face { position: absolute; left: -2px; bottom: -3px; width: 42px; height: 42px; z-index: 6; pointer-events: none; transform-origin: 65% 100%; transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.live .live-face.is-big { transform: scale(1.4); }
+.live-face g { transform-box: view-box; }
+.live-face .f { opacity: 0; }
+.live-face :is(.open, .calm-mouth) { opacity: 1; }
+.live-face:is([data-face="wow"], [data-face="cheer"]) :is(.open, .calm-mouth) { opacity: 0; }
+.live-face[data-face="wow"] :is(.wide, .oh), .live-face[data-face="cheer"] :is(.smile, .grin), .live-face[data-face="worry"] .brows { opacity: 1; }
+.live-face .eyes { transform: translate(var(--look-x), var(--look-y)); transition: transform 0.18s; }
+.live-face[data-face="think"] .eyes { transform: translate(4px, -6px); }
+/* A blink every few seconds: the eyes go as the lids come. */
+.live-face:is([data-face="happy"], [data-face="worry"], [data-face="think"]) .open { animation: blink-out 4.7s infinite; }
+.live-face:is([data-face="happy"], [data-face="worry"], [data-face="think"]) .lids { animation: blink-in 4.7s infinite; }
+@keyframes blink-out { 0%, 95.5%, 99% { opacity: 1; } 96%, 98.5% { opacity: 0; } }
+@keyframes blink-in { 0%, 95.5%, 99% { opacity: 0; } 96%, 98.5% { opacity: 1; } }
+.live-face .hop { transform-origin: 100px 182px; } .live-face .up { transform-origin: 100px 140px; }
+.live-face .wing-l { transform-origin: 62px 96px; } .live-face .wing-r { transform-origin: 138px 96px; }
+.is-moving[data-face="cheer"] .hop { animation: live-hop 0.42s 2; }
+.is-moving[data-face="cheer"] .wing-l { animation: live-flap 0.16s 6 alternate; } .is-moving[data-face="cheer"] .wing-r { --flap: -38deg; animation: live-flap 0.16s 6 alternate; }
+.is-moving[data-face="wow"] .up { animation: live-jump 0.4s; }
+.is-moving[data-face="worry"] .up { animation: live-shiver 0.4s; }
+.live-face[data-face="think"] .up { animation: live-tilt 1s infinite alternate ease-in-out; }
+@keyframes live-hop { 0%, 100% { transform: none; } 15% { transform: scale(1.06, 0.92); } 55% { transform: translateY(-20px) scale(0.97, 1.04); } }
+@keyframes live-flap { to { transform: rotate(var(--flap, 38deg)); } }
+@keyframes live-jump { 30% { transform: translateY(-15px); } 60% { transform: translateY(-6px); } }
+@keyframes live-shiver { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+@keyframes live-tilt { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+.coach-live { width: 100%; height: 100%; }
+.coach-live .head { transform-origin: 100px 150px; }
+.coach-live.is-nodding .head { animation: coach-nod 0.32s 0.15s 2; }
+@keyframes coach-nod { 50% { transform: translateY(7px) rotate(3deg); } }
+/* What it says: above its bar, over the title, so captured pieces and the clock stay in view. */
+.bot-bubble {
+  position: absolute; left: 62px; bottom: calc(100% - 8px); z-index: 7; max-width: calc(100% - 66px); padding: 7px 13px; border-radius: 16px;
+  background: var(--card); color: var(--text); border: 2px solid var(--border); box-shadow: var(--shadow); font-weight: 600; font-size: 0.98rem; line-height: 1.2;
+  opacity: 0; transform: translate(-8px, 6px) scale(0.8); transform-origin: 0 100%; transition: opacity 0.15s, transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); pointer-events: none;
+}
+.bot-bubble.is-on { opacity: 1; transform: none; }
+/* On its side (and beside the board on an iPad) there's nothing above the bar: the bubble goes in it. */
+@media (orientation: landscape) {
+  .live .live-face.is-big { transform: scale(1.12); }
+  .bot-bubble { left: 46px; bottom: auto; top: 50%; translate: 0 -50%; max-width: calc(100% - 50px); padding: 4px 12px; transform-origin: 0 50%; }
+}
+.flying-piece { position: fixed; z-index: 50; pointer-events: none; transform-origin: 0 0; }
+.flying-piece svg { width: 100%; height: 100%; display: block; }
+.cap.is-flying { visibility: hidden; }
+
 /* Who's ahead in pieces. The green is the same in both themes: white, black and the page all stand
    out on it (3 to 1 or more), which black on a dark page doesn't. The yellow mark is even. */
 .material-bar { position: relative; flex: none; height: var(--mat-bar); margin: 6px 4px 6px; border-radius: 9px; background: #5b8c72; }
@@ -616,6 +668,16 @@ html.no-coords .coord { display: none; }
 .piece.leaving { opacity: 0; }
 .piece.appear { animation: pop 0.25s ease; }
 @keyframes pop { from { opacity: 0; } }
+.piece.is-landing > svg { animation: land 0.2s 0.15s; }
+.piece.is-wobbling > svg { animation: wobble 0.48s 0.17s; }
+@keyframes land { 40% { transform: scale(1.08, 0.93); } }
+@keyframes wobble { 20% { transform: rotate(-13deg); } 45% { transform: rotate(11deg); } 70% { transform: rotate(-7deg); } }
+/* On the square's top right corner, kept inside the board. */
+.solved-tick { position: absolute; left: 0; top: 0; width: 12.5%; aspect-ratio: 1; z-index: 9; transform-origin: 0 0; transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)) scale(var(--size)); }
+.solved-tick svg { position: absolute; top: 0; right: 0; width: 56%; height: 56%; animation: tick-in 0.35s 0.2s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+.solved-tick circle { fill: #2e8b45; stroke: #fff; stroke-width: 1.6; }
+.solved-tick path { fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes tick-in { from { transform: scale(0); } }
 .board.is-dragging { cursor: grabbing; }
 /* The tilted view: the squares lean back and the pieces stand on them. src/lib/tilt.js works out
    the sizes (in board widths) and where each piece goes; board.js passes them in. */
@@ -812,6 +874,14 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .result-card { text-align: center; }
 .result-card h2 { margin: 0 0 6px; }
 .result-emoji { font-size: 3rem; line-height: 1; margin-bottom: 6px; }
+.result-stars { display: flex; justify-content: center; gap: 6px; margin: 2px 0 8px; }
+.result-stars svg { width: 54px; height: 54px; fill: var(--border); }
+.result-stars svg:nth-child(2) { margin-top: -8px; }
+.result-stars .is-got { fill: #ffc83d; stroke: #c98d10; stroke-width: 1; stroke-linejoin: round; animation: star-in 0.38s calc(var(--n) * 0.28s) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes star-in { from { transform: translateY(-60px) scale(1.8) rotate(-40deg); opacity: 0; } }
+.path-icon.is-fresh { animation: tick-in 0.45s 0.35s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+.lively-setting { margin: 2px 0 12px; }
+.lively-setting .setting-label small { display: block; font-weight: 400; color: var(--muted); font-size: 0.88rem; }
 .result-text { color: var(--muted); margin: 0 0 12px; line-height: 1.4; }
 .result-rule { display: block; margin: -6px auto 0; min-height: 44px; }
 .result-stats { display: flex; justify-content: center; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }

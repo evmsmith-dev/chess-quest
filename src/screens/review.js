@@ -3,6 +3,7 @@
 // best move you played, if one stands out, then the biggest mistakes. At each mistake you
 // can see what was played, try to find a better move yourself (with instant feedback), or be
 // shown it. It opens on top of the finished game; Back returns to it.
+import { liveCoach } from "../ui/characters.js";
 import { bump } from "../lib/achievements.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { addCard } from "../lib/second.js";
@@ -69,7 +70,7 @@ function progress(fraction) {
 function say(html, tone, { line = "", mood = "happy" } = {}) {
   if (!setting("coach")) { setMessage(html, tone); return; }
   const remark = line ? `<span class="coach-says">${line}</span>` : "";
-  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${remark}${html}</div></div>`, tone);
+  setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${(mood === "happy" && liveCoach()) || coachFace(48, mood)}</span><div class="coached-text">${remark}${html}</div></div>`, tone);
 }
 
 const NOTHING_STOOD_OUT = "No single move stood out this time. Steady play counts too!";

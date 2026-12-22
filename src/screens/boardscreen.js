@@ -1,6 +1,7 @@
 // The board screen is shared by games, lessons and puzzles. This module owns the Board and the
 // parts around it (title, player bars, message, move list, buttons), and each mode plugs in its
 // own handlers with useMode().
+import { liveCoach } from "../ui/characters.js";
 import { iconLabel } from "../ui/lineicons.js";
 import { Board, pieceSvg } from "../ui/board.js";
 import { openOverlay, closeTop, isOpen } from "../ui/overlays.js";
@@ -195,20 +196,71 @@ let players = null; // the two sides in the bars, and the game they're playing
 
 /** The bars above and below the board: { name, emoji, color, status }, and the chess.js `game`,
  * (`pencil: true` puts the pencil at the end of the bottom one)
- * which gives the captured pieces and who's ahead. `emoji` can also be a picture (HTML from faces.js). */
+ * which gives the captured pieces and who's ahead. `emoji` can also be a picture (HTML from faces.js),
+ * and `live` a character that reacts (characters.js), which stays in place between moves. */
 export function setBars(top, bottom, game = null) {
   players = game && { top: top.color, bottom: bottom.color, you: bottom.name === "You", game };
   for (const [id, info] of [["bar-top", top], ["bar-bottom", bottom]]) {
     const el = byId(id);
     el.hidden = !info;
     if (!info) { el.replaceChildren(); continue; }
+    if (info.live && el.contains(info.live.el)) { // only the words change, so its face isn't started again
+      el.querySelector(".bar-status").innerHTML = info.status || "";
+      continue;
+    }
     el.innerHTML = `<span class="bar-avatar" aria-hidden="true">${info.emoji || ""}</span>`
       + `<span class="bar-name">${info.name}</span>`
       + '<span class="bar-caps"></span>'
       + `<span class="bar-status">${info.status || ""}</span>`
       + (id === "bar-bottom" && info.pencil && setting("arrows") ? `<button type="button" id="draw-btn" class="bar-pencil" aria-label="Draw arrows">${PENCIL}</button>` : "");
+    if (info.live) {
+      el.querySelector(".bar-avatar").replaceChildren(info.live.el);
+      el.append(info.live.bubble);
+    }
   }
   drawMaterial();
+}
+
+// ---------- A captured piece flies to the bar of the side that took it ----------
+
+const FLIGHT_MS = 420;
+const flying = new Set(); // { color, code }: on their way, so not in the bar yet
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+board.onCapture = (pieceEl, code) => {
+  if (!players || view !== null || still.matches || document.hidden) return false;
+  const from = pieceEl.getBoundingClientRect();
+  if (!from.width) return false;
+  const color = code[0] === "w" ? "b" : "w"; // who took it
+  const flight = { color, code };
+  const before = capsIn(flight).length;
+  const ghost = document.createElement("div");
+  ghost.className = "flying-piece";
+  ghost.innerHTML = pieceSvg(code);
+  Object.assign(ghost.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.width}px` });
+  document.body.append(ghost);
+  flying.add(flight);
+  const land = () => { ghost.remove(); flying.delete(flight); markFlying(); };
+  // The screen draws the bar right after the board, so its place there is known a moment later.
+  requestAnimationFrame(() => {
+    // Not counted yet when a move is only being shown (Confirm moves, premoves): nothing to fly to.
+    const caps = capsIn(flight);
+    if (caps.length <= before) { land(); return; }
+    markFlying();
+    const to = caps.at(-1).getBoundingClientRect();
+    const [dx, dy] = [to.left - from.left, to.top - from.top];
+    ghost.animate([
+      { transform: "none" },
+      { transform: `translate(${dx * 0.2}px, ${dy * 0.2 - from.width * 0.5}px) scale(1.18) rotate(-10deg)`, offset: 0.35 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${to.width / from.width})` },
+    ], { duration: FLIGHT_MS, easing: "cubic-bezier(.4, 0, .3, 1)" }).finished.then(land, land);
+  });
+  return true;
+};
+const capsIn = ({ color, code }) => [...document.querySelectorAll(`#${players?.top === color ? "bar-top" : "bar-bottom"} .cap[data-code="${code}"]`)];
+function markFlying() {
+  document.querySelectorAll(".cap.is-flying").forEach((c) => c.classList.remove("is-flying"));
+  for (const flight of flying) capsIn(flight).at(-1)?.classList.add("is-flying");
 }
 
 const FULL_LEAD = 15; // points ahead that fill the material bar to its end
@@ -225,9 +277,10 @@ function drawMaterial() {
   const balance = materialBalance(game); // from White's side
   const lead = (color) => (color === "w" ? balance : -balance);
   for (const [id, color] of [["bar-top", top], ["bar-bottom", bottom]]) {
-    const taken = caps[color].map((type, i, all) => `<span class="cap${i && type !== all[i - 1] ? " is-new" : ""}">${pieceSvg((color === "w" ? "b" : "w") + type)}</span>`).join("");
+    const taken = caps[color].map((type, i, all) => `<span class="cap${i && type !== all[i - 1] ? " is-new" : ""}" data-code="${color === "w" ? "b" : "w"}${type}">${pieceSvg((color === "w" ? "b" : "w") + type)}</span>`).join("");
     document.querySelector(`#${id} .bar-caps`).innerHTML = `<span class="caps" role="img" aria-label="Captured pieces">${taken}</span>${lead(color) > 0 ? `<span class="bar-plus">+${lead(color)}</span>` : ""}`;
   }
+  markFlying();
   // From the side of the player at the bottom: right when they're ahead, left when they're behind.
   const mine = lead(bottom);
   const fill = el.firstElementChild;
@@ -416,7 +469,8 @@ export function cancelConfirm() { if (confirming) answerConfirm(false); }
 
 /** The game menu (⋯ More). Online games show only what applies to them. */
 /** `practice`: a game started with Play from here, which has no New game. */
-export function openGameMenu({ online = false, practice = false } = {}) {
+export function openGameMenu({ online = false, practice = false, bot = false } = {}) {
+  byId("menu-lively").hidden = !bot;
   byId("menu-overlay").dataset.kind = online ? "online" : "game";
   for (const id of ["menu-draw", "menu-resign", "menu-new"]) byId(id).hidden = online;
   if (practice) byId("menu-new").hidden = true;
@@ -470,9 +524,14 @@ let resultAction = null; // the button that was tapped
 let resultClosed = null; // what to do if none was
 
 /** The result pop-up. Called again while it's open, it shows the new result in place of the old one. */
-export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, lesson, detail = "", saved = false, onClose }) {
+export function showResult({ emoji, title, text, stats = [], checks = [], stars = null, primary, secondary, rule, lesson, detail = "", saved = false, onClose }) {
   byId("result-saved").hidden = !saved; // a game kept in Past games
   byId("result-emoji").textContent = emoji;
+  // Stars land one at a time, in place of the picture.
+  byId("result-emoji").hidden = stars !== null;
+  byId("result-stars").hidden = stars === null;
+  byId("result-stars").setAttribute("aria-label", `${stars} of 3 stars`);
+  byId("result-stars").innerHTML = stars === null ? "" : [1, 2, 3].map((n) => `<svg viewBox="0 0 24 24"${n <= stars ? ` class="is-got" style="--n:${n}"` : ""}><path d="M12 2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800 6.900-.9z"/></svg>`).join("");
   byId("result-title").textContent = title;
   byId("result-text").textContent = text || "";
   byId("result-stats").innerHTML = checks.length
@@ -538,7 +597,7 @@ export function setTaskDots(total, current, done = []) {
 
 /** Coach Knightly beside a message, unless he's switched off in Settings. */
 export const coached = (html, mood = "happy") => (setting("coach")
-  ? `<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>` : html);
+  ? `<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${(mood === "happy" && liveCoach()) || coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>` : html);
 
 /** Three checks: how many a side has given, as dots for its bar. */
 export const checkDots = (n) => `<span class="checks-given" role="img" aria-label="${n} of 3 checks">${[1, 2, 3].map((i) => `<i${i <= n ? ' class="is-on"' : ""}></i>`).join("")}</span>`;

@@ -200,7 +200,7 @@ const mode = {
     }
     S.locked = true;
     board.setMovable(null);
-    board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(S.game) });
+    board.setHighlights({ lastMove: [from, to], good: to, tick: to, check: checkSquare(S.game) });
     if (!mate && card.line?.length > 1 && uci === card.line[0]) {
       // The first move of a forced checkmate: the opponent answers, then the player finishes it.
       play("correct");

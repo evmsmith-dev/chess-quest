@@ -18,10 +18,12 @@ import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
 import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
 import { openingAt } from "../lib/openings.js";
-import { setting } from "../lib/settings.js";
+import { setting, onSettingsChange } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
 import { BOTS, botById, botAfter } from "../content/bots.js";
 import { botFace } from "../ui/faces.js";
+import { liveBot, liveliness } from "../ui/characters.js";
+import { reactionTo } from "../content/bot-lines.js";
 import { recordRatedGame, isPracticeGame, SHOWING_CLUE } from "../lib/rating.js";
 
 const byId = (id) => document.getElementById(id);
@@ -118,11 +120,13 @@ function begin(saved) {
   render(false);
   controls();
   save();
+  // A lively bot says hello itself.
+  if (!g.from && !game.history().length) g.live?.react("hello");
   if (game.turn() !== g.color) botTurn();
   else if (g.from) setMessage(`${yourMove()} What would you play this time?`);
   // The bot says hello unless the coach (and its chatter) is switched off in Settings.
   else if (mini.tell && !game.history().length) setMessage(`<strong>${mini.name}.</strong> ${mini.tell} You play ${g.color === "w" ? "White: you move first" : "Black"}.`);
-  else setMessage(game.history().length ? yourMove() : `${setting("coach") ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
+  else setMessage(game.history().length ? yourMove() : `${setting("coach") && !g.live ? `${botFace(BOT[g.level].id)} ${BOT[g.level].name}: “${BOT[g.level].hello}” ` : ""}You play ${g.color === "w" ? "White: you move first" : "Black"}. ${setting("dragMoves") ? "Tap a piece, or drag it." : "Tap a piece, then tap where it goes."}`);
 }
 
 /** Under the title: a mini game's goal, or who's playing. */
@@ -161,6 +165,7 @@ function save() {
 const mode = {
   getTargets(from) {
     if (!g || g.over || g.thinking || g.coachPending || g.flipping || g.game.turn() !== moverColor()) return [];
+    g.live?.look(board.coords(from)[0]);
     return targetsFor(g.game, from);
   },
   async onMove(from, to) {
@@ -220,8 +225,10 @@ function render(animate = true, lastMove = null) {
   }
   const bot = BOT[g.level];
   const botColor = g.color === "w" ? "b" : "w";
+  // Made once a game (and again when the setting changes), so its face carries on between moves.
+  if (g.liveAs !== liveliness()) { g.liveAs = liveliness(); g.live?.rest(); g.live = liveBot(bot.id); }
   setBars(
-    { name: bot.name, emoji: botFace(bot.id), color: botColor, status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + checkCount(botColor) + clock(botColor) },
+    { name: bot.name, emoji: botFace(bot.id), live: g.live, color: botColor, status: (g.thinking ? '<span class="thinking">thinking</span>' : "") + checkCount(botColor) + clock(botColor) },
     { name: "You", pencil: !g.over, emoji: "🙂", color: g.color, status: checkCount(g.color) + clock(g.color) },
     game,
   );
@@ -255,7 +262,7 @@ function controls() {
     ...(g.undo ? [{ label: "↶ Undo", id: "ctl-undo", onClick: undo, disabled: g.thinking || !yourMoves }] : []),
     // With the help button there, flipping the board moves to the game menu (⋯ More).
     ...(g.hints ? [] : [{ label: "⇅ Flip", ariaLabel: "Flip the board", onClick: flip }]),
-    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu() },
+    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ bot: true }) },
   ]);
 }
 
@@ -271,7 +278,7 @@ function practiceControls() {
     ...(help ? [{ label: HELP_LABEL[g.clue?.step || 0], id: "ctl-help", kind: "help", onClick: helpMe, disabled: g.thinking || g.coachPending || Boolean(g.clue?.loading) || g.game.turn() !== g.color }] : []),
     { ...again, disabled: g.game.history().length === g.from.moves.length },
     ...(help ? [] : [{ label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => { flip(); if (isFriend()) render(false); } }]),
-    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ practice: true }) },
+    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ practice: true, bot: !isFriend() }) },
   ]);
 }
 
@@ -283,6 +290,12 @@ function applyMove(moveSpec, { animate = true } = {}) {
   feelMove(move, g.game.inCheck());
   render(animate, move);
   save();
+  if (g.live) {
+    const byBot = move.color !== g.color;
+    g.live.look(byBot ? null : board.coords(move.to)[0]);
+    const event = reactionTo(move, { byBot, inCheck: g.game.inCheck() });
+    if (event && !miniOutcome(g.mini, g.game)) g.live.react(event);
+  }
   return move;
 }
 
@@ -388,6 +401,7 @@ function coachDone(takeBack) {
   g.coachPending = null;
   byId("coach").hidden = true;
   if (takeBack) {
+    g.live?.rest();
     g.clue = null;
     g.remark = "";
     const move = g.game.undo();
@@ -406,6 +420,7 @@ async function botTurn() {
   const token = ++g.token;
   g.thinking = true;
   render(false);
+  g.live?.think(true);
   const praise = g.praise;
   g.praise = "";
   setMessage(praise ? coached(praise, "cheer") : "", praise ? "good" : "");
@@ -418,6 +433,7 @@ async function botTurn() {
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   if (!g || token !== g.token) return; // the game changed meanwhile
   g.thinking = false;
+  g.live?.think(false);
   if (!uci) { render(false); return; }
   const move = applyMove({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   if (finishIfOver()) return;
@@ -447,6 +463,7 @@ function finishIfOver(forced) {
   g.thinking = false;
   g.flipping = false;
   render(false);
+  g.live?.react(outcome.result === "draw" ? "draw" : outcome.result === g.color ? "playerWon" : "botWon", { stay: true });
   if (g.from) { practiceOver(outcome); return true; }
   save();
   // Kept in Past games, to watch again.
@@ -620,6 +637,7 @@ function undo() {
     undone.push(m);
   } while (g.game.turn() !== g.color);
   if (!undone.length) return;
+  g.live?.rest();
   g.undosUsed++;
   byId("coach").hidden = true;
   g.coachPending = null;
@@ -762,3 +780,10 @@ byId("confirm-ok").addEventListener("click", () => {
 });
 
 export { confirm };
+
+// Lively characters switched on, off or quiet, maybe from this game's own menu.
+onSettingsChange((settings, changes) => {
+  if (!("characters" in changes) || !g || isFriend() || currentScreen() !== "play") return;
+  render(false);
+  if (changes.characters !== "off" && !g.over) g.live?.react("hello"); // a sample
+});
