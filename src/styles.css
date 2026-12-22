@@ -485,6 +485,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .mv { font-weight: 600; }
 .mv.is-last { background: var(--primary-soft); border-radius: 6px; padding: 0 4px; }
 .mv-empty { color: var(--muted); }
+.mv.is-later { color: var(--muted); }
+/* Watching a game again: every move is a button, big enough to tap. */
+.move-list.is-replay { padding: 0 8px; }
+.is-replay button.mv { min-width: 44px; min-height: 44px; padding: 0 8px; }
+.is-replay li { align-items: center; gap: 2px; }
 button.mv { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0 4px; border-radius: 6px; min-height: 32px; cursor: pointer; }
 .mv.is-viewed { background: var(--accent); color: #2b2100; }
 .move-row { display: flex; gap: 6px; align-items: stretch; }
@@ -1039,6 +1044,12 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .past-keep { flex: none; width: 48px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); font-size: 1.35rem; color: var(--muted); }
 .past-keep.is-kept { color: #c99a14; }
 :root[data-theme="dark"] .past-keep.is-kept { color: #ffc83d; }
+.past-edit { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
+.past-delete { flex: none; width: 48px; display: grid; place-items: center; border: 0; border-radius: 16px; background: var(--danger-soft); color: var(--danger); }
+.past-delete svg { width: 24px; height: 24px; }
+.past-open:disabled { opacity: 1; color: inherit; cursor: default; }
+.past-delete-all { display: block; width: 100%; min-height: 44px; margin: 0 0 4px; border: 0; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+.past-delete-all[hidden] { display: none; }
 .past-empty, .past-note { color: var(--muted); text-align: center; margin: 16px 8px; }
 .past-note { margin: 0 0 8px; color: var(--text); }
 .result-saved { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; text-align: center; }

@@ -62,7 +62,8 @@ test("names, friends, online games and seat keys are never in the file", () => {
 
 test("every saved key is either in the backup or left out on purpose", () => {
   // stats: an old key nothing writes any more. pastGames and duel hold names.
-  const LEFT_OUT = ["stats", "persistAsked", "pastGames", "duel"];
+  // pastGamesGone: only about this device's list.
+  const LEFT_OUT = ["stats", "persistAsked", "pastGames", "pastGamesGone", "duel"];
   const source = readFileSync(new URL("../../src/storage.js", import.meta.url), "utf8");
   const sets = [...source.matchAll(/new Set\(\[(.*?)\]\)/g)].flatMap((m) => [...m[1].matchAll(/"(\w+)"/g)].map((k) => k[1]));
   assert.ok(sets.length > 10);

@@ -11,6 +11,9 @@ import { readJson, writeJson } from "../storage.js";
 export const KEEP_RECENT = 30;
 export const MAX_KEPT = 30;
 const KEY = "pastGames";
+const GONE_KEY = "pastGamesGone"; // online games the player deleted, so opening one again doesn't bring it back
+const MAX_GONE = 100;
+const onlineId = (g) => `${g.code}-${g.you}-${g.moves.length}`;
 
 export const pastGames = () => {
   const list = readJson(KEY, []);
@@ -23,6 +26,7 @@ export const findPastGame = (id) => pastGames().find((g) => g.id === id) || null
 export function addPastGame(game, now = Date.now()) {
   if (!game?.moves?.length) return null;
   const list = pastGames();
+  if (game.code && readJson(GONE_KEY, []).includes(onlineId(game))) return null; // deleted, and opened again from its link
   if (game.code && list.some((g) => g.code === game.code && g.you === game.you && g.moves.length === game.moves.length)) return null; // each side once
   const entry = { ...game, id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, date: now, kept: false };
   list.unshift(entry);
@@ -42,6 +46,15 @@ export function setKept(id, kept) {
   let recent = 0;
   writeJson(KEY, list.filter((g) => g.kept || ++recent <= KEEP_RECENT));
   return true;
+}
+
+/** Deletes games, by id, for good. */
+export function deletePastGames(ids) {
+  const gone = new Set(ids);
+  const list = pastGames();
+  const online = list.filter((g) => gone.has(g.id) && g.code).map(onlineId);
+  if (online.length) writeJson(GONE_KEY, [...readJson(GONE_KEY, []), ...online].slice(-MAX_GONE));
+  writeJson(KEY, list.filter((g) => !gone.has(g.id)));
 }
 
 /** Stores Coach Knightly's comments, so the game isn't checked again next time. */

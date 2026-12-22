@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), key: (i) => [...store.keys()][i], get length() { return store.size; } };
-const { addPastGame, pastGames, setKept, saveNotes, resultOf, KEEP_RECENT, MAX_KEPT } = await import("../../src/lib/pastgames.js");
+const { addPastGame, pastGames, setKept, saveNotes, deletePastGames, resultOf, KEEP_RECENT, MAX_KEPT } = await import("../../src/lib/pastgames.js");
 
 beforeEach(() => store.clear());
 const game = (n, extra = {}) => ({ mode: "bot", bot: "pip", you: "w", moves: ["e2e4", "e7e5"], winner: "w", reason: "checkmate", n, ...extra });
@@ -50,4 +50,17 @@ test("results read from the player's side, or by name for two players", () => {
   assert.deepEqual(resultOf(game(1, { you: "b" })), { text: "Lost", tone: "lost" });
   assert.deepEqual(resultOf(game(1, { winner: "draw" })), { text: "Draw", tone: "draw" });
   assert.equal(resultOf({ mode: "friend", names: { w: "Ana", b: "Ben" }, winner: "b" }).text, "Ben won");
+});
+
+test("deleting: only those games go, even kept ones, and a deleted online game doesn't come back", () => {
+  for (let n = 1; n <= 3; n++) addPastGame(game(n), n);
+  addPastGame(game(4, { mode: "online", code: "ABC123" }), 4);
+  const [online, three, two, one] = pastGames();
+  setKept(two.id, true);
+  deletePastGames([online.id, two.id, "nothing"]);
+  assert.deepEqual(pastGames().map((g) => g.id), [three.id, one.id]);
+  assert.equal(addPastGame(game(5, { mode: "online", code: "ABC123" })), null); // opened again from its link
+  assert.ok(addPastGame(game(6, { mode: "online", code: "ABC123", you: "b" }))); // the other side's own copy
+  deletePastGames(pastGames().map((g) => g.id));
+  assert.deepEqual(pastGames(), []);
 });

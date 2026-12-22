@@ -121,3 +121,117 @@ test("an online game is saved once, for each player", async ({ context }) => {
   await guest.waitForTimeout(1000);
   await check();
 });
+
+// The same short game: the opening is named after 1... d5, and White's mistakes are Qg4 and Bc4.
+const SHORT = { id: "m1", date: Date.now(), mode: "bot", bot: "pip", you: "w", moves: ["e2e4", "d7d5", "d1g4", "c8g4", "f1c4", "d5c4"], winner: "b", reason: "resigned", kept: false };
+const standing = (page, name) => page.locator(`#board .piece[data-on="${name}"]:not(.leaving)`);
+
+test("replay: tap any move to go there and wait, forward or back", async ({ page }) => {
+  await openApp(page, { clock: false, storage: { pastGames: [SHORT] } });
+  await page.locator("#past-games-btn").click();
+  await page.locator(".past-open").click();
+  await expect(page.locator("#replay-pause")).toBeVisible({ timeout: 30000 });
+  const moves = page.locator("#move-list button.mv");
+  await expect(moves).toHaveText(["e4", "d5", "Qg4", "Bxg4", "Bc4", "dxc4"]); // all of them, from the start
+  // Forward, to a move without a comment.
+  await moves.nth(3).click();
+  await expect(standing(page, "g4")).toHaveAttribute("data-piece", "bb");
+  await expect(page.locator("#message")).toContainText("2... Bxg4");
+  await expect(moves.nth(3)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("#move-list .is-later")).toHaveText(["Bc4", "dxc4"]);
+  await expect(page.locator("#replay-play")).toHaveText("▶ Play");
+  await page.waitForTimeout(1800); // it waits
+  await expect(moves.nth(3)).toHaveAttribute("aria-current", "true");
+  // Back, to a mistake: with its comment, and Try it.
+  await moves.nth(2).click();
+  await expect(page.locator("#message")).toContainText("You played Qg4");
+  await page.locator("#replay-try").click();
+  // Leaving Try it by tapping a move.
+  await moves.nth(0).click();
+  await expect(standing(page, "e4")).toHaveAttribute("data-piece", "wp");
+  await expect(standing(page, "d7")).toHaveAttribute("data-piece", "bp");
+  await expect(page.locator("#replay-try")).toHaveCount(0);
+  // Play goes on from there.
+  await page.locator("#replay-play").click();
+  await expect(page.locator("#message")).toContainText("This is the Scandinavian");
+  // The last move is the end.
+  await moves.nth(5).click();
+  await expect(page.locator("#message")).toContainText("Pip won: you resigned.");
+  const small = await moves.evaluateAll((all) => all.filter((b) => b.offsetHeight < 44 || b.offsetWidth < 44).length);
+  expect(small).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("replay speeds: ½× to 4×, and only 4× plays past Coach Knightly's comments", async ({ page }) => {
+  await openApp(page, { clock: false, storage: { pastGames: [SHORT] } });
+  await page.locator("#past-games-btn").click();
+  await page.locator(".past-open").click();
+  const speed = page.locator("#replay-speed");
+  // With large text the buttons still share a row on phones, so they don't cover the moves.
+  await expect(page.locator("#replay-pause")).toBeVisible({ timeout: 30000 });
+  if (page.viewportSize().width < 500) {
+    await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
+    expect(await page.locator("#controls button").evaluateAll((all) => new Set(all.map((b) => Math.round(b.getBoundingClientRect().top))).size)).toBe(1);
+    await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  }
+  await expect(speed).toHaveText("1×", { timeout: 30000 });
+  await speed.click();
+  await expect(speed).toHaveText("2×");
+  await expect(page.locator("#message")).toContainText("This is the Scandinavian"); // stops at 2×
+  await expect(speed).toHaveText("2×"); // it can be changed while stopped, too
+  await speed.click();
+  await expect(speed).toHaveText("4×");
+  const rows = await page.locator("#controls button").evaluateAll((all) => new Set(all.map((b) => Math.round(b.getBoundingClientRect().top))).size);
+  if (page.viewportSize().width < 500) expect(rows).toBe(1); // one row on phones
+  await page.locator("#replay-play").click();
+  await expect(page.locator("#message")).toContainText("Pip won: you resigned.", { timeout: 4000 }); // straight to the end
+  await page.locator("#replay-again").click();
+  await speed.click();
+  await expect(speed).toHaveText("½×");
+});
+
+test("deleting past games: one at a time or all, always asking first, and kept games stay", async ({ page }) => {
+  const game = (id, extra = {}) => ({ ...SHORT, id, ...extra });
+  await openApp(page, { clock: false, storage: { pastGames: [
+    game("a"), game("b", { kept: true }), game("c", { mode: "online", bot: undefined, code: "ABC123", opponent: { name: "Sam & Jo", avatar: "🙂" } }),
+    game("d", { mode: "friend", bot: undefined, names: { w: "Ana", b: "Ben" } }), game("e"),
+  ] } });
+  const ids = async () => (await saved(page)).map((g) => g.id).join("");
+  await page.locator("#past-games-btn").click();
+  await expect(page.locator(".past-delete")).toHaveCount(0); // not until Edit
+  await page.locator("#past-edit").click();
+  await expect(page.locator(".past-delete")).toHaveCount(5);
+  await expect(page.locator(".past-keep")).toHaveCount(0);
+  expect(await page.locator(".past-delete").first().evaluate((b) => Math.min(b.offsetWidth, b.offsetHeight))).toBeGreaterThanOrEqual(44);
+  // Cancel keeps it.
+  await page.locator('[data-past-delete="c"]').click();
+  await expect(page.locator("#confirm-text")).toContainText("against Sam & Jo");
+  await page.locator("#confirm-no").click();
+  expect(await ids()).toBe("abcde");
+  await page.locator('[data-past-delete="c"]').click();
+  await page.locator("#confirm-ok").click();
+  await expect(page.locator(".past-delete")).toHaveCount(4);
+  expect(await ids()).toBe("abde");
+  // Delete all: only the open tab, and not the kept one.
+  await page.locator('[data-past-filter="kept"]').click();
+  await expect(page.locator("#past-delete-all")).toBeHidden();
+  await page.locator('[data-past-filter="bot"]').click();
+  await page.getByRole("button", { name: "Delete all bot games" }).click();
+  await expect(page.locator("#confirm-title")).toHaveText("Delete 2 bot games?");
+  await expect(page.locator("#confirm-text")).toContainText("The one you kept with ★ will stay.");
+  await page.locator("#confirm-ok").click();
+  await expect(page.locator(".past-delete")).toHaveCount(1);
+  expect(await ids()).toBe("bd");
+  // The last ones: the list explains itself, and Home's button goes.
+  await page.locator('[data-past-filter="all"]').click();
+  for (const left of [1, 0]) {
+    await page.locator(".past-delete").first().click();
+    await page.locator("#confirm-ok").click();
+    await expect(page.locator(".past-delete")).toHaveCount(left);
+  }
+  await expect(page.locator("#past-edit")).toBeHidden();
+  await expect(page.locator("#past-empty")).toBeVisible();
+  await page.locator("#past-games [data-back]").click();
+  await expect(page.locator("#home")).toBeVisible();
+  await expect(page.locator("#past-games-btn")).toBeHidden();
+});
