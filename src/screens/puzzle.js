@@ -1,7 +1,7 @@
 // Challenges and the daily puzzle: find the best move, then the next one, until the line ends.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
-import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
 import { openOverlay, openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -266,6 +266,7 @@ export function startPuzzle(kind, index, { daily = null, round = null, drill = n
   useMode(mode);
   const color = P.game.turn();
   P.color = color;
+  clearDrawing();
   if (trainer) trainerTitle();
   else if (drill) setTitle("Speed drill", drillLine(drill), homeIcon("drill"));
   else if (round) setTitle(set.title, `${round.mode === "retry" ? "Retry missed" : "Practice"} · ${round.done + 1} of ${round.total}`);
@@ -308,6 +309,7 @@ function controls(done = false) {
     return;
   }
   setControls([
+    ...pencilButton(),
     { label: "💡 Hint", id: "ctl-hint", onClick: hint },
     { label: "⇅ Flip", ariaLabel: "Flip the board", onClick: () => board.setOrientation(board.orientation === "w" ? "b" : "w") },
     ...(P.daily ? [] : [{ label: "Skip ➜", onClick: next }]),

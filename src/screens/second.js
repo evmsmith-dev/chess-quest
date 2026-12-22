@@ -3,7 +3,7 @@
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { parseUci } from "../lib/tasks.js";
 import { ROUND_SIZE, dueCards, settleCard, removeCard, secondStatus } from "../lib/second.js";
-import { board, useMode, setTitle, setMessage, setControls, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
 import { openScreen, currentScreen, backTo } from "../ui/overlays.js";
 import { confirm as askConfirm } from "./game.js";
@@ -35,6 +35,7 @@ function open() {
   const card = S.queue[S.at];
   Object.assign(S, { card, game: new Chess(card.fen), step: 0, hinter: createHinter(), settled: false, over: false, locked: false });
   S.token++;
+  clearDrawing();
   setTitle("Second chances", `From your games · ${S.at + 1} of ${S.queue.length}`, homeIcon("again"));
   board.setOrientation(card.color);
   position();
@@ -60,6 +61,7 @@ function controls() {
     return;
   }
   setControls([
+    ...pencilButton(),
     { label: "💡 Hint", id: "ctl-hint", onClick: hint },
     { label: "👀 Show", id: "ctl-show", onClick: show },
     { label: "🗑 Remove", id: "ctl-remove", onClick: remove },
