@@ -185,11 +185,51 @@ test("a score that can't be sent is kept, and sent later", async ({ browser }) =
   const code = await challenge(ana, "new");
   await ana.evaluate(() => { window.__CHESS_DUEL_FAIL = true; });
   await playAll(ana, 1);
-  await expect(ana.locator("#result-text")).toContainText("couldn't be sent yet");
+  await expect(ana.locator("#result-text")).toContainText("couldn't be sent yet. Chess Quest keeps trying"); // online, so it doesn't say otherwise
   expect((await server(ana))[`duel:${code}`].scores).toBeUndefined();
   await ana.reload(); // it's sent at the next start
   await expect.poll(async () => (await server(ana))[`duel:${code}`].scores?.a?.points).toBe("20000");
   expect((await mine(ana)).list[0].sent).toBe(true);
+});
+
+test("an equally good move partway through solves a puzzle, and never freezes the board", async ({ browser }) => {
+  // The rest of these puzzles' lines can't be played after the other good move.
+  const all = JSON.parse(readFileSync(new URL("../../data/trainer.json", import.meta.url), "utf8"));
+  const tricky = all.filter((p) => p.line.length > 3 && p.accept?.[2]?.some((m) => !m[4]) && !p.line[0][4]);
+  const devices = [];
+  const ana = await device(browser, devices, {}, { trainer: tricky });
+  const code = await challenge(ana, "new");
+  const { puzzles } = (await mine(ana)).list[0];
+  await ana.locator("#duel-go").click();
+  for (const id of puzzles) {
+    const p = tricky.find((t) => puzzleId(t) === id);
+    await expect(message(ana)).toContainText("to move.");
+    await tapMove(ana, p.line[0].slice(0, 2), p.line[0].slice(2, 4));
+    await expect(message(ana)).toContainText("to move."); // the reply is in
+    const other = p.accept[2].find((m) => !m[4]);
+    await tapMove(ana, other.slice(0, 2), other.slice(2, 4));
+    await expect(message(ana)).toContainText("2 points");
+    await ana.locator("#duel-next").click();
+  }
+  await expect.poll(async () => (await server(ana))[`duel:${code}`].scores?.a?.points).toBe("22222");
+});
+
+test("a duel left after a second miss on the last puzzle still sends all five scores", async ({ browser }) => {
+  // How a player's phone was left by the freeze above: opening the duel again finishes it.
+  const devices = [];
+  const ana = await device(browser, devices, { friends: friend("Sam", 4) });
+  const code = await challenge(ana, PAIR);
+  await ana.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("chessQuest_onlineDuels"));
+    Object.assign(saved.list[0], { points: [1, 0, 2, 2], misses: 2, ms: 60000 });
+    localStorage.setItem("chessQuest_onlineDuels", JSON.stringify(saved));
+  });
+  await ana.reload();
+  await openMenu(ana);
+  await ana.locator(`[data-duel-code="${code}"]`).click();
+  await expect(ana.locator("#result-title")).toHaveText("Your 5 points are in!");
+  await expect(ana.locator("#result-detail .duel-pip")).toHaveCount(5);
+  expect((await server(ana))[`duel:${code}`].scores.a.points).toBe("10220");
 });
 
 test("cancelling, and saying no to a challenge", async ({ browser }) => {

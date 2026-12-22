@@ -144,7 +144,8 @@ export function solutions(task) {
 // ---------- Puzzles ----------
 // A puzzle is { fen, line: ["e2e4", …] } where the player plays the even steps. For a mate, any
 // mating move finishes it. Lists per step (from scripts/engine-answers.mjs):
-//   accept  other moves that are just as good; the line goes on (or, on the last step, it's solved)
+//   accept  other moves that are just as good: the puzzle is solved, also partway through, because
+//           the rest of the line only fits its own move
 //   forced  moves that force checkmate: the puzzle is solved
 //   also    moves that win just as much but miss the idea of the set: not a mistake, try again
 
@@ -159,8 +160,8 @@ export function judgePuzzleMove(puzzle, index, fen, uci) {
   const last = index >= puzzle.line.length - 1;
   if (game.isCheckmate()) return "done";
   const listed = (key) => (puzzle[key]?.[index] || []).includes(uci);
-  const ok = uci === expected || listed("accept") || uci.slice(0, 4) === expected && expected.length === 4;
-  if (ok) return last ? "done" : "ok";
+  if (uci === expected || uci.slice(0, 4) === expected && expected.length === 4) return last ? "done" : "ok";
+  if (listed("accept")) return "done";
   if (listed("forced")) return "forced";
   if (listed("also")) return "also";
   return "wrong";

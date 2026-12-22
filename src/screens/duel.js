@@ -104,7 +104,7 @@ function enter(duel, solo = null) {
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode);
   // They left between the second miss and the answer: that turn is over.
-  if (!over() && !pointsFor(D.misses)) { D.points[turn().player].push(0); D.misses = 0; }
+  if (!over() && !pointsFor(D.misses)) { D.points[turn().player].push(0); D.misses = 0; store(); }
   if (over()) { hideBoard(true); finish(); } else pass();
 }
 
