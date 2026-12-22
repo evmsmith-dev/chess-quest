@@ -433,15 +433,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 @keyframes blink-out { 0%, 95.5%, 99% { opacity: 1; } 96%, 98.5% { opacity: 0; } }
 @keyframes blink-in { 0%, 95.5%, 99% { opacity: 0; } 96%, 98.5% { opacity: 1; } }
 .live-face .hop { transform-origin: 100px 182px; } .live-face .up { transform-origin: 100px 140px; }
-.live-face .wing-l { transform-origin: 62px 96px; } .live-face .wing-r { transform-origin: 138px 96px; }
 .is-moving[data-face="cheer"] .hop { animation: live-hop 0.42s 2; }
-.is-moving[data-face="cheer"] .wing-l { animation: live-flap 0.16s 6 alternate; } .is-moving[data-face="cheer"] .wing-r { --flap: -38deg; animation: live-flap 0.16s 6 alternate; }
+/* How far each bot hops, jumps and flaps is in its drawing: the stronger ones move less. */
+.is-moving[data-face="cheer"] .wing { animation: live-flap 0.16s 6 alternate; }
 .is-moving[data-face="wow"] .up { animation: live-jump 0.4s; }
 .is-moving[data-face="worry"] .up { animation: live-shiver 0.4s; }
 .live-face[data-face="think"] .up { animation: live-tilt 1s infinite alternate ease-in-out; }
-@keyframes live-hop { 0%, 100% { transform: none; } 15% { transform: scale(1.06, 0.92); } 55% { transform: translateY(-20px) scale(0.97, 1.04); } }
-@keyframes live-flap { to { transform: rotate(var(--flap, 38deg)); } }
-@keyframes live-jump { 30% { transform: translateY(-15px); } 60% { transform: translateY(-6px); } }
+@keyframes live-hop { 0%, 100% { transform: none; } 15% { transform: scale(1.06, 0.92); } 55% { transform: translateY(var(--hop, -20px)) scale(0.98, 1.03); } }
+@keyframes live-flap { to { transform: rotate(var(--flap)); } }
+@keyframes live-jump { 30% { transform: translateY(var(--jump, -15px)); } 60% { transform: translateY(calc(var(--jump, -15px) * 0.4)); } }
 @keyframes live-shiver { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
 @keyframes live-tilt { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
 .coach-live { width: 100%; height: 100%; }
@@ -458,7 +458,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* On its side (and beside the board on an iPad) there's nothing above the bar: the bubble goes in it. */
 @media (orientation: landscape) {
   .live .live-face.is-big { transform: scale(1.12); }
-  .bot-bubble { left: 46px; bottom: auto; top: 50%; translate: 0 -50%; max-width: calc(100% - 50px); padding: 4px 12px; transform-origin: 0 50%; }
+  .bot-bubble { left: 46px; bottom: auto; top: 1px; font-size: 0.92rem; max-width: calc(100% - 50px); padding: 4px 12px; transform-origin: 0 50%; }
 }
 .flying-piece { position: fixed; z-index: 50; pointer-events: none; transform-origin: 0 0; }
 .flying-piece svg { width: 100%; height: 100%; display: block; }
