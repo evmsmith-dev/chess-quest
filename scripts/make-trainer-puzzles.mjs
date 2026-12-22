@@ -26,8 +26,7 @@ import { createRequire } from "node:module";
 import { Chess } from "chess.js";
 import { Position, Searcher, chooseMove, uciString } from "../src/chess/engine.js";
 import { materialBalance } from "../src/chess/rules.js";
-import { nameTactic } from "../src/lib/tactics.js";
-import { lineTheme, passFen } from "../src/lib/puzzle-themes.js";
+import { puzzleTheme, passFen } from "../src/lib/puzzle-themes.js";
 
 // SKIP_THEMES: themes not to keep (e.g. "free,mate1" when there are plenty). MODE: "attack",
 // "defend" (find the only move that doesn't lose) or "both".
@@ -174,24 +173,10 @@ async function makePuzzle(fen) {
     const gain = -ahead(game) - startAhead;
     if (gain < 3 && !game.isCheckmate()) return null;
   } else if (!game.isCheckmate()) return null;
-  // A real idea, from the first move.
+  // A real idea.
   const first = line[0];
-  // Named by the line as played: an opponent reply that walks into a quicker mate shortens it.
-  let theme = game.isCheckmate() ? `mate${players}` : null;
-  const tactic = nameTactic(fen, first);
-  // The first move's own idea first (fork, pin…), then the line's (deflection, decoy…). A double
-  // check would otherwise be called a discovered attack.
-  const idea = lineTheme(fen, line);
-  if (!theme && idea === "double-check") theme = idea;
-  if (!theme && first[4]) theme = "promote"; // a promotion is the idea, whatever the new piece then attacks
-  if (!theme && tactic && ["fork", "pin", "skewer", "discovered"].includes(tactic.id)) theme = tactic.id;
-  if (!theme && idea) theme = idea;
-  if (!theme) {
-    const captured = new Chess(fen).move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] }).captured;
-    if (tactic) theme = tactic.id;
-    else if (players === 1 && captured && ["n", "b", "r", "q"].includes(captured)) theme = "free";
-    else return null;
-  }
+  const theme = puzzleTheme(fen, line);
+  if (!theme) return null;
   // Difficulty: the shallowest search of ours that finds the first move.
   let depthFound = 9;
   for (let d = 1; d <= 8; d++) {

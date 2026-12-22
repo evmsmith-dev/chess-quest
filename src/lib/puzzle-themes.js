@@ -1,8 +1,9 @@
 // Names the idea of a puzzle line that the lessons teach beyond forks and pins (those come from
-// nameTactic() in tactics.js). Used by scripts/make-trainer-puzzles.mjs to label new puzzles, and by
+// nameTactic() in tactics.js). Used by scripts/make-trainer-puzzles.mjs and import-lichess-puzzles.mjs to label new puzzles, and by
 // tests/unit/trainer-puzzles.test.js to check the labels. `line` is the player's moves and the
 // replies (UCI), starting with the player's.
 import { Chess } from "../chess/rules.js";
+import { nameTactic } from "./tactics.js";
 
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const play = (game, uci) => game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
@@ -76,6 +77,24 @@ export function lineTheme(fen, line) {
     }
   }
   return null;
+}
+
+/**
+ * The one idea a trainer puzzle is named after, or null if it has none the lessons teach. The first
+ * move's own idea comes first (fork, pin…), then the line's (deflection, decoy…).
+ */
+export function puzzleTheme(fen, line) {
+  const { moves, end } = walk(fen, line);
+  const players = (line.length + 1) / 2;
+  // Named by the line as played: an opponent reply that walks into a quicker mate shortens it.
+  if (end.isCheckmate()) return `mate${players}`;
+  const idea = lineTheme(fen, line);
+  if (idea === "double-check") return idea; // it would otherwise be called a discovered attack
+  if (moves[0].promotion) return "promote"; // a promotion is the idea, whatever the new piece then attacks
+  const tactic = nameTactic(fen, line[0])?.id;
+  if (["fork", "pin", "skewer", "discovered"].includes(tactic)) return tactic;
+  if (idea) return idea;
+  return players === 1 && VALUE[moves[0].captured] >= 3 ? "free" : null;
 }
 
 /** The side to move, if it passed: what could the other side win? (a FEN with the turn swapped) */

@@ -21,7 +21,7 @@ test("there are plenty, spread across levels, with no position twice", () => {
   assert.ok(PUZZLES.length >= 2000, `${PUZZLES.length} puzzles`);
   const keys = new Set(PUZZLES.map((p) => p.fen.split(" ").slice(0, 2).join(" ")));
   assert.equal(keys.size, PUZZLES.length);
-  for (const [lo, hi, least] of [[0, 700, 500], [700, 1300, 200], [1300, 9999, 50]]) {
+  for (const [lo, hi, least] of [[0, 700, 500], [700, 1300, 200], [1300, 9999, 50], [1500, 1800, 200], [1800, 9999, 200]]) {
     assert.ok(PUZZLES.filter((p) => p.rating >= lo && p.rating < hi).length >= least, `${lo}-${hi}`);
   }
 });
