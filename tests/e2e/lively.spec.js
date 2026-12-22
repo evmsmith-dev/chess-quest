@@ -71,6 +71,7 @@ test.describe("with motion", () => {
   });
 
   test("every bot gasps at a lost queen in its own words, and its longest line fits with big text", async ({ page }) => {
+    test.slow(); // nine games
     await openApp(page, { clock: false, storage: { ...game(YOUR_QUEEN), settings: { largeText: true } } });
     const seen = new Set();
     for (const [id, { lostQueen }] of Object.entries(REACTIONS)) {
@@ -91,6 +92,8 @@ test.describe("with motion", () => {
       expect(box.right, longest).toBeLessThanOrEqual(page.viewportSize().width);
       expect(box.top, longest).toBeGreaterThanOrEqual(0);
       expect(box.height, longest).toBeLessThan(66); // two lines at most
+      // Its reply saves the game, so let it land before the next bot's game is put there.
+      await expect(page.locator("#message")).toContainText("Your move");
     }
     expect(seen.size).toBe(9);
   });
