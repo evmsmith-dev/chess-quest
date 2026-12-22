@@ -370,6 +370,10 @@ export function isPromotionMove(pieces, from, to) {
  * The result pop-up: { emoji, title, text, stats: [[label, value]], checks: [{ label, ok }],
  * primary: [label, fn], secondary: [label, fn], lesson: [label, fn], onClose }. `checks` is a ✅/❌ list.
  */
+let resultAction = null; // the button that was tapped
+let resultClosed = null; // what to do if none was
+
+/** The result pop-up. Called again while it's open, it shows the new result in place of the old one. */
 export function showResult({ emoji, title, text, stats = [], checks = [], primary, secondary, rule, lesson, detail = "", saved = false, onClose }) {
   byId("result-saved").hidden = !saved; // a game kept in Past games
   byId("result-emoji").textContent = emoji;
@@ -381,13 +385,14 @@ export function showResult({ emoji, title, text, stats = [], checks = [], primar
   byId("result-stats").hidden = !stats.length && !checks.length;
   byId("result-detail").innerHTML = detail; // a Puzzle duel's two scores
   byId("result-detail").hidden = !detail;
-  let action = null;
+  resultAction = null;
+  resultClosed = onClose;
   const wire = (id, spec) => {
     const button = byId(id);
     button.hidden = !spec;
     if (!spec) return;
     button.textContent = spec[0];
-    button.onclick = () => { action = spec[1]; closeTop(); };
+    button.onclick = () => { resultAction = spec[1]; closeTop(); };
   };
   wire("result-primary", primary);
   wire("result-secondary", secondary);
@@ -399,8 +404,8 @@ export function showResult({ emoji, title, text, stats = [], checks = [], primar
     focus: "#result-primary",
     onClose: () => {
       // Run the chosen action after the pop-up's history step has settled.
-      const run = action;
-      setTimeout(() => (run ? run() : onClose?.()), 0);
+      const run = resultAction || resultClosed;
+      setTimeout(() => run?.(), 0);
     },
   });
 }

@@ -54,16 +54,16 @@ test("a backup brings everything to an empty device", () => {
 });
 
 test("names, friends, online games and seat keys are never in the file", () => {
-  put({ ...PLAYER, friends: [{ id: "SECRETLINK", name: "Micah" }], friendRecords: { SECRETLINK: { w: 1 } }, friendGame: { names: { w: "Zoe" }, moves: [] }, seatKeys: { K7QF2M: { w: "SECRETKEY" } }, onlineGame: { code: "K7QF2M" }, current: { moves: ["e2e4"] } });
+  put({ ...PLAYER, friends: [{ id: "SECRETLINK", name: "Micah" }], friendRecords: { SECRETLINK: { w: 1 } }, friendGame: { names: { w: "Zoe" }, moves: [] }, seatKeys: { K7QF2M: { w: "SECRETKEY" } }, onlineGame: { code: "K7QF2M" }, onlineDuels: { list: [{ code: "K7QF2M", friendId: "SECRETLINK" }] }, current: { moves: ["e2e4"] } });
   const { text } = makeBackup(NOW);
   for (const word of ["SECRET", "Micah", "Zoe", "K7QF2M", "e2e4"]) assert.ok(!text.includes(word), word);
   assert.deepEqual(Object.keys(JSON.parse(text).data).sort(), Object.keys(PLAYER).sort());
 });
 
 test("every saved key is either in the backup or left out on purpose", () => {
-  // stats: an old key nothing writes any more. pastGames and duel hold names.
+  // stats: an old key nothing writes any more. pastGames and duel hold names, onlineDuels holds friend links.
   // pastGamesGone: only about this device's list.
-  const LEFT_OUT = ["stats", "persistAsked", "pastGames", "pastGamesGone", "duel"];
+  const LEFT_OUT = ["stats", "persistAsked", "pastGames", "pastGamesGone", "duel", "onlineDuels"];
   const source = readFileSync(new URL("../../src/storage.js", import.meta.url), "utf8");
   const sets = [...source.matchAll(/new Set\(\[(.*?)\]\)/g)].flatMap((m) => [...m[1].matchAll(/"(\w+)"/g)].map((k) => k[1]));
   assert.ok(sets.length > 10);

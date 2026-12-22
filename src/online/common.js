@@ -27,7 +27,8 @@
 // names the old key (reclaimWith) and deletes it, and adds a fresh key, all in one write. The
 // rules accept that only if the named key existed and is gone afterwards, so a key works once.
 //
-// Friend links live at pairs/{id}: { expires, invite: { code, by, at } }. Only the two devices
+// Friend links live at pairs/{id}: { expires, invite: { code, by, at }, duels: { [player]: { code, at } } }.
+// duels holds each player's latest Puzzle duel challenge (see duel-record.js). Only the two devices
 // that saved the link know its 16-character id; a challenge writes the new game's code there.
 // Daily puzzle stats live at stats/daily/{YYYY-MM-DD}: { solved, firstTry }, just two counts.
 // database.rules.json enforces the same shape on the Firebase server.
