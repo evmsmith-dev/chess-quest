@@ -370,6 +370,8 @@ test("two players: checkmate names the winner, and the game is saved meanwhile",
   await expect(page.locator("#result-title")).toHaveText("Ben wins!");
   await expect(page.locator("#result-text")).toContainText("Ben checkmated Ana");
   await page.locator("#result-primary").click(); // rematch: sides swap
+  await expect(page.locator("#confirm-text")).toContainText("Ben plays White this time");
+  await page.locator("#confirm-ok").click();
   await expect(page.locator("#play-sub")).toHaveText("Ben vs Ana");
 });
 
@@ -721,6 +723,7 @@ test("pop-up buttons stay on screen even when the pop-up has to scroll", async (
     [async () => { await page.locator("#learn-btn").click(); await pickLesson(page, "knight"); }, "#tip-overlay .primary"],
   ]) {
     await open();
+    await expect(page.locator(".is-settling")).toHaveCount(0); // for a moment it ignores taps
     const box = await page.locator(button).boundingBox();
     const viewport = page.viewportSize();
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
@@ -829,6 +832,7 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
     return false;
   }).toBe(true);
   await page.locator("#result-primary").click();
+  await page.locator("#confirm-ok").click();
   await expect(page.locator("#play-title")).toHaveText("Bramble");
   await expect(page.locator("#message")).toContainText("Bramble: “Ooh, shiny pieces!");
   await page.goBack();
@@ -1222,6 +1226,7 @@ test("a third move shown by the coach makes it a practice game: the rating stays
   expect((await savedValue(page, "games")).bramble.l).toBe(1);
   // The rematch starts from zero.
   await page.locator("#result-primary").click();
+  await page.locator("#confirm-ok").click();
   await expect.poll(async () => (await savedValue(page, "current"))?.shown).toEqual([]);
 });
 

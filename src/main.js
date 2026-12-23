@@ -20,12 +20,12 @@ import { learnShown, setLearnHooks, starsLeft } from "./ui/learn.js";
 import { RULES } from "./content/rules.js";
 import { warmUp } from "./chess/bot.js";
 import { miniBoard } from "./screens/boardscreen.js";
-import { newGame, newFriendGame, resumeGame, savedGame, savedFriendGame, setGameHooks, setNewGameOpener } from "./screens/game.js";
+import { newGame, newFriendGame, askToReplace, resumeGame, savedGame, savedFriendGame, setGameHooks, setNewGameOpener } from "./screens/game.js";
 import { startLesson, lessonProgress, nextLesson, setLessonHooks, startBoss, bossProgress } from "./screens/lesson.js";
 import { BOSSES, OPENING_BOSSES, ADVANCED_BOSSES } from "./content/bosses.js";
 import { BOTS, BOT_START, botById, botWins, nextUpBot } from "./content/bots.js";
 import { savedRating, ensureRating, ratingText, recentChange, goodMatch, PROVISIONAL_GAMES } from "./lib/rating.js";
-import { openOnlineGame, savedOnlineGame, setOnlineHooks, friends, saveFriends, toast, friendRecords, forgetFriendRecord } from "./screens/online.js";
+import { openOnlineGame, askToLeaveOnline, savedOnlineGame, setOnlineHooks, friends, saveFriends, toast, friendRecords, forgetFriendRecord } from "./screens/online.js";
 import { getBackend, onlineConfigured } from "./online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "./online/connection.js";
 import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/common.js";
@@ -560,7 +560,7 @@ byId("start-game-btn").addEventListener("click", () => {
   gameChoice = { ...gameChoice, ...HELP[helpLevel(gameChoice)] };
   writeJson("gamePrefs", gameChoice);
   const choice = { ...gameChoice, mini: botGame.get() };
-  closeTopThen(() => newGame(choice));
+  askToReplace("bot", () => closeTopThen(() => newGame(choice)));
 });
 // The game chooser starts on Full chess, except from a mini game's own "New game".
 const botGame = gameChooser(byId("newgame-game"));
@@ -573,7 +573,7 @@ function openNewGame(kind = "bot", mini = "full") {
   if (last && last !== gameChoice.level && botById(last)) chooseBot(last);
   byId("newgame-more").open = false;
   renderNewGame();
-  openOverlay("newgame-overlay", { focus: "#start-game-btn" });
+  openOverlay("newgame-overlay", { focus: "#start-game-btn", settle: true });
 }
 
 /** A game's stop on the Learn path: the picker, with that bot already chosen. */
@@ -582,7 +582,7 @@ setLearnHooks({ openBot: (id) => {
   chooseBot(id);
   byId("newgame-more").open = false;
   renderNewGame();
-  openOverlay("newgame-overlay", { focus: "#start-game-btn" });
+  openOverlay("newgame-overlay", { focus: "#start-game-btn", settle: true });
 } });
 
 // ---------- Your rating ----------
@@ -629,7 +629,7 @@ function openFriendGame(mini = "full") {
   byId("name-b").value = prefs.names.b || "";
   byId("opt-autoflip").checked = prefs.autoFlip;
   byId("opt-friend-undo").checked = prefs.undo;
-  openOverlay("friend-overlay", { focus: "#start-friend-btn" });
+  openOverlay("friend-overlay", { focus: "#start-friend-btn", settle: true });
 }
 byId("swap-names").addEventListener("click", () => {
   const w = byId("name-w").value;
@@ -646,7 +646,7 @@ byId("start-friend-btn").addEventListener("click", () => {
   writeJson("friendPrefs", prefs);
   const names = { w: typed.w || "White", b: typed.b || "Black" };
   if (names.w === names.b) { names.w += " (W)"; names.b += " (B)"; }
-  closeTopThen(() => newFriendGame({ ...prefs, names, mini: friendGame.get() }));
+  askToReplace("friend", () => closeTopThen(() => newFriendGame({ ...prefs, names, mini: friendGame.get() })));
 });
 
 // ---------- Online ----------
@@ -692,7 +692,9 @@ byId("friend-list").addEventListener("click", async (e) => {
   }
   const id = e.target.closest("[data-challenge]")?.dataset.challenge;
   const friend = id && friends().find((f) => f.id === id);
-  if (!friend) return;
+  if (friend) askToLeaveOnline(() => challengeFriend(friend));
+});
+async function challengeFriend(friend) {
   onlineError("");
   setOnlineBusy(true);
   try {
@@ -706,7 +708,7 @@ byId("friend-list").addEventListener("click", async (e) => {
     onlineError(errorText(error));
     setOnlineBusy(false);
   }
-});
+}
 function onlineError(text) {
   byId("online-error").textContent = text || "";
   byId("online-error").hidden = !text;
@@ -819,8 +821,8 @@ async function joinInvite(button) {
     if (button) button.disabled = false;
   }
 }
-byId("invite-join").addEventListener("click", () => joinInvite(byId("invite-join")));
-byId("challenge-join").addEventListener("click", () => closeTopThen(() => joinInvite(null)));
+byId("invite-join").addEventListener("click", () => askToLeaveOnline(() => joinInvite(byId("invite-join"))));
+byId("challenge-join").addEventListener("click", () => askToLeaveOnline(() => closeTopThen(() => joinInvite(null))));
 
 // A new challenge pops up wherever the player is (once per challenge), not only on Home's card.
 // During a game it's a banner instead, so the game isn't covered.
@@ -886,7 +888,8 @@ byId("online-color").addEventListener("click", (e) => {
 
 const CONNECT_ERROR = "Couldn't connect. Check your internet connection and try again.";
 
-byId("online-create").addEventListener("click", async () => {
+byId("online-create").addEventListener("click", () => askToLeaveOnline(createOnline));
+async function createOnline() {
   onlineError("");
   setOnlineBusy(true);
   try {
@@ -898,7 +901,7 @@ byId("online-create").addEventListener("click", async () => {
     onlineError(errorText(error));
     setOnlineBusy(false);
   }
-});
+}
 
 async function joinOnline() {
   const code = cleanCode(byId("online-code").value);
@@ -921,8 +924,9 @@ async function joinOnline() {
     setOnlineBusy(false);
   }
 }
-byId("online-join").addEventListener("click", joinOnline);
-byId("online-code").addEventListener("keydown", (e) => { if (e.key === "Enter") joinOnline(); });
+const askJoin = () => { const code = cleanCode(byId("online-code").value); if (code) askToLeaveOnline(joinOnline, code); else joinOnline(); }; // (which explains a mistyped code)
+byId("online-join").addEventListener("click", askJoin);
+byId("online-code").addEventListener("keydown", (e) => { if (e.key === "Enter") askJoin(); });
 
 // ---------- Settings ----------
 

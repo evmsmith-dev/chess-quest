@@ -21,7 +21,7 @@ import { isOffline, onConnectionChange } from "../online/connection.js";
 import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
 import { avatarFace } from "../ui/faces.js";
 import { openOverlay, closeTopThen } from "../ui/overlays.js";
-import { confirm } from "./game.js";
+import { confirm, askStart } from "../ui/confirm.js";
 
 const byId = (id) => document.getElementById(id);
 let O = null; // the online game on screen
@@ -569,8 +569,8 @@ function resultControls() {
   if (!friendByPair(friendIdOf())) buttons.push({ label: "👤 Add friend", id: "ctl-friend", kind: addBack ? "primary" : undefined, onClick: addFriend });
   else buttons.unshift({ label: "🏠 Home", onClick: () => backToHome() });
   const rematchKind = addBack ? undefined : "primary";
-  if (rec.rematch && rec.rematch !== O.startedRematch) buttons.push({ label: "🔁 Join rematch", kind: "primary", onClick: () => joinRematch(rec.rematch) });
-  else if (!rec.rematch) buttons.push({ label: "🔁 Rematch", kind: rematchKind, onClick: startRematch });
+  if (rec.rematch && rec.rematch !== O.startedRematch) buttons.push({ label: "🔁 Join rematch", kind: "primary", onClick: () => askStart(rematchAsk(), () => joinRematch(rec.rematch)) });
+  else if (!rec.rematch) buttons.push({ label: "🔁 Rematch", kind: rematchKind, onClick: () => askStart(rematchAsk(), rematchNow) });
   setControls([...buttons, ...reactButton()]);
   if (rec.rematch && rec.rematch !== O.startedRematch) setMessage("Your opponent wants a rematch!", "info");
   else if (addBack) setMessage(`<strong>${escapeHtml(opponentName() === "Opponent" ? "Your opponent" : opponentName())} saved you as a friend.</strong> Tap 👤 Add friend to save them too, so you can challenge each other from Play online.`, "info");
@@ -613,7 +613,7 @@ function finished() {
       stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
       saved,
       secondary: goalOf() ? ["🏠 Home", () => backToHome()] : ["🔍 Review game", reviewGame],
-      primary: ["Rematch", () => (O?.rec?.rematch ? joinRematch(O.rec.rematch) : startRematch())],
+      primary: ["Rematch", rematchNow, rematchAsk()],
     });
   }, endPause(reason));
 }
@@ -787,6 +787,17 @@ function resign() {
     if (!O) return;
     if (!(await O.backend.finish(O.code, { winner: opponent(), reason: "resigned" }))) setMessage("Couldn't resign: check your internet connection.", "bad");
   });
+}
+
+/** Theirs, if they asked first. */
+const rematchNow = () => (O?.rec?.rematch ? joinRematch(O.rec.rematch) : startRematch());
+const rematchAsk = () => ({ title: "Play again?", text: `A new game against ${O.friendName || "the same player"}. You'll play ${opponent() === "w" ? "White" : "Black"} this time.` });
+
+/** Opens another online game with `go`, but asks first if this device would lose its place in one. */
+export function askToLeaveOnline(go, code = null) {
+  const saved = savedOnlineGame();
+  if (!saved || saved.code === code) { go(); return; }
+  askStart({ title: "You have an online game going", text: `This device keeps one online game at a time. If you start another, you lose your place in game ${saved.code}.`, ok: "Start new game", no: "Keep my game" }, go);
 }
 
 async function startRematch() {

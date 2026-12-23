@@ -1494,3 +1494,6 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .oops-card > button { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 14px; font: inherit; font-weight: 600; cursor: pointer; }
 .oops-card details { margin-top: 12px; text-align: left; color: var(--muted); } .oops-card summary { min-height: 44px; display: grid; place-items: center; cursor: pointer; }
 .oops-card details p { margin: 0 0 8px; } .oops-card code { overflow-wrap: anywhere; font-size: 0.85rem; }
+
+/* A pop-up that just opened: extra taps don't press its buttons (openOverlay, settle). */
+.is-settling .overlay-card :is(button, summary) { pointer-events: none; }

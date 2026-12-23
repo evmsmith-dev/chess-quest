@@ -7,6 +7,7 @@ import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from ".
 import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setBestCard, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
+import { confirm, askStart } from "../ui/confirm.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
@@ -245,7 +246,7 @@ function controls() {
     setControls([
       { label: "✨ New", ariaLabel: "New game", onClick: () => openNewGame(isFriend() ? "friend" : "bot", g.mini) },
       ...(canReview() ? [{ label: "🔍 Review", id: "ctl-review", onClick: review }] : []),
-      { label: "🔁 Rematch", kind: "primary", onClick: rematch },
+      { label: "🔁 Rematch", kind: "primary", onClick: () => askStart(rematchAsk(), rematch) },
     ]);
     return;
   }
@@ -358,6 +359,26 @@ function bestMoveCard(outcome) {
     if (found && g === game && game.over === outcome) setBestCard(found.best[0] ? bestCard(found.best[0]) : plainCard(mine));
   });
   return card(lookingCard());
+}
+
+/** What's asked before another game starts: a rematch, or the next bot. */
+const gameName = () => (isMini(g.mini) ? `${miniById(g.mini).name}. ` : "");
+const rematchAsk = () => (isFriend()
+  ? { title: "Play again?", text: `${gameName()}You swap sides: ${nameOf("b")} plays White this time.` }
+  : { title: `Play ${BOT[g.level].name} again?`, text: `${gameName()}You'll play ${g.color === "w" ? "Black" : "White"} this time.` });
+const nextAsk = (next) => ({ title: `Play ${next.name} next?`, text: `${gameName()}You'll play ${g.color === "w" ? "White" : "Black"} again, against ${next.name} the ${next.kind}.` });
+
+/** Starts a new game ("bot" or "friend") with `go`, but asks first if it would throw away one that's going. */
+export function askToReplace(kind, go) {
+  const saved = kind === "friend" ? savedFriendGame() : savedGame();
+  const moves = saved?.moves?.length || 0;
+  if (moves < (kind === "bot" && saved?.color === "b" ? 2 : 1)) { go(); return; } // nothing played yet
+  const n = Math.ceil(moves / 2);
+  askStart({
+    title: "You have a game going",
+    text: `You're ${n} move${n === 1 ? "" : "s"} into a game with ${kind === "friend" ? "a friend on this device" : BOT[saved.level]?.name || "a bot"}. If you start a new one, that game is gone for good.`,
+    ok: "Start new game", no: "Keep my game",
+  }, go);
 }
 
 /** A rematch: against the bot you switch colors; two players swap sides. */
@@ -525,7 +546,6 @@ function finishIfOver(forced) {
     const who = g.color === "w" ? "White" : "Black";
     const bot = BOT[g.level];
     const next = won ? botAfter(bot.id) : null;
-    const rematchNow = () => newGame({ ...g, color: g.color === "w" ? "b" : "w" });
     const portrait = botPortrait(bot.id, ending);
     const best = bestMoveCard(outcome);
     const thanks = won || portrait?.words ? "" : " Good game! Want a rematch?"; // unless the bot says so itself
@@ -540,10 +560,10 @@ function finishIfOver(forced) {
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
       // After a win, the next bot up is one tap away. The best-move card opens the review.
-      secondary: next ? ["🔁 Rematch", rematchNow] : canReview() && !best ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("bot", g.mini)],
+      secondary: next ? ["🔁 Rematch", rematch, rematchAsk()] : canReview() && !best ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("bot", g.mini)],
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       lesson: lessonLink(),
-      primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
+      primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color }), nextAsk(next)] : ["Rematch", rematch, rematchAsk()],
     });
     setMessage(won ? "You won! 🎉" : outcome.reason === "timeoutDraw" ? "Time ran out: it's a draw." : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
   }, endPause(outcome.reason));
@@ -640,7 +660,7 @@ function friendResult(outcome) {
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       stats: [["Moves", Math.ceil(g.game.history().length / 2)]],
       secondary: canReview() ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("friend", g.mini)],
-      primary: ["Rematch", rematch],
+      primary: ["Rematch", rematch, rematchAsk()],
     });
     setMessage(draw ? drawMessage(outcome.reason) : `${label(winner)} wins! 🎉`);
   }, endPause(outcome.reason));
@@ -797,23 +817,6 @@ let openNewGame = () => openOverlay("newgame-overlay");
 /** main.js supplies the function that opens the new-game pop-up: openNewGame("bot" | "friend", mini). */
 export const setNewGameOpener = (fn) => { openNewGame = fn; };
 byId("menu-new").addEventListener("click", () => closeTopThen(() => openNewGame(isFriend() ? "friend" : "bot", g?.mini)));
-
-let confirmAction = null;
-function confirm(title, text, okLabel, action, noLabel = "Cancel") {
-  byId("confirm-title").textContent = title;
-  byId("confirm-text").textContent = text;
-  byId("confirm-ok").textContent = okLabel;
-  byId("confirm-no").textContent = noLabel;
-  confirmAction = action;
-  openOverlay("confirm-overlay", { focus: "#confirm-ok" });
-}
-byId("confirm-ok").addEventListener("click", () => {
-  const action = confirmAction;
-  confirmAction = null;
-  closeTopThen(() => action?.());
-});
-
-export { confirm };
 
 // Lively characters switched on, off or quiet, maybe from this game's own menu.
 onSettingsChange((settings, changes) => {

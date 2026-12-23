@@ -113,6 +113,7 @@ test("a duel with a friend, start to finish: challenge, both play, the result an
 
   // A rematch: Sam asks, Ana finds it on Home.
   await sam.locator("#result-primary").click();
+  await sam.locator("#confirm-ok").click();
   await expect(sam.locator("#duel-go")).toBeVisible();
   await ana.locator("#result-secondary").click();
   await expect(ana.locator("#challenges")).toBeVisible();

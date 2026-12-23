@@ -412,7 +412,7 @@ function finish() {
     detail: scoreDetail(sides, winner, wins),
     secondary: ["Done", () => backTo("challenges")],
     // The other player starts the next one.
-    primary: ["Rematch", () => begin({ names, levels, first: 1 - d.first })],
+    primary: ["Rematch", () => begin({ names, levels, first: 1 - d.first }), { title: "Another duel?", text: `Five new puzzles each. ${names[1 - d.first]} goes first.` }],
     onClose: () => backTo("challenges"),
   });
   countUp(sides, () => { if (winner !== null) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true }); });

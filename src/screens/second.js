@@ -6,7 +6,7 @@ import { ROUND_SIZE, dueCards, settleCard, removeCard, secondStatus } from "../l
 import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
 import { openScreen, currentScreen, backTo } from "../ui/overlays.js";
-import { confirm as askConfirm } from "./game.js";
+import { confirm as askConfirm } from "../ui/confirm.js";
 import { dateKey } from "../lib/random.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";

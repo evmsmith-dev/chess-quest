@@ -19,7 +19,8 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { findMoments } from "./review.js";
-import { confirm, playFromHere } from "./game.js";
+import { playFromHere } from "./game.js";
+import { confirm } from "../ui/confirm.js";
 import { miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { momentName } from "../lib/practice.js";
 

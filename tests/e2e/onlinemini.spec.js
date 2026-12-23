@@ -52,9 +52,11 @@ test("Pawn race online: both see the goal, a pawn across wins, and the rematch i
   const saved = await guest.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_pastGames"))[0]);
   expect([saved.mini, saved.mode, saved.reason]).toEqual(["race", "online", "race"]);
   await host.locator("#result-primary").click(); // Rematch
+  await host.locator("#confirm-ok").click();
   await expect(host.locator("#message .task-meta")).toContainText("Pawn race");
   await guest.locator("#result-overlay .overlay-close").click();
   await guest.getByRole("button", { name: "Join rematch" }).click();
+  await guest.locator("#confirm-ok").click();
   await expect(guest.locator("#play-sub")).toHaveText("Pawn race · first pawn across wins");
   await expect(guest.locator("#message")).toContainText("You play White"); // sides swap
 });

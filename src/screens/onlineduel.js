@@ -553,7 +553,7 @@ function showOutcome(code) {
         : winner === 0 ? `Well played! ${name} may want a rematch.` : "Well played! Want another go?",
     detail: scoreDetail([{ name: "You", face: avatarFace(myAvatar()), ...sides[0] }, { name: escapeHtml(name), face, ...sides[1] }], winner, entry.friendId ? recordText(entry.friendId) : ""),
     secondary: ["Done", toChallenges],
-    primary: theirs && !waitingRematch ? null : [waitingRematch ? "Join rematch" : "Rematch", () => rematch(code)],
+    primary: theirs && !waitingRematch ? null : [waitingRematch ? "Join rematch" : "Rematch", () => rematch(code), waitingRematch ? null : { title: "Another duel?", text: `Five new puzzles each, against ${name}.` }],
     onClose: toChallenges,
   });
   // The first time it's seen: the scores count up, and then who won.

@@ -69,6 +69,7 @@ test("a wrong code and a full game are explained", async ({ context }) => {
   await expect(third.locator("#online-error")).toContainText("6 letters");
   await third.locator("#online-code").fill("ZZZZZZ");
   await third.locator("#online-join").click();
+  await third.locator("#confirm-ok").click(); // these three share one saved game
   await expect(third.locator("#online-error")).toContainText("no game with that code");
   await third.locator("#online-code").fill(code.toLowerCase());
   await third.locator("#online-join").click();
@@ -83,9 +84,11 @@ test("resign ends the game for both, and a rematch swaps sides", async ({ contex
   await expect(host.locator("#result-text")).toContainText("opponent resigned");
   await expect(guest.locator("#result-title")).toHaveText("Your opponent wins");
   await guest.locator("#result-primary").click(); // Rematch
+  await guest.locator("#confirm-ok").click();
   await expect(guest.locator(".game-code")).toBeVisible();
   await host.locator("#result-overlay .overlay-close").click();
   await host.locator("#controls").getByRole("button", { name: /Join rematch/ }).click();
+  await host.locator("#confirm-ok").click();
   // Sides swapped: the guest is White now and moves first.
   await expect(guest.locator("#message")).toContainText("Your move. You play White");
   await expect(host.locator("#message")).toContainText("Waiting for your opponent's move");
