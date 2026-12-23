@@ -249,6 +249,20 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .live-face.is-asleep :is(.open, .lids) { animation: none; } .live-face.is-asleep .open { opacity: 0; } .live-face.is-asleep .lids { opacity: 1; }
 .live-face.is-waking .up { animation: wake 0.5s; }
 @keyframes wake { 40% { transform: translateY(-14px) scale(1.05); } 70% { transform: translateY(3px); } }
+/* Tap pictures (src/ui/tappictures.js): each moves once. */
+.tap-picture { overflow: visible; } .tap-picture g { transform-box: view-box; }
+.tap-picture .land { animation: tap-land 0.7s cubic-bezier(0.3, 0.5, 0.3, 1); } @keyframes tap-land { to { transform: translateX(200px); } }
+.tap-picture .left { transform-origin: 64px 184px; animation: tap-lean 0.5s; --lean: 8deg; } .tap-picture .right { transform-origin: 138px 176px; animation: tap-lean 0.5s; --lean: -8deg; } @keyframes tap-lean { 40%, 60% { transform: rotate(var(--lean)); } }
+.tap-picture .tassel { transform-origin: 166px 104px; animation: tap-swing 0.75s; --far: 34deg; } .tap-picture .medal { transform-origin: 100px 8px; animation: tap-swing 0.75s; --far: 18deg; }
+@keyframes tap-swing { 20% { transform: rotate(var(--far)); } 48% { transform: rotate(calc(var(--far) * -0.7)); } 74% { transform: rotate(calc(var(--far) * 0.3)); } }
+.tap-picture .dart { animation: tap-dart 0.22s ease-in; } @keyframes tap-dart { from { transform: translate(70px, -70px); opacity: 0; } } .tap-picture .target { transform-origin: 94px 102px; animation: tap-hit 0.3s 0.2s; } @keyframes tap-hit { 25% { transform: translate(-7px, 6px); } 60% { transform: translate(4px, -3px); } }
+.tap-picture .bolt { transform-origin: 100px 100px; animation: tap-flash 0.45s; } @keyframes tap-flash { 35% { transform: scale(1.12); filter: brightness(1.45); } }
+.tap-picture .bar { transform-origin: 100px 184px; animation: tap-grow 0.32s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; } .tap-picture .bar + .bar { animation-delay: 0.09s; } .tap-picture .bar + .bar + .bar { animation-delay: 0.18s; } @keyframes tap-grow { from { transform: scaleY(0.12); } }
+.tap-picture .page { transform-origin: 100px 100px; opacity: 0; animation: tap-page 0.5s ease-in-out; } @keyframes tap-page { 0% { transform: none; opacity: 1; } 50% { transform: scaleX(0.02) skewY(-7deg); } 99% { transform: scaleX(-1); opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
+.tap-picture .back { transform-origin: 100px 176px; animation: tap-lean 0.55s; --lean: 16deg; } .tap-picture .front { transform-origin: 100px 176px; animation: tap-lean 0.55s; --lean: -11deg; }
+.tap-picture .piece { transform-origin: 100px 118px; animation: tap-fit 0.42s cubic-bezier(0.3, 1.4, 0.5, 1); } @keyframes tap-fit { from { transform: translate(26px, -24px) rotate(16deg); } }
+.tap-picture .arrow { transform-origin: 100px 98px; animation: tap-turn 0.55s cubic-bezier(0.4, 0, 0.3, 1); } @keyframes tap-turn { from { transform: rotate(360deg); } } .tap-picture .gear { transform-origin: 100px 98px; animation: tap-gear 0.5s cubic-bezier(0.4, 0, 0.3, 1); } @keyframes tap-gear { from { transform: rotate(-90deg); } }
+.tap-picture .one { animation: tap-meet 0.4s; --to: 12px; } .tap-picture .two { animation: tap-meet 0.4s; --to: -12px; } @keyframes tap-meet { 45% { transform: translate(var(--to), var(--to)); } }
 .live-face.is-flapping .wing { animation: live-flap 0.16s 4 alternate; }
 /* Friend here and Online: drawn in the same style (icons/play, made by scripts/icons/make.py). */
 .play-choice-icon { width: 2.2rem; height: 2.2rem; margin: -0.1rem 0; }

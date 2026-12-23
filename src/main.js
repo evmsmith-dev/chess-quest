@@ -33,6 +33,7 @@ import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, watchDuels, forgetDuelRecord, isDuelCode, showJoin } from "./screens/onlineduel.js";
 import { liveliness, liveDrawing } from "./ui/characters.js";
+import "./ui/tappictures.js";
 import { homeShown, drawHomeBots, hideHello, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { miniById, isMini } from "./lib/minigames.js";
