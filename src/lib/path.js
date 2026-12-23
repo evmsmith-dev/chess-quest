@@ -3,6 +3,7 @@
 // puzzle solved or bot game finished today ticks its step. Saved under "path" for today only.
 import { readJson, writeJson } from "../storage.js";
 import { dateKey } from "./random.js";
+import { setting } from "./settings.js";
 import { bump } from "./achievements.js";
 import { ALL_LESSONS } from "../content/lessons.js";
 
@@ -31,6 +32,18 @@ export function pathSteps(path, left = lessonsLeft()) {
 }
 
 export const pathDone = (path, left = lessonsLeft()) => pathSteps(path, left).every((s) => s.done);
+
+const LEFT = { lesson: "a lesson", puzzle: "a puzzle", game: "a game" };
+/** Coach Knightly's hello on Home: what's left of today's path. */
+export function helloLine(path = todayPath(), left = lessonsLeft(), shown = setting("todayPath")) {
+  const todo = pathSteps(path, left).filter((s) => !s.done).map((s) => s.id);
+  if (!shown || path.hidden || !todo.length) return "Welcome back! Ready for some chess?";
+  const things = todo.includes("puzzle") && todo.includes("puzzle2") ? ["two puzzles"] : todo.map((id) => LEFT[id === "puzzle2" ? "puzzle" : id]);
+  if (todo.length === 3) return "Welcome back! Your three steps are ready.";
+  if (todo.length === 1) return `Welcome back! Just ${things[0]} left today.`;
+  const list = things.length === 1 ? things[0] : `${things.slice(0, -1).join(", ")} and ${things.at(-1)}`;
+  return `Welcome back! Today: ${list}.`;
+}
 
 /** Ticks a step: "lesson", "puzzle" or "game". Counts a finished path once (for its badge). */
 export function markPath(step) {

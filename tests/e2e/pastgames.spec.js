@@ -235,3 +235,26 @@ test("deleting past games: one at a time or all, always asking first, and kept g
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.locator("#past-games-btn")).toBeHidden();
 });
+
+test("the title and tabs stay put while the games scroll, and so do the titles of the other lists", async ({ page }) => {
+  const pastGames = Array.from({ length: 24 }, (_, i) => ({ id: `g${i}`, date: Date.now() - i * 36e5, mode: "bot", bot: "pip", you: "w", moves: SCHOLAR.moves, winner: "w", reason: "resigned", kept: false }));
+  await openApp(page, { clock: false, storage: { pastGames } });
+  await page.locator("#past-games-btn").click();
+  const top = (selector) => page.locator(selector).evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const [title, tabs] = [await top("#past-games h2"), await top(".past-tabs")];
+  await page.evaluate(() => scrollTo(0, 700));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  expect([await top("#past-games h2"), await top(".past-tabs")]).toEqual([title, tabs]);
+  await expect(page.locator("#past-games [data-back]")).toBeInViewport({ ratio: 1 });
+  // Nothing shows through above or beside it.
+  const { box, bottom } = await page.locator(".pinned").evaluate((e) => { const r = e.getBoundingClientRect(); return { box: [r.left <= document.querySelector(".past-row").getBoundingClientRect().left - 10, r.top <= 0], bottom: r.bottom }; });
+  expect(box).toEqual([true, true]);
+  expect(bottom).toBeLessThan(page.viewportSize().height * 0.35);
+  await page.locator('[data-past-filter="kept"]').click(); // still works from down there
+  await expect(page.locator("#past-empty")).toBeVisible();
+  await page.goBack();
+  await page.locator("#rules-btn").click();
+  await page.evaluate(() => scrollTo(0, 400));
+  await expect(page.locator("#rules [data-back]")).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
