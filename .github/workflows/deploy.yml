@@ -38,11 +38,25 @@ jobs:
         with:
           path: dist
 
+  # Which Playwright the app is tested with, so the image below always matches it.
+  playwright:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: read
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
   # The browser tests, shared out over several machines: every test still runs, on every screen size.
   # The iPad's Safari is about three times slower than Chromium, so it has machines of its own. If they
   # get near the time limit, raise its number of parts (here: 3, in `part` and `of`).
+  # Safari also needs many Ubuntu packages, and on a slow day fetching them took 28 of the 30 minutes.
+  # So it runs in Playwright's own image, which has them (and the browser) already.
   e2e:
+    needs: playwright
     runs-on: ubuntu-latest
+    container: ${{ matrix.browser == 'webkit' && format('mcr.microsoft.com/playwright:v{0}-noble', needs.playwright.outputs.version) || '' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -61,7 +75,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.browser != 'webkit'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Build and end-to-end tests
         run: npm run test:e2e -- --shard=${{ matrix.part }}/${{ matrix.of }} ${{ matrix.browser == 'webkit' && '--project=ipad-safari' || '' }}
         env:
