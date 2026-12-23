@@ -6,6 +6,7 @@ import { ROUND_SIZE, dueCards, settleCard, removeCard, secondStatus } from "../l
 import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
 import { openScreen, currentScreen, backTo } from "../ui/overlays.js";
+import { withKing } from "../ui/board.js";
 import { confirm as askConfirm } from "../ui/confirm.js";
 import { dateKey } from "../lib/random.js";
 import { play } from "../ui/audio.js";
@@ -41,7 +42,7 @@ function open() {
   position();
   const side = card.color === "w" ? "White" : "Black";
   const goal = card.mateIn ? `You had checkmate${card.mateIn > 1 ? ` in ${card.mateIn}` : " in one move"}. Can you find it?` : "There was something better. Can you find it?";
-  setMessage(`<strong>${side} to move.</strong> In your game you played ${card.playedSan}. ${goal}`, "task");
+  setMessage(`${withKing(card.color, `${side} to move.`)} In your game you played ${card.playedSan}. ${goal}`, "task");
   controls();
 }
 

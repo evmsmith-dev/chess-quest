@@ -9,6 +9,7 @@ import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearD
 import { puzzleGoal } from "../lib/puzzle-goal.js";
 import { loadTrainer, trainerAlsoTip, THEME_NAME } from "./puzzle.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, backTo } from "../ui/overlays.js";
+import { withKing } from "../ui/board.js";
 import { ROUNDS, LEVELS, duelState, saveDuel, newDuel, isOver, turnOf, total, resultOf, pointsFor, withRecent } from "../lib/duel.js";
 import { trainerState, puzzleId } from "../lib/trainer.js";
 import { readJson } from "../storage.js";
@@ -169,7 +170,7 @@ async function showPuzzle() {
 }
 
 function prompt(extra = "") {
-  setMessage(`${extra}<strong>${T.color === "w" ? "White" : "Black"} to move.</strong> ${puzzleGoal(T.puzzle, T.step, T.game)}`, "task");
+  setMessage(`${extra}${withKing(T.color, `${T.color === "w" ? "White" : "Black"} to move.`)} ${puzzleGoal(T.puzzle, T.step, T.game)}`, "task");
 }
 
 // The clock runs only while a puzzle is on screen: not between turns, and not with the app away.

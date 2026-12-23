@@ -41,6 +41,7 @@ test("a round: a miss comes back tomorrow, a first-try find moves on, and the en
   await page.locator("#second-btn").click();
   await expect(page.locator("#play-sub")).toContainText("1 of 2");
   await expect(page.locator("#message")).toContainText("In your game you played Rd3");
+  await expect(page.locator("#message .you-are [data-drawing]")).toHaveCount(1);
   await tapMove(page, "d2", "d3");
   await expect(page.locator("#message")).toContainText("is what you played in the game");
   await page.clock.runFor(1500);

@@ -47,6 +47,9 @@ export function pieceSvg(code) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="${pieceHref(id)}" data-drawing="${id}"></use></svg>`;
 }
 
+/** Words about a side ("White to move."), after its king in the player's own pieces: "White" can be gold. */
+export const withKing = (color, words) => `<span class="you-are">${pieceSvg(`${color}k`)}<strong>${words}</strong></span>`;
+
 // A new piece style shows at once on every board and captured piece already on the page.
 onSettingsChange((settings, changes) => {
   if (!("pieces" in changes)) return;

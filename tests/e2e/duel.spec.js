@@ -42,6 +42,8 @@ async function solve(page) {
   const { line } = await puzzleNow(page);
   for (let i = 0; i < line.length; i += 2) {
     if (i) await expect(message(page)).toContainText("to move.");
+    const said = (await message(page).textContent()).match(/(White|Black) to move/)?.[1]; // not on a second try
+    if (said) await expect(message(page).locator(".you-are [data-drawing]")).toHaveAttribute("data-drawing", said === "White" ? "wk" : "bk");
     await make(page, line[i]);
   }
   await expect(page.locator("#duel-next")).toBeVisible();
@@ -63,6 +65,7 @@ test("a whole duel: turns, points, the result and a rematch", async ({ page }) =
   await expect(page.locator("#board")).toBeHidden(); // nothing to see before the clock starts
   await page.locator("#duel-go").click();
   await expect(page.locator("#play-title")).toHaveText("Ana's turn");
+  await expect(message(page).locator(".you-are [data-drawing]")).toHaveCount(1); // the king of the side to move
   await solve(page);
   await expect(message(page)).toContainText("2 points");
   await page.locator("#duel-next").click();

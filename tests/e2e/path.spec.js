@@ -20,7 +20,9 @@ async function open(page, storage = {}) {
 async function whiteToMove(page) {
   await expect(page.locator("#message")).toContainText("to move.");
   await page.waitForTimeout(500); // a Black puzzle turns the board around first
-  return (await page.locator("#message").textContent()).includes("White to move");
+  const white = (await page.locator("#message").textContent()).includes("White to move");
+  await expect(page.locator(`#message .you-are [data-drawing="${white ? "wk" : "bk"}"]`)).toHaveCount(1); // that king, in the player's own pieces
+  return white;
 }
 const saved = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(`chessQuest_${k}`)), key);
 
