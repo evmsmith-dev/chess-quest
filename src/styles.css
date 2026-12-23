@@ -306,7 +306,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
   display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 0 0 14px;
   background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow);
 }
-.install-emoji { font-size: 2rem; line-height: 1; }
+.install-emoji { flex: none; border-radius: 10px; }
 .install-text { flex: 1 1 160px; min-width: 0; }
 .install-text h2 { margin: 0; font-size: 1.1rem; }
 .install-text p { margin: 2px 0 0; color: var(--muted); }
@@ -1481,3 +1481,16 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .result-card:has(.best-card:not([hidden])) > .result-rule { grid-row: 5; margin-top: 0; }
   .result-card:has(.best-card:not([hidden])) > .result-actions { grid-area: 6 / 1 / 7 / 3; }
 }
+
+/* ---------- Signs: drawings in place of emoji (src/ui/signs.js) ---------- */
+.sign { position: relative; display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.25em; font-style: normal; line-height: 0; }
+.sign > img, .sign > .line-icon { display: block; width: 100%; height: 100%; margin: 0; }
+.sign-text { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- When something breaks (src/oops.js) ---------- */
+.oops { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgb(8 20 16 / 0.72); }
+.oops-card { width: 100%; max-width: 380px; padding: 20px; border-radius: 22px; background: var(--card); color: var(--text); text-align: center; }
+.oops-card h2 { margin: 8px 0 4px; } .oops-card p { margin: 0 0 14px; }
+.oops-card > button { display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 0; border-radius: 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.oops-card details { margin-top: 12px; text-align: left; color: var(--muted); } .oops-card summary { min-height: 44px; display: grid; place-items: center; cursor: pointer; }
+.oops-card details p { margin: 0 0 8px; } .oops-card code { overflow-wrap: anywhere; font-size: 0.85rem; }

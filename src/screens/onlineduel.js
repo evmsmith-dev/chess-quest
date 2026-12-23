@@ -511,7 +511,7 @@ function showWaiting(code) {
   waitingFor = code;
   const wait = `<div class="duel-waiting"><span class="duel-who-face" aria-hidden="true">${face}</span><span><strong>${known ? `Waiting for ${escapeHtml(name)}` : `Code ${code}`}</strong><small>${known ? `The duel stays open: ${daysLeft(entry.expires).toLowerCase()}` : `Nobody has joined yet · ${daysLeft(entry.expires).toLowerCase()}`}</small></span></div>`;
   showResult({
-    emoji: "👏",
+    emoji: "👍",
     title: entry.sent ? `Your ${pointsText(total(entry.points))} ${total(entry.points) === 1 ? "is" : "are"} in!` : `You scored ${pointsText(total(entry.points))}!`,
     text: !entry.sent ? `They couldn't be sent yet. ${isOffline() ? "Chess Quest sends them by itself once you're back online." : "Chess Quest keeps trying by itself while it's open."}`
       : known ? `Now it's ${name}'s turn. You'll see who won here and on Home once they've played.`
@@ -546,7 +546,7 @@ function showOutcome(code) {
   const theirs = recs.get(code)?.rematch;
   const waitingRematch = theirs && !entryOf(theirs) && !state().dismissed.includes(theirs);
   showResult({
-    emoji: winner === null ? "🤝" : winner === 0 ? "🏆" : "👏",
+    emoji: winner === null ? "🤝" : winner === 0 ? "🏆" : "👍",
     title: winner === null ? "It's a tie!" : winner === 0 ? "You won the duel!" : `${name} won the duel`,
     text: winner === null ? "The same points and the same time. Well played, both of you!"
       : byTime ? `The same points, and ${winner === 0 ? "you were" : `${name} was`} quicker. Well played, both of you!`

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: an ice cube, for messages. Original drawing. -->
+<defs></defs>
+<path d="M100 14 L180 56 V144 L100 188 L20 144 V56 Z" fill="#a9dcf5" stroke="#a9dcf5" stroke-width="10" stroke-linejoin="round"/><path d="M100 14 L180 56 L100 100 L20 56 Z" fill="#dff4fd"/><path d="M100 100 L180 56 V144 L100 188 Z" fill="#7cc4ea"/><path d="M44 86 V124" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

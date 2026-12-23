@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a white disc, for messages. Original drawing. -->
+<defs></defs>
+<circle cx="100" cy="100" r="82" fill="#fdfaf0" stroke="#9aa79f" stroke-width="12"/>
+</svg>

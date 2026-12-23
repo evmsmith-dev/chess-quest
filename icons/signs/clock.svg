@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a stopwatch, for messages. Original drawing. -->
+<defs><radialGradient id="ra9b7c0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d0d7dc"/><stop offset=".5" stop-color="#a9b7c0"/><stop offset="1" stop-color="#7a848a"/></radialGradient></defs>
+<rect x="86" y="6" width="28" height="26" rx="8" fill="url(#ra9b7c0)" /><circle cx="100" cy="108" r="82" fill="url(#ra9b7c0)"/><circle cx="100" cy="108" r="62" fill="#fff"/><path d="M100 108 V66 M100 108 L128 124" stroke="#e8524a" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

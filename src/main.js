@@ -36,6 +36,7 @@ import { liveliness, liveDrawing } from "./ui/characters.js";
 import "./ui/tappictures.js";
 import { homeShown, drawHomeBots, hideHello, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
 import { drawLabels, iconLabel } from "./ui/lineicons.js";
+import { watchSigns } from "./ui/signs.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
@@ -966,6 +967,8 @@ onSettingsChange(applySettings);
 // ---------- Wiring ----------
 
 drawLabels(".install-setting-btn, .menu-item");
+
+watchSigns(); // after the buttons, which have line icons
 byId("settings-btn").addEventListener("click", () => {
   for (const fold of document.querySelectorAll(".setting-fold")) fold.open = false; // always opens short
   renderNotifyButton();

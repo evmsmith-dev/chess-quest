@@ -44,6 +44,12 @@ const ICONS = {
 };
 const FIRST = Object.keys(ICONS).sort((a, b) => b.length - a.length);
 
+/** One sign's drawing on its own, or nothing if it has none. */
+export function lineIcon(sign) {
+  const drawing = ICONS[sign] || ICONS[sign.replace("\uFE0F", "")];
+  return drawing ? `<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">${drawing}</svg>` : "";
+}
+
 /** Draws the signs of buttons written in index.html. */
 export function drawLabels(selector) {
   for (const button of document.querySelectorAll(selector)) button.innerHTML = iconLabel(button.innerHTML.trim());

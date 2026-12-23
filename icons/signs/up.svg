@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: an arrow up, for messages. Original drawing. -->
+<defs><radialGradient id="r5cb85c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5d8a5"/><stop offset=".5" stop-color="#5cb85c"/><stop offset="1" stop-color="#428442"/></radialGradient></defs>
+<path d="M100 20 L176 104 H130 V180 H70 V104 H24 Z" fill="url(#r5cb85c)" stroke="#5cb85c" stroke-width="10" stroke-linejoin="round"/>
+</svg>
