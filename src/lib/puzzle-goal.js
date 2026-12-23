@@ -9,7 +9,7 @@ const capital = (text) => text[0].toUpperCase() + text.slice(1);
  * The goal for `puzzle` ({ line, theme }) at `step` of its line (0, 2, 4…), with `game` (chess.js) in
  * that position. A puzzle from a set has no theme: `mate` says whether it ends in checkmate.
  */
-export function puzzleGoal({ line, theme = "" }, step, game, { mate = theme.startsWith("mate") } = {}) {
+export function puzzleGoal({ line, theme = "" }, step, game, { mate = /^mate\d/.test(theme) } = {}) {
   const own = line.slice(step).filter((_, i) => i % 2 === 0); // the player's moves still to come
   const say = (text) => (step ? `Now ${text}` : capital(text));
   if (mate) return say(own.length === 1 ? "find checkmate in one move." : `force checkmate in ${moves(own.length)}.`);

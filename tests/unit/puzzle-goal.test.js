@@ -45,7 +45,7 @@ test("the trainer's goals fit every puzzle", () => {
 test("so do the sets', from the second move on, and Win material's from the first", () => {
   for (const [kind, puzzles] of Object.entries(data("puzzles"))) {
     if (kind === "defend") continue;
-    for (const p of puzzles) check(p, /^mate/.test(kind));
+    for (const p of puzzles) check(p, /^mate\d/.test(kind));
     if (kind === "material") for (const p of puzzles) { assert.equal(p.line.length, 3); assert.ok(!new Chess(p.fen).get(p.line[0].slice(2, 4)), p.fen); }
   }
 });
