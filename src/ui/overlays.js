@@ -19,7 +19,39 @@ function state() {
   return { screens: screens.length, overlays: overlays.length };
 }
 
-function show(id) {
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let endSlide = null;
+/**
+ * A new screen slides in over the old one; going back, the old one slides away. `hidden` is right
+ * from the start, so the rest of the app never notices: the old screen is only still seen (by CSS)
+ * until it has gone.
+ */
+function slide(from, to, way) {
+  endSlide?.();
+  if (!way || calm.matches || !from || !to || from === to) return;
+  // It keeps the place, size and layout it had.
+  const { left, top, width, height } = from.getBoundingClientRect();
+  const before = from.getAttribute("style");
+  Object.assign(from.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  from.style.setProperty("--scrolled", `${window.scrollY}px`); // for a title that was pinned
+  from.style.setProperty("display", getComputedStyle(from).display, "important");
+  from.inert = true;
+  from.classList.add("is-leaving", `is-${way}`);
+  to.classList.add("is-coming", `is-${way}`);
+  document.documentElement.classList.add("is-sliding");
+  const timer = setTimeout(() => endSlide?.(), 300);
+  endSlide = () => {
+    clearTimeout(timer);
+    endSlide = null;
+    from.inert = false;
+    if (before === null) from.removeAttribute("style"); else from.setAttribute("style", before);
+    for (const el of [from, to]) el.classList.remove("is-leaving", "is-coming", "is-forward", "is-back");
+    document.documentElement.classList.remove("is-sliding");
+  };
+}
+
+function show(id, way) {
+  slide(document.querySelector("main.screen:not([hidden])"), document.getElementById(id), way);
   for (const el of document.querySelectorAll("main.screen")) el.hidden = el.id !== id;
   window.scrollTo(0, 0);
   for (const listener of screenListeners) listener(id);
@@ -31,7 +63,7 @@ export const onScreenShown = (listener) => screenListeners.add(listener);
 /** Shows a screen on top of the current one. Back returns; `onLeave` runs when it's left. */
 export function openScreen(id, { onLeave } = {}) {
   screens.push({ id, onLeave });
-  show(id);
+  show(id, "forward");
   history.pushState(state(), "");
 }
 
@@ -127,7 +159,8 @@ export function initOverlays() {
       screens.pop().onLeave?.();
       changed = true;
     }
-    if (changed) show(currentScreen());
+    // (Safari slides the page itself when it's swiped back.)
+    if (changed) show(currentScreen(), event.hasUAVisualTransition ? null : "back");
     while (overlays.length > target.overlays) hideTopOverlay();
     const next = afterClose.shift();
     if (next) setTimeout(next, 0);

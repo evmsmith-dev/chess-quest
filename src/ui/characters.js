@@ -14,6 +14,9 @@ export const liveliness = () => { const chosen = setting("characters"); return c
 const HOLD_MS = 2600;
 const drawing = (id, className) => `<svg class="${className}" viewBox="0 0 200 200" data-face="happy" aria-hidden="true" focusable="false">${LIVE_FACES[id]}</svg>`;
 
+/** A bot's (or "coach") moving picture: a calm face that blinks. */
+export const liveDrawing = (id) => drawing(id, "live-face");
+
 /** Coach Knightly blinking and nodding, or null when characters are off. */
 export const liveCoach = () => (liveliness() === "off" ? null : drawing("coach", "live-face coach-live is-nodding"));
 

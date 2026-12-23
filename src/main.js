@@ -32,7 +32,8 @@ import { AVATARS, AVATAR_NAMES, cleanCode, INVITE_FRESH_MS } from "./online/comm
 import { dailyStats, statsLine } from "./screens/puzzle.js";
 import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, watchDuels, forgetDuelRecord, isDuelCode, showJoin } from "./screens/onlineduel.js";
-import { liveliness } from "./ui/characters.js";
+import { liveliness, liveDrawing } from "./ui/characters.js";
+import { homeShown, drawHomeBots, hideHello, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
@@ -59,6 +60,7 @@ let ticked = null; // the steps of Today's path seen as done, so a new one can t
 
 function renderHome() {
   renderDuelCard();
+  drawHomeBots();
   const saved = savedGame();
   const cont = byId("continue-btn");
   cont.hidden = !saved;
@@ -100,7 +102,8 @@ function renderHome() {
   }
   byId("daily-btn").textContent = done ? "Play again" : "Solve";
   byId("daily-btn").disabled = !daily;
-  byId("daily-streak").innerHTML = streak ? `${homeIcon("streak")} ${streak}-day streak${freezes ? ` · 🧊 ${freezes}` : ""}` : "Solve daily to build a streak";
+  const fire = streakFlame(streak);
+  byId("daily-streak").innerHTML = streak ? `${fire.flame} ${streak}-day streak${freezes ? ` · 🧊 ${freezes}` : ""}` : "Solve daily to build a streak";
 
   // Learn.
   const progress = lessonProgress();
@@ -269,6 +272,7 @@ function renderPath() {
   const theme = lesson && LESSON_THEME[lesson.id];
   const { streak, freezes } = dailyStreak(dateKey());
   const days = `${streak} day${streak === 1 ? "" : "s"}`;
+  const fire = streakFlame(streak);
   const text = {
     lesson: () => [homeIcon("learn"), lesson ? `Lesson: ${lesson.title}` : "A lesson", "Learn something new"],
     // The puzzle step is the daily puzzle, to solve and then to play again. (Solved today before
@@ -285,7 +289,7 @@ function renderPath() {
     return `<li><button type="button" class="path-step${s.done ? " is-done" : ""}" data-path="${s.id}" aria-label="${title}${flame ? `, daily puzzle streak: ${days}` : ""}${s.done ? ", done" : ""}">
       <span class="path-icon${fresh(s) ? " is-fresh" : ""}" aria-hidden="true">${s.done ? homeIcon("done") : icon}</span>
       <span class="path-text"><strong>${title}</strong><small>${small}</small></span>
-      ${flame ? `<span class="path-streak" aria-hidden="true">${homeIcon("streak")}${streak}</span>` : ""}<span class="path-go" aria-hidden="true">${s.done ? "" : "➜"}</span></button></li>`;
+      ${flame ? `<span class="path-streak" aria-hidden="true">${fire.flame}${fire.number}</span>` : ""}<span class="path-go" aria-hidden="true">${s.done ? "" : "➜"}</span></button></li>`;
   }).join("");
   if (!byId("home").hidden) ticked = new Set(steps.filter((s) => s.done).map((s) => s.id));
   const doneCount = steps.filter((s) => s.done).length;
@@ -299,7 +303,7 @@ function renderPath() {
     byId("path-done-face").innerHTML = setting("coach") ? coachFace(64, "cheer") : homeIcon("done");
     byId("path-done-note").textContent = "See you tomorrow.";
     byId("path-done-streak").hidden = !streak;
-    byId("path-done-streak").innerHTML = `<span>${homeIcon("streak")}<span class="visually-hidden">Daily puzzle streak: </span>${days}</span>${freezes ? `<span>🧊 ${freezes}</span>` : ""}`;
+    byId("path-done-streak").innerHTML = `<span>${fire.flame}<span class="visually-hidden">Daily puzzle streak: </span>${days}</span>${freezes ? `<span>🧊 ${freezes}</span>` : ""}`;
   }
   card.classList.toggle("is-done", all);
   if (all && !path.celebrated) {
@@ -570,6 +574,11 @@ byId("bot-picker").addEventListener("click", (e) => {
   if (!chip) return;
   chooseBot(chip.dataset.bot);
   renderNewGame();
+  // The bot just picked is glad about it.
+  if (liveliness() === "off") return;
+  const picture = byId("bot-picker").querySelector(`[data-bot="${chip.dataset.bot}"] .bot-face`);
+  picture.innerHTML = liveDrawing(chip.dataset.bot);
+  cheerBot(picture.firstElementChild);
 });
 
 // The one-time question: asked the first time Play the computer opens, unless this player has
@@ -1071,7 +1080,7 @@ byId("continue-online-btn").addEventListener("click", async () => {
     toast(errorText(error));
   }
 });
-byId("new-game-btn").addEventListener("click", () => openNewGame("bot"));
+byId("new-game-btn").addEventListener("click", () => hopThen(() => openNewGame("bot")));
 byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
@@ -1086,7 +1095,7 @@ byId("daily-btn").addEventListener("click", () => {
 onScreenShown((id) => {
   if (id === "achievements") renderAchievements();
   document.querySelector("#toast.has-action")?.classList.remove("is-visible"); // its button was for the last screen
-  if (id === "home") renderHome();
+  if (id === "home") { renderHome(); homeShown(); } else hideHello();
   if (id === "learn") renderLearn();
   if (id === "challenges") renderChallenges();
 });
@@ -1218,6 +1227,7 @@ async function start() {
   watchDuels();
   refreshInstall();
   document.body.classList.add("is-ready");
+  homeShown({ awake: true });
   // A join link (…?join=K7QF2M) opens the online pop-up with the code filled in.
   const joinCode = cleanCode(new URLSearchParams(location.search).get("join"));
   if (joinCode || new URLSearchParams(location.search).has("join")) {
