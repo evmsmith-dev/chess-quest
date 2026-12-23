@@ -253,3 +253,21 @@ test.describe("with motion", () => {
     await expect(page.locator(".path-coach")).toHaveCount(0);
   });
 });
+
+test("a task says which color you are, with that king (owner's report: White right after Black)", async ({ page }) => {
+  await openLearn(page);
+  await pickLesson(page, "open-files");
+  await page.locator("#tip-overlay .primary").click();
+  const lesson = ALL_LESSONS.find((l) => l.id === "open-files");
+  for (const [i, task] of lesson.tasks.entries()) {
+    if (task.type === "quiz") await page.locator("#controls button", { hasText: task.options[task.answer] }).first().click();
+    else {
+      const black = task.fen.split(" ")[1] === "b";
+      await expect(page.locator("#message .you-are")).toHaveText(black ? "You're Black." : "You're White.");
+      await expect(page.locator(`#message .you-are [data-drawing="${black ? "bk" : "wk"}"]`)).toHaveCount(1);
+      const [uci] = task.accept;
+      for (const square of [uci.slice(0, 2), uci.slice(2, 4)]) await page.locator(`#board [data-square="${square}"]`).click();
+    }
+    if (i < lesson.tasks.length - 1) await page.locator("#ctl-next").click();
+  }
+});
