@@ -7,11 +7,12 @@ import { bossById } from "../content/bosses.js";
 import { botById, botWins } from "../content/bots.js";
 import { startLesson, startBoss, lessonProgress, nextLesson, bossProgress, learnWins } from "../screens/lesson.js";
 import { setting, updateSettings } from "../lib/settings.js";
-import { readJson } from "../storage.js";
+import { readJson, writeJson } from "../storage.js";
 import { pieceSvg } from "./board.js";
-import { botFace, coachFace, drawnIcon, homeIcon } from "./faces.js";
+import { coachFace, drawnIcon, homeIcon } from "./faces.js";
 import { iconLabel } from "./lineicons.js";
 import { liveliness } from "./characters.js";
+import { pathPicture, playPathPicture, setPathPicture } from "./pathpictures.js";
 import { buzz } from "./haptics.js";
 
 const byId = (id) => document.getElementById(id);
@@ -68,8 +69,38 @@ function unitHtml(unit, { progress, next, now, path }) {
   // The path's level lines say what's advanced, so the tag is only for the list.
   const tier = unit.tier && !path ? `<span class="tier-tag">${unit.tier}</span>` : "";
   return `<details class="unit${doneHere === size && !toEarn ? " is-done" : ""}${doneHere === size ? " is-learned" : ""}${unit === now ? " is-now" : ""}" data-unit="${unit.id}" data-size="${size}"${open ? " open" : ""}>
-      <summary class="unit-title"><span class="unit-icon" aria-hidden="true">${drawnIcon(unit.icon)}</span><span class="unit-name"><h3>${escapeHtml(unit.title)}</h3>${tier}</span><small>${count}</small></summary>
+      <summary class="unit-title"><span class="unit-icon" aria-hidden="true">${path ? pathPicture(unit.id, doneHere === size) : drawnIcon(unit.icon)}</span><span class="unit-name"><h3>${escapeHtml(unit.title)}</h3>${tier}</span><small>${count}</small></summary>
       <div class="unit-lessons"><div class="lesson-path">${lessons}</div>${start}</div></details>`;
+}
+
+// Pip is an egg on the path until every lesson of the first level is done, or he has been played.
+// Then he hatches, once, when the player can see it.
+const PIP = "pip";
+const pipReady = (progress) => LEVELS[0].stops.filter((s) => typeof s === "string").every((id) => UNITS.find((u) => u.id === id).lessons.every((l) => progress[l.id]))
+  || Object.values(readJson("games", {})[PIP] || {}).some((n) => n > 0);
+const pipOut = () => readJson("pipHatched", false) === true;
+const extraDone = (stop) => (stop.bot === PIP ? pipOut() : true);
+
+let hatching = null; // waits for Pip's stop to come into view
+function hatchPip(progress, wait) {
+  hatching?.disconnect();
+  hatching = null;
+  if (pipOut() || !pipReady(progress)) return;
+  const svg = list.querySelector('[data-picture="bot-pip"]');
+  if (!svg) return;
+  if (!lively()) { writeJson("pipHatched", true); setPathPicture(svg, true); return; }
+  const start = Date.now() + wait;
+  hatching = new IntersectionObserver(([seen], watch) => {
+    if (!seen.isIntersecting) return;
+    watch.disconnect();
+    setTimeout(() => {
+      if (!svg.isConnected || learn.hidden || pipOut()) return; // next time
+      writeJson("pipHatched", true);
+      setPathPicture(svg, true);
+      playPathPicture(svg, "hatch");
+    }, Math.max(500, start - Date.now()));
+  }, { threshold: 1, rootMargin: "-70px 0px 0px" });
+  hatching.observe(svg.closest(".path-stop").querySelector(".unit-icon"));
 }
 
 /** An extra stop: a game with an easy bot, or a position to win. */
@@ -78,7 +109,7 @@ function extraHtml(stop) {
   const boss = stop.boss && bossById(stop.boss);
   const done = bot ? botWins(readJson("games", {}), bot.id) > 0 : Boolean(learnWins()[boss.id] || bossProgress()[boss.id]);
   const title = bot ? `Game with ${bot.name}` : boss.title;
-  return `<button type="button" class="path-extra unit-title${done ? " is-learned" : ""}" ${bot ? `data-path-bot="${bot.id}"` : `data-path-boss="${boss.id}"`}><span class="unit-icon" aria-hidden="true">${bot ? botFace(bot.id) : drawnIcon(boss.icon)}</span><span class="unit-name"><strong>${title}</strong></span><small>${done ? `${TICK} Won` : bot ? "Optional" : "Challenge · optional"}</small></button>`;
+  return `<button type="button" class="path-extra unit-title${done ? " is-learned" : ""}" ${bot ? `data-path-bot="${bot.id}"` : `data-path-boss="${boss.id}"`}><span class="unit-icon" aria-hidden="true">${pathPicture(bot ? `bot-${bot.id}` : boss.id, extraDone(stop))}</span><span class="unit-name"><strong>${title}</strong></span><small>${done ? `${TICK} Won` : bot ? "Optional" : "Challenge · optional"}</small></button>`;
 }
 
 function pathHtml(view) {
@@ -176,8 +207,12 @@ export function learnShown() {
   if (moved) { unitOpen.delete(before); lastUnit = null; }
   renderLearn();
   if (!setting("learnPath")) return;
-  if (moved) { goTo(before, 130); coachHops(before, coachAt); } // both topics in view
-  else goTo(lastUnit || topicNow()?.id);
+  if (moved) { // both topics in view; the finished one's picture shows what it has become
+    goTo(before, 130);
+    coachHops(before, coachAt);
+    if (lively()) playPathPicture(iconOf(before)?.querySelector("svg"));
+  } else goTo(lastUnit || topicNow()?.id);
+  hatchPip(lessonProgress(), moved ? 2600 : 0); // after the hop
 }
 
 /** Scrolls a topic to the top, with the stop before it still showing. At the start, nothing moves. */
@@ -190,9 +225,8 @@ let openBot = () => {};
 /** Sets what a game's stop opens. */
 export const setLearnHooks = (hooks) => { openBot = hooks.openBot; };
 
-// How a topic's picture moves when it's tapped. Any other one hops.
-const MOVES = { scales: "rock", fork: "rock", compass: "spin", "shining-star": "spin", challenges: "spin", flag: "wave", rocket: "lift", "pawn-up": "lift", map: "unfold", book: "unfold" };
 const HEAD_START_MS = 180; // seen moving before what it opens covers it, as on Home
+const EXTRA_MS = 850; // a game or a challenge covers the path, so its picture gets to finish first
 
 function once(el, name, ms) {
   el.classList.remove(name);
@@ -202,9 +236,9 @@ function once(el, name, ms) {
 }
 const movePicture = (stop) => {
   const icon = stop.querySelector(".unit-icon");
-  const name = icon.querySelector("img")?.getAttribute("src").match(/([^/]+)\.svg$/)?.[1];
-  icon.dataset.move = MOVES[name] || "hop";
-  once(icon, "is-tapped", 750);
+  const svg = icon.querySelector("svg");
+  const ms = playPathPicture(svg, svg.dataset.picture === "bot-pip" && !("done" in svg.dataset) ? "egg" : undefined);
+  once(icon, "is-tapped", ms);
 };
 
 /** A topic that opened low on the screen comes up, so its lessons can be seen. */
@@ -214,18 +248,29 @@ function reveal(unit) {
   if (unit.open && by > 0) window.scrollBy({ top: by, behavior: calm.matches ? "auto" : "smooth" });
 }
 
-let opening = false; // something tapped is about to open
+let opening = 0; // something tapped is about to open
 list.addEventListener("click", (e) => {
   const target = e.target.closest("button, summary");
-  if (!target || opening) return;
+  if (!target) return;
+  const extra = target.matches(".path-extra");
+  if (opening) { // tapped again: a lesson is on its way, and a game needn't wait for its picture
+    if (extra && target.dataset.opening) go(target, 0);
+    else e.preventDefault();
+    return;
+  }
   buzz("tap");
   if (!setting("learnPath") || !lively()) { open(target); return; }
   const stop = target.closest(".path-stop");
   if (target.matches("summary")) { movePicture(stop); if (!target.parentElement.open) once(target.parentElement, "is-dealing", 1100); open(target); return; }
-  if (target.matches(".path-extra")) movePicture(stop); else once(target, "is-tapped", 450);
-  opening = true;
-  setTimeout(() => { opening = false; if (!learn.hidden) open(target); }, HEAD_START_MS);
+  if (extra) movePicture(stop); else once(target, "is-tapped", 450);
+  go(target, extra ? EXTRA_MS : HEAD_START_MS);
 });
+/** Opens it in a moment, unless something else came first. */
+function go(target, wait) {
+  clearTimeout(opening);
+  target.dataset.opening = "yes";
+  opening = setTimeout(() => { opening = 0; delete target.dataset.opening; if (!learn.hidden && target.isConnected) open(target); }, wait);
+}
 
 /** Opens what was tapped: a lesson, a game, a challenge, or a topic's lessons. */
 function open(target) {
