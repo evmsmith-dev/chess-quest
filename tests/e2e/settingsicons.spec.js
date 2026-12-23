@@ -40,3 +40,21 @@ test("the title and the ✕ stay put while Settings scrolls", async ({ page }) =
   await page.locator("#settings-overlay .overlay-close").click();
   await expect(page.locator("#settings-overlay")).toBeHidden();
 });
+
+test("settings are switches: tap to turn on or off, clear to see, and read out as switches", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#settings-btn").click();
+  expect(await page.locator('input[type="checkbox"]:not([role="switch"])').count()).toBe(0);
+  const large = page.locator("#settings-overlay").getByRole("switch", { name: "Larger text" });
+  await expect(large).not.toBeChecked();
+  const look = () => large.evaluate((el) => ({ color: getComputedStyle(el).backgroundColor, knob: getComputedStyle(el, "::before").transform }));
+  const off = await look();
+  await page.locator("#settings-overlay .toggle", { hasText: "Larger text" }).locator("span").first().click(); // the words work too
+  await expect(large).toBeChecked();
+  await expect.poll(look).not.toEqual(off);
+  const on = await look();
+  expect(on.color).not.toBe(off.color);
+  expect(on.knob).not.toBe(off.knob); // not told by color alone
+  await large.press("Space");
+  await expect(large).not.toBeChecked();
+});

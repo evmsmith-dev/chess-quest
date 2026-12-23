@@ -227,8 +227,9 @@ test("a friend can be removed", async ({ context }) => {
   await expect(page.locator("#friends-section")).toBeHidden();
 });
 
-test("the daily puzzle shows today's anonymous stats", async ({ page }) => {
-  await openApp(page, { storage: { settings: { todayPath: false } } });
+// Only for people who play online (tests/e2e/privacy.spec.js checks everyone else).
+test("the daily puzzle shows today's anonymous stats to someone with a saved friend", async ({ page }) => {
+  await openApp(page, { storage: { settings: { todayPath: false }, friends: [{ id: "a".repeat(24), name: "Sam", side: "a" }] } });
   await page.locator("#daily-btn").click();
   for (let step = 0; step < 3; step++) {
     if (await page.locator("#result-overlay").isVisible()) break;
@@ -237,9 +238,9 @@ test("the daily puzzle shows today's anonymous stats", async ({ page }) => {
     if (promotion) await page.locator(`[data-promo="${promotion}"]`).click();
     await page.clock.runFor(1500);
   }
-  await expect(page.locator("#result-text")).toContainText("You're the first to solve it today!");
+  await expect(page.locator("#result-text")).toContainText("You're the first online player to solve it today!");
   await page.locator("#result-primary").click();
-  await expect(page.locator("#daily-status")).toContainText("first to solve it today");
+  await expect(page.locator("#daily-status")).toContainText("first online player to solve it today");
 });
 
 test("a game nobody has joined can be cancelled", async ({ context }) => {

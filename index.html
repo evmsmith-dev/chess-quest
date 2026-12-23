@@ -263,26 +263,26 @@
         <button type="button" data-theme-choice="dark">Dark</button>
       </div>
       <div class="toggles larger-text">
-        <label class="toggle"><span>Larger text</span><input type="checkbox" data-setting="largeText"></label>
-        <label class="toggle"><span>Today's path on Home<small>A lesson, a puzzle and a game each day</small></span><input type="checkbox" data-setting="todayPath"></label>
+        <label class="toggle"><span>Larger text</span><input type="checkbox" role="switch" data-setting="largeText"></label>
+        <label class="toggle"><span>Today's path on Home<small>A lesson, a puzzle and a game each day</small></span><input type="checkbox" role="switch" data-setting="todayPath"></label>
       </div>
       <div class="setting-rows">
         <button type="button" id="look-btn" class="setting-row"><span id="look-btn-picture" class="look-btn-picture" aria-hidden="true"></span><span class="fold-text"><strong>Board and pieces</strong><small>Colors, piece style, view</small></span></button>
         <details id="fold-moving" class="setting-fold">
           <summary><img class="fold-icon" src="icons/home/hand.svg" alt="" width="38" height="38"><span class="fold-text"><strong>Moving pieces</strong><small>Dragging, dots, promotion, confirming</small></span></summary>
           <div class="toggles">
-            <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" data-setting="dragMoves"></label>
-            <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" data-setting="legalDots"></label>
-            <label class="toggle"><span>Draw arrows<small>A pencil to plan moves on the board. Only you see them</small></span><input type="checkbox" data-setting="arrows"></label>
-            <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
-            <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" data-setting="confirmMoves"></label>
+            <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" role="switch" data-setting="dragMoves"></label>
+            <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" role="switch" data-setting="legalDots"></label>
+            <label class="toggle"><span>Draw arrows<small>A pencil to plan moves on the board. Only you see them</small></span><input type="checkbox" role="switch" data-setting="arrows"></label>
+            <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" role="switch" data-setting="autoQueen"></label>
+            <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" role="switch" data-setting="confirmMoves"></label>
           </div>
         </details>
         <details id="fold-sound" class="setting-fold">
           <summary><img class="fold-icon" src="icons/home/speaker.svg" alt="" width="38" height="38"><span class="fold-text"><strong>Sound and vibration</strong><small>Moves, wins and mistakes</small></span></summary>
           <div class="toggles">
-            <label class="toggle"><span>Sound effects</span><input type="checkbox" data-setting="sound"></label>
-            <label class="toggle" id="vibration-toggle"><span>Vibration<small>You’ll feel a sample when you turn it on. If not, check your phone’s vibration settings</small></span><input type="checkbox" data-setting="vibration"></label>
+            <label class="toggle"><span>Sound effects</span><input type="checkbox" role="switch" data-setting="sound"></label>
+            <label class="toggle" id="vibration-toggle"><span>Vibration<small>You’ll feel a sample when you turn it on. If not, check your phone’s vibration settings</small></span><input type="checkbox" role="switch" data-setting="vibration"></label>
           </div>
         </details>
         <details id="fold-coach" class="setting-fold">
@@ -294,17 +294,17 @@
             <button type="button" data-characters="off">Off</button>
           </div></div>
           <div class="toggles">
-            <label class="toggle"><span>Coach Knightly<small>Off: the same tips, without him</small></span><input type="checkbox" data-setting="coach"></label>
-            <label class="toggle"><span>Badge pop-ups<small>Off: badges still go to Achievements</small></span><input type="checkbox" data-setting="badgePopups"></label>
+            <label class="toggle"><span>Coach Knightly<small>Off: the same tips, without him</small></span><input type="checkbox" role="switch" data-setting="coach"></label>
+            <label class="toggle"><span>Badge pop-ups<small>Off: badges still go to Achievements</small></span><input type="checkbox" role="switch" data-setting="badgePopups"></label>
           </div>
         </details>
         <details id="fold-online" class="setting-fold">
           <summary><img class="fold-icon" src="icons/play/online.svg" alt="" width="38" height="38"><span class="fold-text"><strong>Online games</strong><small>Reactions, premoves, alerts</small></span></summary>
           <div class="toggles">
-            <label class="toggle"><span>Emoji reactions<small>Send and see a few friendly emoji. No chat</small></span><input type="checkbox" data-setting="reactions"></label>
-            <label class="toggle"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" data-setting="premoves"></label>
-            <label class="toggle is-sub"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" data-setting="autoPremoves"></label>
-            <label class="toggle"><span>“Your move” alerts<small>A chime when it’s your turn and you’re in another app</small></span><input type="checkbox" data-setting="turnAlerts"></label>
+            <label class="toggle"><span>Emoji reactions<small>Send and see a few friendly emoji. No chat</small></span><input type="checkbox" role="switch" data-setting="reactions"></label>
+            <label class="toggle"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" role="switch" data-setting="premoves"></label>
+            <label class="toggle is-sub"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" role="switch" data-setting="autoPremoves"></label>
+            <label class="toggle"><span>“Your move” alerts<small>A chime when it’s your turn and you’re in another app</small></span><input type="checkbox" role="switch" data-setting="turnAlerts"></label>
             <button type="button" id="notify-btn" class="install-setting-btn notify-btn" hidden>🔔 Also show a notification</button>
           </div>
         </details>
@@ -370,8 +370,8 @@
           <button type="button" data-look="boardView" value="tilted"><span class="view-picture" data-view-picture="tilted" aria-hidden="true"></span><span>Tilted</span></button>
         </div>
         <div class="toggles look-coords">
-          <label class="toggle"><span>Board coordinates<small>Letters and numbers on the edge</small></span><input type="checkbox" data-setting="coordinates"></label>
-          <label class="toggle"><span>Material bar<small>In games: who’s ahead in pieces. It fills with the leader’s color, to the right if that’s you</small></span><input type="checkbox" data-setting="materialBar"></label>
+          <label class="toggle"><span>Board coordinates<small>Letters and numbers on the edge</small></span><input type="checkbox" role="switch" data-setting="coordinates"></label>
+          <label class="toggle"><span>Material bar<small>In games: who’s ahead in pieces. It fills with the leader’s color, to the right if that’s you</small></span><input type="checkbox" role="switch" data-setting="materialBar"></label>
         </div>
       </div>
     </div>
@@ -437,7 +437,7 @@
             <summary><span class="when-closed">More options</span><span class="when-open">Fewer options</span></summary>
             <p id="bot-plays" class="bot-plays"></p>
             <div class="toggles">
-              <label class="toggle"><span>Take-backs<small>Undo a move you regret</small></span><input type="checkbox" id="opt-undo"></label>
+              <label class="toggle"><span>Take-backs<small>Undo a move you regret</small></span><input type="checkbox" role="switch" id="opt-undo"></label>
             </div>
             <p class="setting-label" id="bot-clock-label">Clock</p>
             <div id="bot-clock" class="segmented" role="group" aria-labelledby="bot-clock-label">
@@ -491,8 +491,8 @@
       </div>
       <button type="button" id="swap-names" class="link-button">⇄ Swap sides</button>
       <div class="toggles">
-        <label class="toggle"><span>Turn the board for each player<small>Best when you pass the device back and forth</small></span><input type="checkbox" id="opt-autoflip"></label>
-        <label class="toggle"><span>Take-backs<small>Undo the last move</small></span><input type="checkbox" id="opt-friend-undo"></label>
+        <label class="toggle"><span>Turn the board for each player<small>Best when you pass the device back and forth</small></span><input type="checkbox" role="switch" id="opt-autoflip"></label>
+        <label class="toggle"><span>Take-backs<small>Undo the last move</small></span><input type="checkbox" role="switch" id="opt-friend-undo"></label>
       </div>
       <div class="result-actions"><button type="button" id="start-friend-btn" class="primary">Start game</button></div>
     </div>
@@ -595,12 +595,13 @@
       <p>Your lesson stars, puzzle progress, daily streak, settings, saved games, friends' nicknames and two-player names are kept on this phone or tablet only. They're never sent anywhere. The app asks the browser to keep them even when the device is low on space. Your records against each friend, your badges and your estimated rating (with its history) are kept here too, and so are the positions from your reviewed games saved for Second chances. If you allow notifications, "Your move" notifications are made by this device itself: no notification server or tracking ID is involved. Uninstalling the app or clearing the browser's site data deletes them.</p>
       <p><strong>Backups:</strong> if you tap Back up in Settings, the app makes a file with your progress and settings, and you choose where it goes. Friends' nicknames and links, two-player names, online games and duels are left out. The app never uploads it.</p>
       <h3>Online play (only if you use it)</h3>
+      <p>Lessons, puzzles and games against bots or a friend on this device don't connect to any online service. The app connects when you open Play online or an online puzzle duel. After that, while you have a saved friend or an online game or duel, it also checks for challenges and moves when you open it.</p>
       <ul>
         <li><strong>A game stores:</strong> which game it is, the moves, each player's avatar (one of 12 animals), the latest emoji reaction (one of 12 from a list, never typed text), the clock times, and a random player number the app makes for this device. It isn't linked to any name, email or account.</li>
         <li><strong>An online puzzle duel stores:</strong> each player's avatar and random player number, the level they picked, which puzzles they got, and their points and time.</li>
         <li><strong>A seat key</strong>, a random code that lets this device rejoin its own game or duel, is stored where nobody can read it.</li>
         <li><strong>Games and duels are deleted after 7 days.</strong> Player numbers are deleted after 30 days. Friend links (a private code only the two devices know) are deleted after 60 days without use.</li>
-        <li><strong>Daily puzzle:</strong> solving it adds one to two anonymous counts for that day (solved, and solved on the first try). Nothing else is stored.</li>
+        <li><strong>Daily puzzle:</strong> if you have a saved friend or an online game or duel, solving it adds one to two anonymous counts for that day (solved, and solved on the first try). If you don't, nothing is sent.</li>
       </ul>
       <h3>Services used</h3>
       <ul>
@@ -871,13 +872,13 @@
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="moving-heading">Moving pieces</h2>
       <div class="toggles">
-        <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" data-setting="dragMoves"></label>
-        <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" data-setting="legalDots"></label>
-        <label class="toggle"><span>Draw arrows<small>A pencil to plan moves on the board. Only you see them</small></span><input type="checkbox" data-setting="arrows"></label>
-        <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" data-setting="autoQueen"></label>
-        <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" data-setting="confirmMoves"></label>
-        <label class="toggle" id="moving-premoves"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" data-setting="premoves"></label>
-        <label class="toggle is-sub" id="moving-auto-premoves"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" data-setting="autoPremoves"></label>
+        <label class="toggle"><span>Drag to move<small>Off: tap a piece, then its new square</small></span><input type="checkbox" role="switch" data-setting="dragMoves"></label>
+        <label class="toggle"><span>Show legal moves<small>Dots where a piece can go</small></span><input type="checkbox" role="switch" data-setting="legalDots"></label>
+        <label class="toggle"><span>Draw arrows<small>A pencil to plan moves on the board. Only you see them</small></span><input type="checkbox" role="switch" data-setting="arrows"></label>
+        <label class="toggle"><span>Always promote to a queen</span><input type="checkbox" role="switch" data-setting="autoQueen"></label>
+        <label class="toggle"><span>Confirm moves<small>Tap ✓ before a move is played, so a slip of the finger doesn’t count. In games, not puzzles</small></span><input type="checkbox" role="switch" data-setting="confirmMoves"></label>
+        <label class="toggle" id="moving-premoves"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" role="switch" data-setting="premoves"></label>
+        <label class="toggle is-sub" id="moving-auto-premoves"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" role="switch" data-setting="autoPremoves"></label>
       </div>
       <p class="overlay-note">Changes work right away, and stay for your next games.</p>
     </div>
