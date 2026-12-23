@@ -62,7 +62,8 @@ for (const characters of ["full", "off"]) {
   test(`every button on Home buzzes once when tapped (characters ${characters})`, async ({ page }) => {
     await record(page);
     await openApp(page, { storage: { settings: { characters, badgePopups: false }, pastGames: [{ id: "a1", date: 1, mode: "bot", bot: "pip", you: "w", moves: ["e2e4", "e7e5"], winner: "w", reason: "resigned", kept: false }] }, clock: false });
-    const ids = await page.locator("#home button[id]").evaluateAll((all) => all.filter((b) => b.offsetParent && !b.disabled && b.id !== "path-hide").map((b) => b.id));
+    const ids = await page.locator("#home button[id]").evaluateAll((all) => all.filter((b) => b.offsetParent && !b.disabled && !["path-hide", "install-later"].includes(b.id)) // these two only put a card away
+      .map((b) => b.id));
     expect(ids).toEqual(expect.arrayContaining(["new-game-btn", "friend-btn", "online-btn", "learn-btn", "challenges-btn", "settings-btn"]));
     for (const id of ids) {
       await forgetBuzzes(page);
