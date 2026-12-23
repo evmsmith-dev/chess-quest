@@ -428,7 +428,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 @property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
 #learn[data-glow] { --glow: rgb(79 180 119 / var(--strength)); --strength: 0.28; --dots: rgb(32 92 69 / 0.2); --muted: #41574e; transition: --glow 0.8s; }
 #learn[data-glow="beginner"] { --glow: rgb(59 155 224 / var(--strength)); } #learn[data-glow="intermediate"] { --glow: rgb(240 138 75 / var(--strength)); } #learn[data-glow="advanced"] { --glow: rgb(155 123 224 / var(--strength)); }
-:root[data-theme="dark"] #learn[data-glow] { --strength: 0.17; --dots: rgb(157 210 184 / 0.13); --muted: #9dbbad; }
+:root[data-theme="dark"] #learn[data-glow] { --dots: rgb(157 210 184 / 0.17); --muted: #9dbbad; }
 #learn[data-glow]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(var(--dots) 1.3px, transparent 1.6px) 0 0 / 22px 22px, radial-gradient(95% 45% at 12% 18%, var(--glow), transparent), radial-gradient(100% 55% at 88% 80%, var(--glow), transparent); }
 #learn[data-glow] .is-path .is-learned small { color: var(--done-text, #1f5c45); }
 :root[data-theme="dark"] #learn[data-glow] { --done-text: #6fd0a6; }
