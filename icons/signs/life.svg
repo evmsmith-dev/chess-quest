@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a heart, for messages. Original drawing. -->
+<defs><radialGradient id="re8524a" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f2a09b"/><stop offset=".5" stop-color="#e8524a"/><stop offset="1" stop-color="#a73b35"/></radialGradient></defs>
+<path d="M100 176 C40 132 14 100 14 66 C14 36 36 18 60 18 C78 18 92 28 100 42 C108 28 122 18 140 18 C164 18 186 36 186 66 C186 100 160 132 100 176 Z" fill="url(#re8524a)" /><ellipse cx="56" cy="52" rx="18" ry="11" fill="#fff" opacity="0.4" transform="rotate(-30 56 52)"/>
+</svg>

@@ -53,7 +53,7 @@ await build({
 });
 
 // 2. Static files.
-for (const path of ["icons", "vendor", "data", "manifest.json"]) {
+for (const path of ["icons", "vendor", "data", "shots", "manifest.json"]) {
   await cp(join(ROOT, path), join(DIST, path), { recursive: true });
 }
 await rm(join(DIST, "vendor/canvas-confetti.LICENSE"), { force: true });
@@ -66,6 +66,8 @@ await build({
   logLevel: "warning",
 });
 
+await build({ entryPoints: [join(ROOT, "src/oops.js")], minify: true, target: ["es2017"], outfile: join(DIST, "oops.js"), logLevel: "warning" });
+
 // 3. index.html pointing at the bundles.
 let html = await readFile(join(ROOT, "index.html"), "utf8");
 const swap = (from, to) => {
@@ -73,6 +75,7 @@ const swap = (from, to) => {
   html = html.replace(from, to);
 };
 swap('<link rel="stylesheet" href="src/styles.css">', '<link rel="stylesheet" href="app.css">');
+swap('<script src="src/oops.js"></script>', '<script src="oops.js"></script>');
 swap('<script type="module" src="src/main.js"></script>', '<script type="module" src="app.js"></script>');
 html = html.replace(/\s*<script type="importmap">[\s\S]*?<\/script>/, "");
 
@@ -107,7 +110,7 @@ async function listFiles(dir) {
   }));
   return files.flat();
 }
-const PRECACHE_SKIP = [/\.txt$/]; // licences
+const PRECACHE_SKIP = [/\.txt$/, /^shots\//]; // licences, and pictures that only shops and shared links show
 const files = (await listFiles(DIST))
   .map((file) => relative(DIST, file).split("\\").join("/"))
   .filter((file) => !PRECACHE_SKIP.some((pattern) => pattern.test(file)))

@@ -1,7 +1,7 @@
 # Draws Home's icons in the bots' style (soft radial shading, no outlines), so they look the same on
 # every device, unlike emoji: Friend here and Online in icons/play, the rest in icons/home.
 # The badges (Achievements) go in icons/badges.
-# Usage: python3 scripts/icons/make.py icons/play icons/home icons/badges icons/lists
+# Usage: python3 scripts/icons/make.py icons/play icons/home icons/badges icons/lists icons/signs
 import math, os, re, sys
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 
@@ -191,3 +191,26 @@ listed("pawn-crown", "a pawn dreaming of a crown", move(4, 40, .74, pawn(SLATE))
 listed("two-roads", "one road that splits in two", line("M100 184 V122 C100 84 50 92 44 44 M100 122 C100 84 150 92 156 44", SLATE, 26) + line("M100 176 V126 C100 88 52 92 46 52 M100 126 C100 88 148 92 154 52", "#ffe9a8", 5) + ball(44, 34, 24, GREEN) + ball(156, 34, 24, BLUE) + glint(36, 26, 7, 4) + glint(148, 26, 7, 4))
 bishop = lambda c: rect(60, 160, 80, 22, 10, c) + shape("M74 162 C76 140 88 128 88 112 H112 C112 128 124 140 126 162 Z", c) + rect(74, 100, 52, 15, 7, c) + shape("M100 24 C132 52 132 82 112 102 H88 C68 82 68 52 100 24 Z", c) + ball(100, 22, 10, c) + line("M108 52 L94 74", "#fff", 7) + glint(84, 62, 5, 11, 15)
 listed("bishops", "two bishops side by side", move(66, 22, .82, bishop(SLATE)) + move(-22, 30, .82, bishop(IVORY)))
+
+# Signs in messages (icons/signs), in place of emoji: src/ui/signs.js
+out = sys.argv[5]; os.makedirs(out, exist_ok=True)
+def sign(name, note, body, ground=False):
+    svg(name, f"{note}, for messages", ["#" + c for c in dict.fromkeys(re.findall(r"url\(#r([0-9a-f]{6})\)", body))], (shadow if ground else "") + body + "\n")
+sign("yes", "a tick", ball(100, 100, 90, GREEN) + line("M58 104 L88 134 L144 70", "#fff", 24))
+sign("no", "a cross", ball(100, 100, 90, RED) + line("M68 68 L132 132 M132 68 L68 132", "#fff", 24))
+sign("warn", "a warning triangle", shape("M100 24 L186 172 H14 Z", ORANGE, f'stroke="{ORANGE}" stroke-width="20" stroke-linejoin="round"') + line("M100 74 V118", "#fff", 20) + '<circle cx="100" cy="148" r="12" fill="#fff"/>')
+sign("smile", "a smiling face", ball(100, 100, 90, GOLD) + '<circle cx="70" cy="82" r="11" fill="#6b4a00"/><circle cx="130" cy="82" r="11" fill="#6b4a00"/>' + line("M60 118 Q100 160 140 118", "#6b4a00", 11) + glint(64, 42, 20, 10))
+sign("party", "a party popper", shape("M18 184 L64 66 L134 136 Z", GOLD, f'stroke="{GOLD}" stroke-width="10" stroke-linejoin="round"') + line("M50 112 L88 150 M36 146 L56 166", RED, 13) + line("M96 62 C92 40 104 26 98 10 M138 104 C160 108 174 96 190 102 M118 82 C132 60 156 58 166 34", BLUE, 11) + ball(66, 26, 9, RED) + ball(138, 26, 10, GREEN) + ball(182, 66, 9, GOLD) + ball(172, 146, 10, RED))
+sign("thumb", "a thumbs up", rect(14, 92, 40, 88, 12, BLUE) + shape("M62 100 C84 86 92 62 94 34 C96 12 128 14 130 42 C131 58 126 70 122 82 H166 C190 82 192 108 176 114 C190 122 184 142 170 144 C178 154 170 168 158 168 C158 178 148 182 138 182 H92 C78 182 72 174 62 172 Z", "#f6c79b"))
+sign("draw", "a white and a black pawn side by side", move(-14, 24, .84, pawn(IVORY)) + move(56, 24, .84, pawn("#4a5560")), True)
+sign("ice", "an ice cube", '<path d="M100 14 L180 56 V144 L100 188 L20 144 V56 Z" fill="#a9dcf5" stroke="#a9dcf5" stroke-width="10" stroke-linejoin="round"/><path d="M100 14 L180 56 L100 100 L20 56 Z" fill="#dff4fd"/><path d="M100 100 L180 56 V144 L100 188 Z" fill="#7cc4ea"/>' + line("M44 86 V124", "#fff", 11))
+sign("clock", "a stopwatch", rect(86, 6, 28, 26, 8, STONE) + ball(100, 108, 82, STONE) + '<circle cx="100" cy="108" r="62" fill="#fff"/>' + line("M100 108 V66 M100 108 L128 124", RED, 13))
+sign("life", "a heart", shape(HEART, RED) + glint(56, 52, 18, 11))
+sign("life-gone", "an empty heart", f'<path d="{HEART}" fill="none" stroke="#8fa3a0" stroke-width="13" stroke-linejoin="round" transform="translate(6 6) scale(.94)"/>')
+sign("offline", "a cloud with a line through it", ball(62, 108, 40, SLATE) + ball(138, 110, 38, SLATE) + ball(100, 84, 46, SLATE) + rect(34, 104, 134, 46, 22, SLATE) + line("M34 34 L166 170", "#fff", 26) + line("M34 34 L166 170", RED, 14))
+sign("white", "a white disc", '<circle cx="100" cy="100" r="82" fill="#fdfaf0" stroke="#9aa79f" stroke-width="12"/>')
+sign("black", "a black disc", '<circle cx="100" cy="100" r="82" fill="#2b3338" stroke="#9aa79f" stroke-width="12"/>')
+sign("unknown", "a question mark", ball(100, 100, 90, SLATE) + line("M72 78 C72 44 128 44 128 78 C128 100 100 98 100 122", "#fff", 18) + '<circle cx="100" cy="152" r="11" fill="#fff"/>')
+arrow = "M100 20 L176 104 H130 V180 H70 V104 H24 Z"
+sign("up", "an arrow up", shape(arrow, GREEN, f'stroke="{GREEN}" stroke-width="10" stroke-linejoin="round"'))
+sign("down", "an arrow down", '<g transform="rotate(180 100 100)">' + shape(arrow, ORANGE, f'stroke="{ORANGE}" stroke-width="10" stroke-linejoin="round"') + "</g>")

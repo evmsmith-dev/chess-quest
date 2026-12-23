@@ -10,6 +10,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Chess Quest">
+  <!-- What a shared link shows. The addresses must be complete ones. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Chess Quest">
+  <meta property="og:title" content="Chess Quest: learn chess step by step">
+  <meta property="og:description" content="Lessons, puzzles and friendly bots for all ages. Free, no account, no ads.">
+  <meta property="og:url" content="https://evmsmith-dev.github.io/chess-quest/">
+  <meta property="og:image" content="https://evmsmith-dev.github.io/chess-quest/shots/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A chessboard with Pip the chick and his friends, and the words Chess Quest">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -26,6 +38,7 @@
   <link rel="stylesheet" href="vendor/fonts/fredoka.css">
   <link rel="stylesheet" href="src/styles.css">
   <link rel="stylesheet" href="vendor/boards/boards.css">
+  <script src="src/oops.js"></script>
   <script src="vendor/confetti.browser.js" defer></script>
   <script type="module" src="src/main.js"></script>
 </head>
@@ -80,7 +93,7 @@
     </section>
 
     <section id="install-card" class="install-card" aria-labelledby="install-title" hidden>
-      <span class="install-emoji" aria-hidden="true">📲</span>
+      <img class="install-emoji" src="icons/icon-96.png" alt="" width="40" height="40">
       <div class="install-text">
         <h2 id="install-title">Install Chess Quest</h2>
         <p>Play from your home screen, even offline.</p>

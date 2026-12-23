@@ -6,10 +6,19 @@
   "orientation": "any",
   "background_color": "#1f5c45",
   "theme_color": "#0f1f19",
-  "description": "Learn chess step by step, solve daily puzzles and play the computer. Works offline.",
+  "description": "Learn chess step by step, solve daily puzzles and play friendly bots. Free, for all ages, and works offline.",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" }
+  ],
+  "categories": ["education", "games", "kids"],
+  "screenshots": [
+    { "src": "shots/home.jpg", "sizes": "1030x2150", "type": "image/jpeg", "form_factor": "narrow", "label": "Pick a lesson, a puzzle or a game" },
+    { "src": "shots/learn.jpg", "sizes": "1030x2150", "type": "image/jpeg", "form_factor": "narrow", "label": "Learn chess step by step" },
+    { "src": "shots/lesson.jpg", "sizes": "1030x2150", "type": "image/jpeg", "form_factor": "narrow", "label": "Short lessons on a real board" },
+    { "src": "shots/game.jpg", "sizes": "1030x2150", "type": "image/jpeg", "form_factor": "narrow", "label": "Play friendly bots, with help if you want it" },
+    { "src": "shots/challenges.jpg", "sizes": "1030x2150", "type": "image/jpeg", "form_factor": "narrow", "label": "Puzzles and challenges for every level" },
+    { "src": "shots/tablet.jpg", "sizes": "1770x1230", "type": "image/jpeg", "form_factor": "wide", "label": "Play friendly bots, with help if you want it" }
   ]
 }

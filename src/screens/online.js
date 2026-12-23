@@ -573,7 +573,7 @@ function resultControls() {
   else if (!rec.rematch) buttons.push({ label: "🔁 Rematch", kind: rematchKind, onClick: startRematch });
   setControls([...buttons, ...reactButton()]);
   if (rec.rematch && rec.rematch !== O.startedRematch) setMessage("Your opponent wants a rematch!", "info");
-  else if (addBack) setMessage(`<strong>${escapeHtml(opponentName() === "Opponent" ? "Your opponent" : opponentName())} saved you as a friend.</strong> Tap 🤝 Add friend to save them too, so you can challenge each other from Play online.`, "info");
+  else if (addBack) setMessage(`<strong>${escapeHtml(opponentName() === "Opponent" ? "Your opponent" : opponentName())} saved you as a friend.</strong> Tap 👤 Add friend to save them too, so you can challenge each other from Play online.`, "info");
   else {
     const winner = rec.result?.winner;
     setMessage(winner === "draw" ? `Game over: ${drawMessage(rec.result?.reason).replace("The game is", "it's")}` : winner === O.color ? "Game over: you won! 🎉" : winner ? "Game over: your opponent won. Good game!" : "Game over.", "info");

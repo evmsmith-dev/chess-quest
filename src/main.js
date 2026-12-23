@@ -36,6 +36,7 @@ import { liveliness, liveDrawing } from "./ui/characters.js";
 import "./ui/tappictures.js";
 import { homeShown, drawHomeBots, hideHello, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
 import { drawLabels, iconLabel } from "./ui/lineicons.js";
+import { watchSigns } from "./ui/signs.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
@@ -51,6 +52,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 
 // ---------- Home ----------
 
+watchSigns();
 const NEWCOMER_LESSONS = 3;
 
 /** A progress bar on Home. It only moves while Home is on screen, so the player sees it fill. */

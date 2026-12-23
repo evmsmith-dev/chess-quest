@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a smiling face, for messages. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<circle cx="100" cy="100" r="90" fill="url(#rffc83d)"/><circle cx="70" cy="82" r="11" fill="#6b4a00"/><circle cx="130" cy="82" r="11" fill="#6b4a00"/><path d="M60 118 Q100 160 140 118" stroke="#6b4a00" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="64" cy="42" rx="20" ry="10" fill="#fff" opacity="0.4" transform="rotate(-30 64 42)"/>
+</svg>

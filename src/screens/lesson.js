@@ -133,7 +133,7 @@ function openingDone(boss, game, color) {
   }
   setControls([again, { label: "🎯 Challenges", kind: "primary", onClick: () => backTo("challenges") }]);
   showResult({
-    emoji: stars === 3 ? "🏆" : stars ? "🎉" : "📋",
+    emoji: stars === 3 ? "🏆" : stars ? "🎉" : "🙂",
     title: stars === 3 ? "A perfect opening!" : stars ? "Report card" : "Not yet!",
     stars,
     text: `${passed} of 4 checks.${stars === 3 ? "" : " Get all four for 3 stars."}`,

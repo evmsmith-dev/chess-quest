@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a thumbs up, for messages. Original drawing. -->
+<defs><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient><radialGradient id="rf6c79b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#fae0c8"/><stop offset=".5" stop-color="#f6c79b"/><stop offset="1" stop-color="#b18f70"/></radialGradient></defs>
+<rect x="14" y="92" width="40" height="88" rx="12" fill="url(#r3b9be0)" /><path d="M62 100 C84 86 92 62 94 34 C96 12 128 14 130 42 C131 58 126 70 122 82 H166 C190 82 192 108 176 114 C190 122 184 142 170 144 C178 154 170 168 158 168 C158 178 148 182 138 182 H92 C78 182 72 174 62 172 Z" fill="url(#rf6c79b)" />
+</svg>
