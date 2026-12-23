@@ -47,6 +47,16 @@ test.describe("with motion", () => {
     await expect(page.locator("#learn")).toBeVisible();
   });
 
+  test("going back and tapping the same button again at once opens it again", async ({ page }) => {
+    await openApp(page);
+    for (let i = 0; i < 2; i++) {
+      await page.locator("#learn-btn").click();
+      await expect(page.locator("#learn")).toBeVisible();
+      await page.evaluate(() => history.back());
+      await expect(page.locator("#home")).toBeVisible();
+    }
+  });
+
   test("Today's path: the bot you'll play is glad, and the game opens", async ({ page }) => {
     await openApp(page, { clock: false, storage: PLAYER });
     await page.locator('[data-path="game"]').click();

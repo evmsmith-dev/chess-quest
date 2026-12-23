@@ -155,6 +155,11 @@ const PARTS = {
     clean: (v) => cleanMap(v, (b) => { const stars = cleanStars(b); const best = count(b?.best, 1000); return stars && best !== null ? { stars, best } : null; }),
     merge: (a, b) => mergeMaps(a, b, bestBoss),
   },
+  // Positions won on the Learn path, where the bot defends less well than in Challenges.
+  learnWins: {
+    clean: (v) => cleanMap(v, (b) => { const stars = cleanStars(b); const best = count(b?.best, 1000); return stars && best !== null ? { stars, best } : null; }),
+    merge: (a, b) => mergeMaps(a, b, bestBoss),
+  },
   milestones: { clean: (v) => cleanMap(v, (n) => count(n)), merge: (a, b) => mergeMaps(a, b, larger) },
   achievements: { clean: (v) => cleanMap(v, (t) => time(t) || null), merge: (a, b) => mergeMaps(a, b, smaller) },
   secondChances: { clean: cleanSecond, merge: mergeSecond },
