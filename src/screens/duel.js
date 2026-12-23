@@ -6,7 +6,8 @@ import { iconLabel } from "../ui/lineicons.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
 import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
-import { loadTrainer, trainerGoal, trainerAlsoTip, THEME_NAME } from "./puzzle.js";
+import { puzzleGoal } from "../lib/puzzle-goal.js";
+import { loadTrainer, trainerAlsoTip, THEME_NAME } from "./puzzle.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, backTo } from "../ui/overlays.js";
 import { ROUNDS, LEVELS, duelState, saveDuel, newDuel, isOver, turnOf, total, resultOf, pointsFor, withRecent } from "../lib/duel.js";
 import { trainerState, puzzleId } from "../lib/trainer.js";
@@ -168,7 +169,7 @@ async function showPuzzle() {
 }
 
 function prompt(extra = "") {
-  setMessage(`${extra}<strong>${T.color === "w" ? "White" : "Black"} to move.</strong> ${trainerGoal(T.puzzle.theme)}`, "task");
+  setMessage(`${extra}<strong>${T.color === "w" ? "White" : "Black"} to move.</strong> ${puzzleGoal(T.puzzle, T.step, T.game)}`, "task");
 }
 
 // The clock runs only while a puzzle is on screen: not between turns, and not with the app away.

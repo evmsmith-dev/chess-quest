@@ -226,13 +226,14 @@ test("trainer puzzles of the new kinds: a Defend! puzzle asks for the saving mov
     await page.waitForTimeout(500); // Black to move: the board turns around first
   };
   await one({ fen: "2kr1b1r/ppp2ppp/4pn2/3p1b2/3P4/2NPB3/PqPKBPPP/1R1Q3R b - - 1 12", line: ["b2a3"], theme: "defend", rating: 400 });
-  await expect(page.locator("#message")).toContainText("doesn't lose material");
+  await expect(page.locator("#message")).toContainText("keeps you safe");
   await tapMove(page, "b2", "a3");
   await expect(page.locator("#message")).toContainText("You held on.");
   await one({ fen: "1r4k1/1p6/1Ppp4/p3p2p/P1b1P2b/3Q1B1P/1KP1N3/R3q3 b - - 0 40", line: ["e1b4", "d3b3", "c4b3"], theme: "deflection", rating: 400 });
-  await expect(page.locator("#message")).toContainText("It wins material.");
+  await expect(page.locator("#message")).toContainText("Win material in two moves.");
   await tapMove(page, "e1", "b4");
   await page.waitForTimeout(1500); // the reply
+  await expect(page.locator("#message")).toContainText("Now win material in one move.");
   await tapMove(page, "c4", "b3");
   await expect(page.locator("#message")).toContainText("That was a deflection.");
 });
