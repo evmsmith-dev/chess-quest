@@ -5,6 +5,7 @@ import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearD
 import { createHinter } from "./hints.js";
 import { puzzleGoal } from "../lib/puzzle-goal.js";
 import { openOverlay, openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
+import { withKing } from "../ui/board.js";
 import { readJson, writeJson } from "../storage.js";
 import { recordDaily, streakInfo } from "../lib/progress.js";
 import { best } from "../lib/achievements.js";
@@ -307,7 +308,7 @@ const goal = () => (P.trainer || P.step ? puzzleGoal(P.puzzle, P.step, P.game, {
 
 function prompt(extra = "") {
   const side = P.color === "w" ? "White" : "Black";
-  setMessage(`${extra}<strong>${side} to move.</strong> ${goal()}`, "task");
+  setMessage(`${extra}${withKing(P.color, `${side} to move.`)} ${goal()}`, "task");
 }
 
 function controls(done = false) {

@@ -11,7 +11,7 @@ import { holdResult, materialLead, takeable } from "../lib/hold.js";
 import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
-import { pieceSvg } from "../ui/board.js";
+import { withKing } from "../ui/board.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, endPause, showPath, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
 import { forcedPromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
@@ -294,7 +294,7 @@ const HOW = {
 /** The task's text as it's first shown: "You're White." with that king, in the player's own pieces. */
 function asks(task) {
   const { color, lead, rest } = askWithColor(task);
-  return color ? `<span class="you-are">${pieceSvg(`${color}k`)}<strong>${lead}</strong></span>${/^[,;]/.test(rest) ? "" : " "}${rest}` : rest;
+  return color ? `${withKing(color, lead)}${/^[,;]/.test(rest) ? "" : " "}${rest}` : rest;
 }
 
 function moveTask(task) {

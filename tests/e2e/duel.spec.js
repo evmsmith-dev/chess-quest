@@ -42,6 +42,7 @@ async function solve(page) {
   const { line } = await puzzleNow(page);
   for (let i = 0; i < line.length; i += 2) {
     if (i) await expect(message(page)).toContainText("to move.");
+    await expect(message(page).locator(".you-are [data-drawing]")).toHaveAttribute("data-drawing", (await message(page).textContent()).includes("White to move") ? "wk" : "bk");
     await make(page, line[i]);
   }
   await expect(page.locator("#duel-next")).toBeVisible();
