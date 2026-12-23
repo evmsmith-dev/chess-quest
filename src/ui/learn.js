@@ -12,11 +12,14 @@ import { pieceSvg } from "./board.js";
 import { botFace, coachFace, drawnIcon, homeIcon } from "./faces.js";
 import { iconLabel } from "./lineicons.js";
 import { liveliness } from "./characters.js";
+import { buzz } from "./haptics.js";
 
 const byId = (id) => document.getElementById(id);
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const learn = byId("learn");
 const list = byId("unit-list");
+const lively = () => liveliness() !== "off" && !calm.matches;
 const TICK = '<span aria-hidden="true">✓</span>';
 
 /** Stars still to earn in these lessons (three each). */
@@ -85,7 +88,7 @@ function pathHtml(view) {
     const lessons = units.flatMap((u) => u.lessons);
     const done = lessons.filter((l) => view.progress[l.id]).length;
     const stops = level.stops.map((stop) => `<div class="path-stop${side++ % 2 ? " is-right" : ""}">${typeof stop === "string" ? unitHtml(units.find((u) => u.id === stop), view) : extraHtml(stop)}</div>`);
-    return `<section class="path-level is-${level.id}" aria-label="${level.title}"><div class="path-rule"><h3>${level.title}</h3><span>${done} of ${lessons.length}</span></div>${stops.join("")}</section>`;
+    return `<section class="path-level is-${level.id}" data-level="${level.id}" aria-label="${level.title}"><div class="path-rule"><h3>${level.title}</h3><span>${done} of ${lessons.length}</span></div>${stops.join("")}</section>`;
   }).join("")}`;
 }
 
@@ -99,13 +102,28 @@ function drawRoad() {
     return { x: icon.left + icon.width / 2 - box.left, y: icon.top + icon.height / 2 - box.top, end: stop.getBoundingClientRect().bottom - box.top, now: Boolean(stop.querySelector(".is-now")) };
   });
   const reached = nextLesson() ? stops.findIndex((s) => s.now) : stops.length;
-  svg.innerHTML = stops.slice(1).map((to, i) => {
+  // The line stops short of a level's name, so the word is never crossed out.
+  const names = [...list.querySelectorAll(".path-rule h3")].map((name) => { const r = name.getBoundingClientRect(); return `<rect x="${r.left - box.left - 8}" y="${r.top - box.top - 3}" width="${r.width + 16}" height="${r.height + 6}" rx="8"/>`; });
+  svg.innerHTML = `<mask id="path-names" maskUnits="userSpaceOnUse" x="0" y="0" width="${box.width}" height="${box.height}"><rect class="is-shown" width="${box.width}" height="${box.height}"/>${names.join("")}</mask><g mask="url(#path-names)">${stops.slice(1).map((to, i) => {
     const from = stops[i];
     const start = Math.max(from.y, from.end - 10); // past the lessons, if the topic is open
     const half = (start + to.y) / 2;
     return `<path d="M${from.x} ${from.y}V${start}C${from.x} ${half} ${to.x} ${half} ${to.x} ${to.y}"${i < reached ? ' class="is-walked"' : ""}/>`;
-  }).join("");
+  }).join("")}</g>`;
+  glow();
 }
+
+/** The page behind the path has a soft glow in the color of the level in view. */
+function glow() {
+  const levels = [...list.querySelectorAll(".path-level")];
+  const here = levels.findLast((l) => l.getBoundingClientRect().top < innerHeight * 0.55) || levels[0];
+  if (here) learn.dataset.glow = here.dataset.level;
+}
+let drawing = 0;
+addEventListener("scroll", () => {
+  if (learn.hidden || !setting("learnPath")) return;
+  drawing ||= requestAnimationFrame(() => { drawing = 0; glow(); });
+}, { passive: true });
 new ResizeObserver(drawRoad).observe(list);
 
 const iconOf = (unit) => list.querySelector(`[data-unit="${unit}"] .unit-icon`);
@@ -144,6 +162,8 @@ export function renderLearn() {
   byId("learn-view").setAttribute("aria-label", path ? "Show as a list" : "Show as a path");
   const view = { progress, next, now, path };
   list.classList.toggle("is-path", path);
+  list.classList.toggle("is-lively", lively());
+  if (!path) delete learn.dataset.glow;
   list.innerHTML = path ? pathHtml(view) : UNITS.map((unit) => unitHtml(unit, view)).join("");
   drawRoad();
 }
@@ -170,15 +190,55 @@ let openBot = () => {};
 /** Sets what a game's stop opens. */
 export const setLearnHooks = (hooks) => { openBot = hooks.openBot; };
 
+// How a topic's picture moves when it's tapped. Any other one hops.
+const MOVES = { scales: "rock", fork: "rock", compass: "spin", "shining-star": "spin", challenges: "spin", flag: "wave", rocket: "lift", "pawn-up": "lift", map: "unfold", book: "unfold" };
+const HEAD_START_MS = 180; // seen moving before what it opens covers it, as on Home
+
+function once(el, name, ms) {
+  el.classList.remove(name);
+  void el.offsetWidth; // start again if it's still moving
+  el.classList.add(name);
+  setTimeout(() => el.classList.remove(name), ms);
+}
+const movePicture = (stop) => {
+  const icon = stop.querySelector(".unit-icon");
+  const name = icon.querySelector("img")?.getAttribute("src").match(/([^/]+)\.svg$/)?.[1];
+  icon.dataset.move = MOVES[name] || "hop";
+  once(icon, "is-tapped", 750);
+};
+
+/** A topic that opened low on the screen comes up, so its lessons can be seen. */
+function reveal(unit) {
+  const box = unit.getBoundingClientRect();
+  const by = Math.min(box.bottom + 16 - innerHeight, box.top - 80);
+  if (unit.open && by > 0) window.scrollBy({ top: by, behavior: calm.matches ? "auto" : "smooth" });
+}
+
+let opening = false; // something tapped is about to open
 list.addEventListener("click", (e) => {
-  const button = e.target.closest("button");
+  const target = e.target.closest("button, summary");
+  if (!target || opening) return;
+  buzz("tap");
+  if (!setting("learnPath") || !lively()) { open(target); return; }
+  const stop = target.closest(".path-stop");
+  if (target.matches("summary")) { movePicture(stop); if (!target.parentElement.open) once(target.parentElement, "is-dealing", 1100); open(target); return; }
+  if (target.matches(".path-extra")) movePicture(stop); else once(target, "is-tapped", 450);
+  opening = true;
+  setTimeout(() => { opening = false; if (!learn.hidden) open(target); }, HEAD_START_MS);
+});
+
+/** Opens what was tapped: a lesson, a game, a challenge, or a topic's lessons. */
+function open(target) {
+  const button = target.closest("button");
   const lesson = button?.dataset.lesson || button?.dataset.start;
   if (lesson) { lastUnit = button.closest("[data-unit]").dataset.unit; startLesson(lesson); return; }
   if (button?.dataset.pathBot) { openBot(button.dataset.pathBot); return; }
   if (button?.dataset.pathBoss) { startBoss(button.dataset.pathBoss, { friendly: true }); return; }
-  const unit = e.target.closest("summary")?.parentElement;
-  if (unit) unitOpen.set(unit.dataset.unit, !unit.open); // the click is about to flip it
-});
+  const unit = target.closest("summary")?.parentElement;
+  if (!unit) return;
+  unitOpen.set(unit.dataset.unit, !unit.open); // the click is about to flip it
+  if (setting("learnPath")) setTimeout(() => reveal(unit), lively() ? 300 : 0);
+}
 byId("learn-view").addEventListener("click", () => {
   updateSettings({ learnPath: !setting("learnPath") });
   renderLearn();

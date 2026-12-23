@@ -105,6 +105,29 @@ test("winning the path's challenge ticks it, and leaves Challenges and its badge
   expect(await page.evaluate(() => localStorage.getItem("chessQuest_bosses"))).toBeNull();
 });
 
+test("the glow behind the path follows the level in view, and is only on the path", async ({ page }) => {
+  await openLearn(page);
+  await expect(page.locator("#learn")).toHaveAttribute("data-glow", "new");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator("#learn")).not.toHaveAttribute("data-glow", "new");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator("#learn")).toHaveAttribute("data-glow", "new");
+  expect(await wide(page)).toBeLessThanOrEqual(0);
+  // The line never crosses a level's name.
+  await expect(page.locator("#path-names rect")).toHaveCount(5);
+  await page.locator("#learn-view").click();
+  await expect(page.locator("#learn")).not.toHaveAttribute("data-glow", /./);
+});
+
+test("with less motion, or characters off, topics just open", async ({ page }) => {
+  await openLearn(page, { lessons: done(1) });
+  const topic = page.locator('[data-unit="capturing"]');
+  await topic.locator("> summary").click();
+  await expect(topic).toHaveAttribute("open", "");
+  await expect(topic).not.toHaveClass(/is-dealing/);
+  await expect(topic.locator(".lesson-node").last()).toBeInViewport();
+});
+
 test.describe("with motion", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" }, reducedMotion: "no-preference" });
   const finishTopic = async (page) => {
@@ -128,6 +151,33 @@ test.describe("with motion", () => {
     await page.locator("#learn-btn").click();
     await expect(page.locator("#learn")).toBeVisible();
     await expect(page.locator(".path-coach")).toHaveCount(0);
+  });
+
+  test("a tapped topic's picture moves and its lessons are dealt out; a double tap on a lesson opens it once", async ({ page }) => {
+    await page.addInitScript(() => { window.buzzes = 0; navigator.vibrate = () => { window.buzzes++; return true; }; });
+    await openLearn(page, { lessons: done(1) });
+    await page.evaluate(() => { window.buzzes = 0; });
+    const topic = page.locator('[data-unit="capturing"]');
+    await topic.locator("> summary").click();
+    await expect(topic).toHaveClass(/is-dealing/);
+    await expect(topic.locator(".unit-icon")).toHaveClass(/is-tapped/);
+    expect(await topic.locator(".lesson-node").last().evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await expect(topic).not.toHaveClass(/is-dealing/, { timeout: 3000 });
+    expect(await topic.locator(".lesson-node").last().evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await expect(topic.locator(".lesson-node").last()).toBeInViewport({ ratio: 0.9 });
+    expect(await page.evaluate(() => window.buzzes)).toBe(1);
+    const depth = await page.evaluate(() => history.length);
+    await topic.locator(".lesson-node").first().dblclick();
+    await expect(page.locator("#play")).toBeVisible();
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(depth + 2); // the lesson, and its tip
+  });
+
+  test("the game's stop hops, then the picker opens", async ({ page }) => {
+    await openLearn(page, { lessons: done(TOPICS(5)) });
+    await page.locator('[data-path-bot="pip"]').click();
+    await expect(page.locator('[data-path-bot="pip"] .unit-icon')).toHaveClass(/is-tapped/);
+    await expect(page.locator("#newgame-overlay")).toBeVisible();
   });
 
   test("with characters off, he stays away", async ({ page }) => {
