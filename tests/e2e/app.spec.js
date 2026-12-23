@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { openApp, square, tapMove, dragMove, pieceOn, pickLesson, hintedMove, openSettings, pickChallenge } from "./helpers.js";
+import { ALL_LESSONS } from "../../src/content/lessons.js";
 
 async function startGame(page, { level = "pip", color = "w" } = {}) {
   await page.locator("#new-game-btn").click();
