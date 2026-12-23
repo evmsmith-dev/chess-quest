@@ -40,6 +40,7 @@ export const UNITS = [
           "It can't jump over pieces. It captures an enemy piece by landing on its square.",
         ],
         tipFen: "8/8/8/8/3R4/8/8/8 w - - 0 1",
+        tipPath: ["d4", "d5", "d6", "d7", "d8"],
         tipHighlight: ["d1", "d2", "d3", "d5", "d6", "d7", "d8", "a4", "b4", "c4", "e4", "f4", "g4", "h4"],
         tasks: [
           { type: "stars", piece: "r", fen: "8/8/8/8/8/8/8/R7 w - - 0 1", stars: ["a8", "h8", "h1"], text: "Collect all the stars with your rook." },
@@ -55,6 +56,7 @@ export const UNITS = [
           "A bishop always stays on squares of one color. Each side has one bishop for the light squares and one for the dark squares.",
         ],
         tipFen: "8/8/8/8/3B4/8/8/8 w - - 0 1",
+        tipPath: ["d4", "e5", "f6", "g7", "h8"],
         tipHighlight: ["a1", "b2", "c3", "e5", "f6", "g7", "h8", "a7", "b6", "c5", "e3", "f2", "g1"],
         tasks: [
           { type: "stars", piece: "b", fen: "8/8/8/8/8/8/8/2B5 w - - 0 1", stars: ["h6", "f8", "a3"], text: "Collect all the stars with your bishop." },
@@ -70,6 +72,7 @@ export const UNITS = [
           "Like them, she can't jump over pieces.",
         ],
         tipFen: "8/8/8/8/3Q4/8/8/8 w - - 0 1",
+        tipPath: ["d4", "e4", "f4", "g4", "h4"],
         tipHighlight: ["d1", "d2", "d3", "d5", "d6", "d7", "d8", "a4", "b4", "c4", "e4", "f4", "g4", "h4", "a1", "b2", "c3", "e5", "f6", "g7", "h8", "a7", "b6", "c5", "e3", "f2", "g1"],
         tasks: [
           { type: "stars", piece: "q", fen: "8/8/8/8/8/8/8/3Q4 w - - 0 1", stars: ["d8", "h4", "a4"], text: "Collect all the stars with your queen." },
@@ -84,6 +87,7 @@ export const UNITS = [
           "The king is never captured. Instead, it may never move to a square where it could be captured. Protecting your king is the whole game!",
         ],
         tipFen: "8/8/8/8/3K4/8/8/8 w - - 0 1",
+        tipPath: ["d4", "d5"],
         tipHighlight: ["c3", "c4", "c5", "d3", "d5", "e3", "e4", "e5"],
         tasks: [
           { type: "stars", piece: "k", fen: "8/8/8/8/8/8/8/4K3 w - - 0 1", stars: ["e3", "g3"], text: "Collect the stars, one step at a time." },
@@ -98,6 +102,7 @@ export const UNITS = [
           "It's the only piece that can jump over other pieces. A knight always lands on a square of the other color.",
         ],
         tipFen: "8/8/8/8/3N4/8/8/8 w - - 0 1",
+        tipPath: ["d4", "d5", "d6", "e6"],
         tipHighlight: ["b3", "b5", "c2", "c6", "e2", "e6", "f3", "f5"],
         tasks: [
           { type: "stars", piece: "n", fen: "8/8/8/8/8/8/8/6N1 w - - 0 1", stars: ["f3", "e5", "f7"], text: "Hop to every star." },
@@ -113,6 +118,7 @@ export const UNITS = [
           "Pawns capture differently: one square diagonally forward. A pawn can't capture straight ahead, so a piece in front of it blocks it.",
         ],
         tipFen: "8/8/8/3p1p2/4P3/8/8/8 w - - 0 1",
+        tipPath: ["e4", "e5"],
         tipHighlight: ["e5", "d5", "f5"],
         tasks: [
           { type: "stars", piece: "p", fen: "8/8/8/8/8/8/4P3/8 w - - 0 1", stars: ["e4", "e6"], text: "Collect the stars. Your pawn hasn't moved yet, so it may jump two squares." },

@@ -3,7 +3,7 @@
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { formatClock, clockHtml, showClocks, lowTimeWarning } from "../lib/clock.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -615,7 +615,7 @@ function finished() {
       secondary: goalOf() ? ["🏠 Home", () => backToHome()] : ["🔍 Review game", reviewGame],
       primary: ["Rematch", () => (O?.rec?.rematch ? joinRematch(O.rec.rematch) : startRematch())],
     });
-  }, 600);
+  }, endPause(reason));
 }
 
 function opponentName() {

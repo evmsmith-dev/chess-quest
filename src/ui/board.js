@@ -7,6 +7,7 @@
 // and slide between squares; a drag lifts the piece above the finger so it stays visible.
 import { buzz } from "./haptics.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
+import { mateSquares } from "../chess/rules.js";
 import { TILT, cellAt, pieceBox, standAt, project, unproject } from "../lib/tilt.js";
 import { noInk, hasInk, withStroke, inkShapes, inkViewBox } from "../lib/ink.js";
 
@@ -54,6 +55,9 @@ onSettingsChange((settings, changes) => {
 
 export const squareName = (file, rank) => FILES[file] + (rank + 1);
 export const pieceName = (code) => `${code[0] === "w" ? "white" : "black"} ${NAMES[code[1].toLowerCase()]}`;
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const PROMOTE_TURN_MS = 520; // half of the spin, after the slide (styles.css)
 
 export class Board {
   /**
@@ -215,8 +219,12 @@ export class Board {
       old.delete(from);
       const captured = old.get(to);
       if (captured) { old.delete(to); this.takeOff(captured, animate, pieceEl); }
-      if (animate) this.nudge(pieceEl, "is-landing");
-      if (pieceEl.dataset.piece !== pieces[to]) pieceEl.innerHTML = pieceSvg((pieceEl.dataset.piece = pieces[to]));
+      const promoted = animate && !calm.matches && pieceEl.dataset.piece[1] === "p" && pieces[to][1] !== "p";
+      if (promoted) this.promote(pieceEl, pieces[to]);
+      else {
+        if (animate) this.nudge(pieceEl, "is-landing");
+        if (pieceEl.dataset.piece !== pieces[to]) pieceEl.innerHTML = pieceSvg((pieceEl.dataset.piece = pieces[to]));
+      }
       this.placeEl(pieceEl, to);
       next.set(to, pieceEl);
     }
@@ -253,12 +261,21 @@ export class Board {
     else this.removeEl(pieceEl, animate);
   }
 
-  /** A short movement of the piece's drawing, once: "is-landing" or "is-wobbling". */
-  nudge(pieceEl, name) {
-    pieceEl.classList.remove("is-landing", "is-wobbling");
+  /** A pawn that reached the last row spins once, and is the new piece when it has turned halfway. */
+  promote(pieceEl, code) {
+    pieceEl.dataset.piece = code;
+    this.nudge(pieceEl, "is-promoting", 1000);
+    const use = pieceEl.querySelector("use"); // changed in place, so the spin goes on
+    use.dataset.drawing = code;
+    setTimeout(() => use.setAttribute("href", pieceHref(use.dataset.drawing)), PROMOTE_TURN_MS);
+  }
+
+  /** A short movement of the piece's drawing, once: "is-landing", "is-wobbling" or "is-promoting". */
+  nudge(pieceEl, name, ms = 750) {
+    pieceEl.classList.remove("is-landing", "is-wobbling", "is-promoting");
     void pieceEl.offsetWidth;
     pieceEl.classList.add(name);
-    setTimeout(() => pieceEl.classList.remove(name), 750);
+    setTimeout(() => pieceEl.classList.remove(name), ms);
   }
 
   removeEl(pieceEl, animate) {
@@ -304,7 +321,15 @@ export class Board {
       button.classList.toggle("is-bad", [].concat(bad).includes(square));
       button.classList.toggle("is-premove", premoves.some((m) => m.from === square || m.to === square));
     }
-    if (check && check !== this.checked && this.pieceEls.has(check)) this.nudge(this.pieceEls.get(check), "is-wobbling");
+    // Checkmate: the squares he can't go to light up one after the other, and he tips over.
+    const mate = check ? mateSquares(this.pieces, check, lastMove) : null;
+    for (const [square, button] of Object.entries(this.squareEls)) {
+      const n = mate ? mate.indexOf(square) : -1;
+      button.classList.toggle("is-covered", n >= 0);
+      if (n >= 0) button.style.setProperty("--n", n); else button.style.removeProperty("--n");
+    }
+    for (const [square, pieceEl] of this.pieceEls) pieceEl.classList.toggle("is-tipped", Boolean(mate) && square === check);
+    if (check && !mate && check !== this.checked && this.pieceEls.has(check)) this.nudge(this.pieceEls.get(check), "is-wobbling");
     this.checked = check;
     this.showTick(tick);
     this.marks = Object.fromEntries(stars.map((s) => [s, { label: "star" }]));

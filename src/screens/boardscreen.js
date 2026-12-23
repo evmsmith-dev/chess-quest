@@ -524,6 +524,9 @@ let resultAction = null; // the button that was tapped
 let resultClosed = null; // what to do if none was
 
 /** The result pop-up. Called again while it's open, it shows the new result in place of the old one. */
+/** How long to look at a finished game before its end screen: longer for a checkmate, while the king tips over. */
+export const endPause = (reason) => (reason === "checkmate" && !still.matches ? 1700 : 700);
+
 /** What the end screen's best-move card shows. */
 export function setBestCard({ kind, html }) {
   byId("result-best").className = `best-card is-${kind}`;
@@ -531,6 +534,7 @@ export function setBestCard({ kind, html }) {
 }
 
 export function showResult({ emoji, title, text, stats = [], checks = [], stars = null, primary, secondary, rule, lesson, detail = "", saved = false, bot = null, best = null, onClose }) {
+  document.querySelector("#result-overlay .overlay-card").classList.remove("is-counting");
   byId("result-saved").hidden = !saved; // a game kept in Past games
   byId("result-emoji").textContent = emoji;
   // Stars land one at a time, in place of the picture.
@@ -581,6 +585,25 @@ export function showResult({ emoji, title, text, stats = [], checks = [], stars 
 }
 
 /** A static picture of a position, for the Rulebook and Tip Cards. */
+/** On a small example board, a faint copy of the piece on path[0] shows how it moves, once. */
+export function showPath(el, path) {
+  if (!el || !path || still.matches) return;
+  const at = (square) => [square.charCodeAt(0) - 97, 8 - square[1]];
+  const cell = ([c, r]) => el.children[r * 8 + c];
+  const [c0, r0] = at(path[0]);
+  const piece = cell([c0, r0]).querySelector("svg");
+  if (!piece) return;
+  const step = Math.min(240, 900 / (path.length - 1));
+  const ghost = document.createElement("div");
+  ghost.className = "path-ghost";
+  ghost.style.left = `${c0 * 12.5}%`;
+  ghost.style.top = `${r0 * 12.5}%`;
+  ghost.append(piece.cloneNode(true));
+  el.append(ghost);
+  const spots = path.slice(1).map((square) => { const [c, r] = at(square); return `translate(${(c - c0) * 100}%, ${(r - r0) * 100}%)`; });
+  ghost.animate([{ transform: "none", opacity: 0 }, ...spots.map((transform) => ({ transform, opacity: 0.65 })), { transform: spots.at(-1), opacity: 0.65 }, { transform: spots.at(-1), opacity: 0 }], { duration: step * (path.length + 1.5), delay: 550 }).finished.then(() => ghost.remove(), () => {});
+}
+
 export function miniBoard(fen, highlight = []) {
   const rows = fen.split(" ")[0].split("/");
   let html = '<div class="mini-board" role="img" aria-label="Example position">';

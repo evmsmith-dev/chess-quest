@@ -7,7 +7,7 @@
 //   { list: [{ code, side, friendId, same, level, puzzles, points, ms, misses, sent, seen, avatar, expires }],
 //     records: { [friend link]: { w, l, d, codes } }, dismissed: [codes], level }
 import { showResult, setMessage, setControls } from "./boardscreen.js";
-import { openDuel, startHere, playSolo, scoreDetail, pipRow } from "./duel.js";
+import { openDuel, startHere, playSolo, scoreDetail, countUp, pipRow } from "./duel.js";
 import { loadTrainer } from "./puzzle.js";
 import { friends, toast } from "./online.js";
 import { ROUNDS, LEVELS, duelState, saveDuel, soloPuzzles, levelFor, resultOf } from "../lib/duel.js";
@@ -543,7 +543,6 @@ function showOutcome(code) {
   waitingFor = null;
   const first = !entry.seen;
   if (first) keepEntry({ ...entry, seen: true });
-  if (first && winner === 0) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
   const theirs = recs.get(code)?.rematch;
   const waitingRematch = theirs && !entryOf(theirs) && !state().dismissed.includes(theirs);
   showResult({
@@ -557,6 +556,8 @@ function showOutcome(code) {
     primary: theirs && !waitingRematch ? null : [waitingRematch ? "Join rematch" : "Rematch", () => rematch(code)],
     onClose: toChallenges,
   });
+  // The first time it's seen: the scores count up, and then who won.
+  if (first) countUp(sides, () => { if (winner === 0) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true }); });
 }
 
 /** Five new puzzles against the same player, or theirs if they asked first. */

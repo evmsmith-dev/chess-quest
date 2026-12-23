@@ -343,6 +343,42 @@ function endTurn(got, message, tone) {
 }
 
 /** How it ended, for the result pop-up: both scores, puzzle by puzzle. `sides`: [{ name, face, points, ms, level }] */
+/**
+ * On an open end screen, both scores count up puzzle by puzzle and then the result shows. A tap
+ * skips to the end. `then` runs when it's over: at once on a phone that asks for less motion.
+ */
+export function countUp(sides, then) {
+  const card = document.querySelector("#result-overlay .overlay-card");
+  const totals = [...card.querySelectorAll(".duel-side strong")];
+  const rows = [...card.querySelectorAll(".duel-rounds li")];
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || totals.length !== 2) { then(); return; }
+  let round = 0;
+  let timer = 0;
+  const show = () => totals.forEach((el, i) => { el.textContent = sides[i].points.slice(0, round).reduce((a, b) => a + b, 0); });
+  const end = () => {
+    clearInterval(timer);
+    card.removeEventListener("pointerdown", end);
+    if (!totals[0].isConnected) return; // another result took its place
+    round = rows.length;
+    show();
+    rows.forEach((row) => row.classList.remove("is-waiting"));
+    card.classList.remove("is-counting");
+    if (!document.getElementById("result-overlay").hidden) then();
+  };
+  card.classList.add("is-counting");
+  rows.forEach((row) => row.classList.add("is-waiting"));
+  show();
+  card.addEventListener("pointerdown", end);
+  timer = setInterval(() => {
+    if (!totals[0].isConnected) { end(); return; }
+    if (round === rows.length) { end(); return; }
+    rows[round].classList.replace("is-waiting", "is-shown");
+    round++;
+    show();
+    totals.forEach((el, i) => { if (sides[i].points[round - 1]) { el.classList.remove("is-up"); void el.offsetWidth; el.classList.add("is-up"); } });
+  }, 290);
+}
+
 export function scoreDetail(sides, winner, extra = "") {
   const sum = (list) => list.reduce((a, b) => a + b, 0);
   const side = (i) => `<div class="duel-side${winner === i ? " is-winner" : ""}">${sides[i].face || ""}<span class="duel-name">${sides[i].name}</span><strong>${sum(sides[i].points)}</strong><small>${clock(sides[i].ms)} · ${LEVELS[sides[i].level].name}</small></div>`;
@@ -364,17 +400,18 @@ function finish() {
   T = null;
   drawScore();
   const { names, levels, points: got } = d;
-  if (winner !== null) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
   const wins = state.wins[0] + state.wins[1] > 1 ? `Duels won: ${names[0]} ${state.wins[0]}, ${names[1]} ${state.wins[1]}` : "";
+  const sides = [0, 1].map((i) => ({ name: names[i], points: got[i], ms: d.ms[i], level: levels[i] }));
   showResult({
     emoji: winner === null ? "🤝" : "🏆",
     title: winner === null ? "It's a tie!" : `${names[winner]} wins the duel!`,
     text: winner === null ? "The same points and the same time. Well played, both of you!"
       : byTime ? `The same points, and ${names[winner]} was quicker. Well played, both of you!` : `Well played, ${names[1 - winner]}!`,
-    detail: scoreDetail([0, 1].map((i) => ({ name: names[i], points: got[i], ms: d.ms[i], level: levels[i] })), winner, wins),
+    detail: scoreDetail(sides, winner, wins),
     secondary: ["Done", () => backTo("challenges")],
     // The other player starts the next one.
     primary: ["Rematch", () => begin({ names, levels, first: 1 - d.first })],
     onClose: () => backTo("challenges"),
   });
+  countUp(sides, () => { if (winner !== null) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true }); });
 }
