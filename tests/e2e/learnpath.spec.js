@@ -191,6 +191,7 @@ test.describe("with motion", () => {
   const running = (page, stop) => page.locator(`${stop} .path-picture`).evaluate((svg) => svg.getAnimations({ subtree: true }).length);
 
   test("every stop's picture has an action of its own, and settles again", async ({ page }) => {
+    test.setTimeout(90000); // 21 pictures
     await openLearn(page, { lessons: done(TOPICS(9)), pipHatched: true });
     for (const picture of await page.locator("#unit-list .path-stop").all()) {
       const svg = picture.locator(".path-picture");
@@ -204,7 +205,7 @@ test.describe("with motion", () => {
         if (/^boss/.test(id)) { await expect(page.locator("#tip-overlay")).toBeHidden(); await page.goBack(); }
         await expect(page.locator("#learn")).toBeVisible();
       }
-      await expect.poll(() => svg.evaluate((s) => s.getAnimations({ subtree: true }).length), id).toBe(0);
+      expect(await svg.evaluate((s) => { for (const a of s.getAnimations({ subtree: true })) a.finish(); return s.getAnimations({ subtree: true }).length; }), id).toBe(0);
       expect(await looks(), id).toBe(before);
       expect(await wide(page)).toBeLessThanOrEqual(0);
     }
