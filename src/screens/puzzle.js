@@ -176,7 +176,7 @@ function trainerTitle(change = 0) {
   if (level === before.level) { bar.style.width = `${points}%`; return; }
   // Up a level: full, the number flips, a star pops, and the bar starts again.
   bar.style.width = "100%";
-  setTimeout(() => { number.classList.add("is-flipping"); number.insertAdjacentHTML("afterend", '<svg class="level-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800 6.900-.9z"/></svg>'); }, 450);
+  setTimeout(() => { play("star"); buzz("level"); number.classList.add("is-flipping"); number.insertAdjacentHTML("afterend", '<svg class="level-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800 6.900-.9z"/></svg>'); }, 450);
   setTimeout(() => {
     number.textContent = level;
     bar.style.transition = "none";

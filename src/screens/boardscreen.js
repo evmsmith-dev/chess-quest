@@ -484,7 +484,7 @@ export function hideBoard(hidden = true) {
 /** Sound and vibration for a chess.js move. */
 export function feelMove(move, inCheck) {
   if (inCheck) { play("check"); buzz("check"); }
-  else if (move.promotion) { play("promote"); buzz("land"); }
+  else if (move.promotion) { play("promote"); buzz("promote"); }
   else if (move.flags.includes("k") || move.flags.includes("q")) { play("castle"); buzz("land"); }
   else if (move.captured) { play("capture"); buzz("capture"); }
   else { play("move"); buzz("land"); }

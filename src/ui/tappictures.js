@@ -4,6 +4,7 @@
 import { TAP_PICTURES } from "../content/tap-pictures.js";
 import { LIVE_FACES } from "../content/live-faces.js";
 import { liveliness, ownIds, liveDrawing } from "./characters.js";
+import { buzz } from "./haptics.js";
 import { cheer } from "./homelife.js";
 
 const HEAD_START_MS = 180; // seen moving before anything covers it
@@ -36,6 +37,7 @@ document.addEventListener("click", (event) => {
   if (through === button) return;
   if (button.querySelector(".tap-picture")) { event.stopImmediatePropagation(); event.preventDefault(); return; } // tapped twice
   if (!move(button)) return;
+  buzz("tap");
   event.stopImmediatePropagation();
   event.preventDefault();
   setTimeout(() => {

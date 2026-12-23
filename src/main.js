@@ -1173,6 +1173,7 @@ function nextBanner() {
   banner.classList.toggle("no-coach-banner", !entry.coach || !setting("coach"));
   banner.hidden = false;
   play("correct");
+  if (entry.coach) buzz("badge");
   bannerHide = setTimeout(nextBanner, entry.ms);
 }
 byId("badge-banner-close").addEventListener("click", nextBanner);

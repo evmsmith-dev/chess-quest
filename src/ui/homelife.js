@@ -5,6 +5,7 @@
 // One small thing at a time, and only for a while after Home comes up (IDLE_MS): apart from
 // blinking, Home is still again after that. Nothing here changes where anything on Home is.
 import { liveliness, liveDrawing } from "./characters.js";
+import { buzz } from "./haptics.js";
 import { homeIcon } from "./faces.js";
 import { anyOpen } from "./overlays.js";
 import { helloLine } from "../lib/path.js";
@@ -114,7 +115,7 @@ let grewAt = 0;
  */
 export function streakFlame(streak) {
   if (!byId("home").hidden) {
-    if (seen !== null && streak > seen && moves()) { from = seen; grewAt = Date.now(); }
+    if (seen !== null && streak > seen && moves()) { from = seen; grewAt = Date.now(); setTimeout(() => buzz("streak"), 550); }
     seen = streak;
   }
   const ago = Date.now() - grewAt;

@@ -15,10 +15,15 @@ export const PATTERNS = {
   win: [50, 60, 110],
   lose: 150,
   check: [40, 50, 75],
+  promote: [50, 370, 70], // a pawn is set down, then turns into the new piece
+  topple: [90, 60, 45], // the checkmated king lands on his side
+  level: [45, 50, 75], // a new trainer level
+  badge: [45, 60, 45],
+  streak: [45, 50, 70], // the flame grows
   low: [60, 80, 60], // a clock drops under 20 seconds
   turn: [80, 80, 80], // "your move" while the app is in the background
 };
-const IPHONE_TICKS = new Set(["tap", "land", "capture", "win"]);
+const IPHONE_TICKS = new Set(["tap", "land", "capture", "win", "topple", "level", "badge", "streak"]);
 
 let iphoneSwitch = null;
 
