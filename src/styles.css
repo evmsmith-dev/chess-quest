@@ -392,7 +392,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .how-picture { width: 48px; height: 48px; flex: none; display: grid; place-items: center; font-size: 2rem; }
 .how-picture .bot-img { width: 48px; height: 48px; }
 .set-emoji .bot-img { width: 42px; height: 42px; display: block; margin: 0 auto; }
-.review-saved .bot-img, #set-drill .bot-img, .heading-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
+.review-saved .bot-img, .heading-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 /* The Puzzle trainer's level, under its title: tapping it opens the player's record (44px to tap). */
 #play-sub:has(.level-btn) { overflow: visible; }
 .level-btn { position: relative; border: 0; padding: 0; background: none; color: inherit; font: inherit; white-space: nowrap; }
@@ -801,6 +801,10 @@ html.no-coords .coord { display: none; }
   position: absolute; top: 10px; right: 10px; width: 44px; height: 44px;
   border: 0; border-radius: 50%; background: var(--primary-soft); font-weight: 700; font-size: 1.05rem;
 }
+/* A pop-up's title and ✕ stay put while a long one scrolls under them. */
+.overlay-card { --top: 22px; --side: 20px; scroll-padding-top: 64px; }
+.overlay-card:not(.look-card) > .overlay-close:has(+ h2) { position: sticky; top: calc(10px - var(--top)); right: auto; z-index: 6; float: right; margin: calc(10px - var(--top)) calc(10px - var(--side)) -36px 0; }
+.overlay-card:not(.look-card) > .overlay-close + h2 { position: sticky; top: calc(-1 * var(--top)); z-index: 5; margin: calc(-1 * var(--top)) calc(-1 * var(--side)) 2px; padding: var(--top) 62px 8px var(--side); background: var(--card); box-shadow: 0 -2px 0 var(--card); /* no hairline above it on screens with fractional pixels */ }
 .overlay-note { color: var(--muted); margin: 0 0 12px; }
 .setting-label { font-weight: 600; margin: 12px 0 8px; }
 .settings-note { color: var(--muted); font-size: 0.9rem; margin: 16px 0 0; line-height: 1.4; }
@@ -893,7 +897,7 @@ html.no-coords .coord { display: none; }
 .setting-row::after, .setting-fold summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--primary); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .setting-row::after { transform: rotate(-45deg); }
 .setting-fold[open] summary::after { transform: rotate(-135deg); }
-.fold-emoji { width: 44px; flex: none; text-align: center; font-size: 1.35rem; }
+.fold-icon { flex: none; width: 38px; height: 38px; margin: 0 3px; object-fit: contain; }
 .fold-text { flex: 1; min-width: 0; line-height: 1.25; }
 .fold-text strong { display: block; font-weight: 600; }
 .fold-text small { color: var(--muted); font-size: 0.82rem; }
@@ -1081,6 +1085,9 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 
 .menu-list { display: grid; gap: 8px; }
 .menu-item { min-height: 52px; border: 0; border-radius: 14px; background: var(--bg); text-align: left; padding: 10px 16px; font-weight: 600; font-size: 1.05rem; }
+.menu-item:has(> .control-text), .install-setting-btn:has(> .line-icon) { display: flex; align-items: center; gap: 12px; }
+.install-setting-btn:has(> .line-icon) { justify-content: center; gap: 9px; padding: 6px 14px; line-height: 1.25; }
+.menu-item > :is(.line-icon, .bot-img) { flex: none; width: 1.45em; height: 1.45em; color: var(--primary); }
 .menu-item small { display: block; font-weight: 400; color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
 
 .tip-card .tip-kicker { margin: 0 0 2px; font-weight: 700; color: var(--primary); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.06em; }
@@ -1228,7 +1235,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .message.is-task { font-size: 1rem; }
   .control { min-height: 44px; font-size: 0.95rem; }
   .bar-caps .cap { width: 18px; height: 18px; }
-  .overlay-card { padding: 16px 16px 14px; }
+  .overlay-card { padding: 16px 16px 14px; --top: 16px; --side: 16px; }
   #newgame-overlay .overlay-card { width: min(100%, 720px); }
   .newgame-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   /* Smaller tiles, so all three rows show above the Play button. */

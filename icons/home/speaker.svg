@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a speaker, for Sound and vibration. Original drawing. -->
+<defs><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M20 78 Q20 66 32 66 H58 L100 30 Q112 22 112 38 V162 Q112 178 100 170 L58 134 H32 Q20 134 20 122 Z" fill="url(#r3b9be0)"/><path d="M132 74 Q150 100 132 126" stroke="#ffc83d" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M156 48 Q190 100 156 152" stroke="#ffc83d" stroke-width="15" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="84" rx="16" ry="7" fill="#fff" opacity=".3" transform="rotate(-20 50 84)"/>
+</svg>

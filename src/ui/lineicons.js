@@ -28,9 +28,24 @@ const ICONS = {
   "◀": '<path d="M17 4.500v15L5 12z"/>',
   "🗑": '<path d="M4 7h16M9.500 7V4h5v3M6.500 7l1 13h9l1-13"/>',
   "👀": `<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.500"${DOT}/>`,
+  "💾": '<path d="M12 3v10M7.500 9 12 13.500 16.500 9"/><path d="M4 14v4.500A2.500 2.500 0 0 0 6.500 21h11a2.500 2.500 0 0 0 2.500-2.500V14"/>', // saved to a file
+  "📂": '<path d="M3 18V6.500A1.500 1.500 0 0 1 4.500 5H9l2.500 3h7A1.500 1.500 0 0 1 20 9.500V11"/><path d="M3 18.500 6 11h16l-3 7.500a1.500 1.500 0 0 1-1.400 1H4.200A1.200 1.200 0 0 1 3 18.500z"/>',
+  "📲": '<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M12 7v7M9 11.500l3 3 3-3"/>',
+  "🔒": '<rect x="4.500" y="10.500" width="15" height="10.500" rx="2.500"/><path d="M8 10.500V7a4 4 0 0 1 8 0v3.500M12 14.500v2.500"/>',
+  "🔔": '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15z"/><path d="M10 21h4M12 5V3"/>',
+  "🔕": '<path d="M6 16.500V11c0-1 .2-1.900.6-2.700M9 5.800A6 6 0 0 1 18 11v4M4.500 18H16M10 21h4M3.500 3.500l17 17"/>',
+  "🔀": '<path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c1.700 0 2.900-1.200 3.900-2.700M13.500 9.700C14.500 8.200 15.800 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  "🎨": `<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M4 12h16M12 4v16"/><path d="M12 4h6a2 2 0 0 1 2 2v6h-8zM12 12v8H6a2 2 0 0 1-2-2v-6z"${DOT}/>`, // a board
+  "✋": '<path d="M9 13V5.500a1.700 1.700 0 0 1 3.400 0V11"/><path d="M12.400 11.500a1.600 1.600 0 0 1 3.200 0v.7a1.600 1.600 0 0 1 3.200 0V16c0 3.300-2 5.500-5.300 5.500-2.500 0-3.900-1-5.100-3l-2.700-4.300c-.8-1.500 1-2.600 2.100-1.400L9 14.200"/>', // a hand tapping
   "↩︎": '<path d="M8 5 4 9.500 8 14"/><path d="M4 9.500h10a5 5 0 0 1 0 10h-3"/>',
+  "↩": '<path d="M8 5 4 9.500 8 14"/><path d="M4 9.500h10a5 5 0 0 1 0 10h-3"/>',
 };
 const FIRST = Object.keys(ICONS).sort((a, b) => b.length - a.length);
+
+/** Draws the signs of buttons written in index.html. */
+export function drawLabels(selector) {
+  for (const button of document.querySelectorAll(selector)) button.innerHTML = iconLabel(button.innerHTML.trim());
+}
 
 /** A button's label with its sign drawn. Labels that are HTML already are left alone. */
 export function iconLabel(label) {
