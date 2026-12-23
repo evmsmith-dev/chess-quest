@@ -1121,6 +1121,8 @@ const setSizes = () => Object.fromEntries(SETS.map((s) => [s.id, puzzleList(s.id
 
 /** A badge's picture: its drawing, or the bot for a "win against" badge. */
 const badgePicture = (badge) => (badge.bot ? botFace(badge.bot) : `<img class="bot-img" src="icons/${badge.icon}.svg" alt="" decoding="sync" draggable="false">`);
+/** The badge's own shape, so light can cross it (.badge-new in styles.css). */
+const badgeMask = (badge) => `style="--shape: url('icons/${badge.bot ? `characters/${badge.bot}` : badge.icon}.svg')"`;
 function runBadgeCheck() {
   if (!puzzlesReady) return; // set sizes are needed first
   const { fresh, first } = checkBadges(setSizes());
@@ -1128,7 +1130,7 @@ function runBadgeCheck() {
     // Progress from before badges existed: one summary, not a flood.
     showBadgeBanner(`<strong>${homeIcon("badges")} You've already earned ${fresh.length} badge${fresh.length === 1 ? "" : "s"}!</strong><small>${cheer()}Tap to see them.</small>`);
   } else {
-    for (const badge of fresh) showBadgeBanner(`<strong>${badgePicture(badge)} Badge earned: ${badge.title}</strong><small>${cheer()}Tap to see all your badges.</small>`);
+    for (const badge of fresh) showBadgeBanner(`<strong><span class="badge-new is-swinging" ${badgeMask(badge)}>${badgePicture(badge)}</span> Badge earned: ${badge.title}</strong><small>${cheer()}Tap to see all your badges.</small>`);
   }
   if (fresh.length) {
     if (currentScreen() === "home") renderHome();
@@ -1185,6 +1187,9 @@ function openAchievements() {
 function renderAchievements() {
   const earned = earnedBadges() || {};
   const count = BADGES.filter((b) => earned[b.id]).length;
+  // Badges not seen on this page yet catch the light once.
+  const seen = readJson("badgesSeen", null) ?? Date.now() - 864e5;
+  writeJson("badgesSeen", Date.now());
   document.querySelector("#achievements .coach-row").classList.toggle("no-coach", !setting("coach"));
   byId("achievements-intro").textContent = !setting("coach") ? `${count} of ${BADGES.length} badges earned.` : count === 0
     ? "Every badge here is a chess skill. Let's earn the first one together!"
@@ -1197,7 +1202,7 @@ function renderAchievements() {
     return `<section class="badge-group"><h3>${group} · ${got} of ${list.length}</h3><div class="badge-grid">${list.map((b) => {
       const when = earned[b.id];
       return `<div class="badge ${when ? "is-earned" : "is-locked"}" data-badge="${b.id}">
-        <span class="badge-picture" aria-hidden="true">${badgePicture(b)}</span>
+        <span class="badge-picture" aria-hidden="true">${when > seen ? `<span class="badge-new" ${badgeMask(b)}>${badgePicture(b)}</span>` : badgePicture(b)}</span>
         <span class="badge-title">${when ? "" : '<span class="visually-hidden">Locked: </span>'}${b.title}</span>
         <span class="badge-hint">${when ? `Earned ${new Date(when).toLocaleDateString()}` : b.hint}</span>
       </div>`;

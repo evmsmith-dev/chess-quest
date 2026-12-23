@@ -179,3 +179,26 @@ test("nothing scrolls or overflows during a duel, also with long names", async (
   await page.locator("#duel-next").click();
   expect(await sideways()).toEqual([]);
 });
+
+test.describe("with motion", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" }, reducedMotion: "no-preference" });
+  test("the scores count up puzzle by puzzle, then the winner shows; a tap skips ahead", async ({ page }) => {
+    test.slow();
+    await openApp(page, { clock: false });
+    await start(page);
+    for (let turn = 0; turn < 10; turn++) {
+      await page.locator("#duel-go").click();
+      await expect(page.locator("#duel-skip")).toBeEnabled();
+      if (turn === 0) await solve(page); else await skip(page);
+      await page.locator("#duel-next").click();
+    }
+    const card = page.locator("#result-overlay .overlay-card");
+    await expect(card).toHaveClass(/is-counting/);
+    await expect(page.locator("#result-title")).toHaveCSS("opacity", "0");
+    await expect(card).not.toHaveClass(/is-counting/, { timeout: 5000 });
+    await expect(page.locator(".duel-side strong")).toHaveText(["2", "0"]);
+    await expect(page.locator(".duel-rounds .is-waiting")).toHaveCount(0);
+    await expect(page.locator("#result-title")).toHaveText("Ana wins the duel!");
+    await expect(page.locator("#result-title")).toHaveCSS("opacity", "1");
+  });
+});

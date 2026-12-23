@@ -44,6 +44,27 @@ export function checkSquare(game) {
   return null;
 }
 
+/**
+ * If the king on `king` is checkmated: his square and the ones beside him that he'd still be taken
+ * on (not the ones his own pieces fill). Null if he can get out. `lastMove` [from, to] matters for
+ * one way out, taking en passant.
+ */
+export function mateSquares(pieces, king, lastMove = []) {
+  const color = pieces[king]?.[0];
+  const [from, to] = lastMove;
+  const jumped = pieces[to]?.[1] === "p" && from?.[0] === to[0] && Math.abs(from[1] - to[1]) === 2;
+  const rows = [8, 7, 6, 5, 4, 3, 2, 1].map((rank) => [..."abcdefgh"].map((f) => { const p = pieces[f + rank]; return !p ? "1" : p[0] === "w" ? p[1].toUpperCase() : p[1]; }).join("").replace(/1+/g, (ones) => ones.length));
+  try {
+    if (!new Chess(`${rows.join("/")} ${color} - ${jumped ? `${to[0]}${(Number(from[1]) + Number(to[1])) / 2}` : "-"} 0 1`).isCheckmate()) return null;
+  } catch { return null; } // a lesson's board without both kings
+  const around = [];
+  for (const df of [-1, 0, 1]) for (const dr of [-1, 0, 1]) {
+    const square = String.fromCharCode(king.charCodeAt(0) + df) + (Number(king[1]) + dr);
+    if ((df || dr) && /^[a-h][1-8]$/.test(square) && pieces[square]?.[0] !== color) around.push(square);
+  }
+  return [king, ...around];
+}
+
 const HOW_IT_MOVES = {
   p: "Pawns move straight ahead one square (two on their first move) and capture one square diagonally forward.",
   n: "Knights move in an L: two squares one way, then one square to the side. They can jump over pieces.",

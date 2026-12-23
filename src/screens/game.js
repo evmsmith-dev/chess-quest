@@ -4,7 +4,7 @@
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions, worksInBackground } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setBestCard, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setBestCard, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -545,7 +545,7 @@ function finishIfOver(forced) {
       primary: next ? [`Play ${next.name} next ➜`, () => newGame({ ...g, level: next.id, coach: next.helpers, undo: next.helpers, hints: next.helpers, color: g.color })] : ["Rematch", rematchNow],
     });
     setMessage(won ? "You won! 🎉" : outcome.reason === "timeoutDraw" ? "Time ran out: it's a draw." : draw ? drawMessage(outcome.reason) : `${bot.name} won this time.`);
-  }, 700);
+  }, endPause(outcome.reason));
   return true;
 }
 
@@ -567,7 +567,7 @@ function practiceOver(outcome) {
       : practiceResult(draw ? "draw" : won ? "won" : "lost", howItWent(from.past, g.color), { bot: BOT[g.level].name, ply });
     showResult({ ...said, rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined, secondary: ["See replay", goBack], primary: ["↺ Try again", restart] });
     setMessage(draw ? drawMessage(outcome.reason) : friend ? `${label(winner)} wins! 🎉` : won ? "You won! 🎉" : `${BOT[g.level].name} won this time.`);
-  }, 700);
+  }, endPause(outcome.reason));
 }
 
 // ---------- The clock (bot games, if chosen in the picker) ----------
@@ -642,7 +642,7 @@ function friendResult(outcome) {
       primary: ["Rematch", rematch],
     });
     setMessage(draw ? drawMessage(outcome.reason) : `${label(winner)} wins! 🎉`);
-  }, 700);
+  }, endPause(outcome.reason));
 }
 
 function undo() {

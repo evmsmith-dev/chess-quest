@@ -159,12 +159,32 @@ function recordTrainer(clean) {
   return after.rating - before.rating;
 }
 
-function trainerTitle() {
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** The level and its bar. `change`: points just won, so the bar is seen to fill (and the level to go up). */
+function trainerTitle(change = 0) {
   const s = trainerState();
-  const { level, points } = trainerLevel(s.rating);
+  const now = trainerLevel(s.rating);
+  const before = change > 0 && !calm.matches ? trainerLevel(s.rating - change) : now;
+  const { level, points } = now;
   setTitle("Puzzle trainer", "", homeIcon("puzzle"));
-  document.getElementById("play-sub").innerHTML = `<button type="button" class="level-btn" id="trainer-level-btn">Level ${level}<span class="level-bar" role="img" aria-label="${points}% of the way to the next level"><span style="width:${points}%"></span></span>${s.streak ? `🔥&nbsp;${s.streak}<span class="wide-only">&nbsp;in a row</span>` : ""}<span class="visually-hidden">: your record</span></button>`;
+  document.getElementById("play-sub").innerHTML = `<button type="button" class="level-btn" id="trainer-level-btn">Level <span class="level-number">${before.level}</span><span class="level-bar" role="img" aria-label="${points}% of the way to the next level"><span style="width:${before.points}%"></span></span>${s.streak ? `🔥&nbsp;${s.streak}<span class="wide-only">&nbsp;in a row</span>` : ""}<span class="visually-hidden">: your record</span></button>`;
   document.getElementById("play-rules-btn").setAttribute("aria-label", "How the Puzzle trainer works");
+  if (before === now) return;
+  const bar = document.querySelector("#trainer-level-btn .level-bar > span");
+  const number = document.querySelector("#trainer-level-btn .level-number");
+  void bar.offsetWidth;
+  if (level === before.level) { bar.style.width = `${points}%`; return; }
+  // Up a level: full, the number flips, a star pops, and the bar starts again.
+  bar.style.width = "100%";
+  setTimeout(() => { number.classList.add("is-flipping"); number.insertAdjacentHTML("afterend", '<svg class="level-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800 6.900-.9z"/></svg>'); }, 450);
+  setTimeout(() => {
+    number.textContent = level;
+    bar.style.transition = "none";
+    bar.style.width = "0";
+    void bar.offsetWidth;
+    bar.style.transition = "";
+    bar.style.width = `${points}%`;
+  }, 700);
 }
 
 /** After a puzzle: a new level, or the points and how many are left to the next one. */
@@ -525,7 +545,7 @@ function solved(move, { forced = false } = {}) {
     const { line } = P.puzzle;
     const own = line.length > 1 || `${move.from}${move.to}` === line[0].slice(0, 4);
     const theme = own && THEME_NAME[P.trainer.puzzle.theme];
-    trainerTitle();
+    trainerTitle(change);
     setMessage(`🎉 ${move.san}${P.game.isCheckmate() ? " is checkmate" : forced ? " forces checkmate" : ""}! ${clean ? "First try." : "Solved!"}${theme && !P.trainer.puzzle.theme.startsWith("mate") ? ` That was ${theme}.` : P.trainer.puzzle.theme === "defend" ? " You held on." : ""} <span class="task-meta">${levelNews(change)}</span>`, "good");
     controls(true);
     document.getElementById("ctl-next")?.focus({ preventScroll: true });

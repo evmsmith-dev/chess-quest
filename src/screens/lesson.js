@@ -9,7 +9,7 @@ import { bossById, bossStars, ADVANCED_BOSSES } from "../content/bosses.js";
 import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
+import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, endPause, showPath, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
 import { forcedPromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
 import { TACTIC_LESSON } from "../lib/tactics.js";
@@ -82,15 +82,21 @@ function bossWon(boss, used) {
   setMessage(`✅ ${what} in ${used} move${used === 1 ? "" : "s"}! ${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}`, "good");
   const again = { label: "↺ Try again", onClick: () => startTask(0) };
   setControls([again, { label: "🎯 Challenges", kind: "primary", onClick: () => backTo("challenges") }]);
-  showResult({
-    emoji: stars === 3 ? "🏆" : "🎉",
-    title: "Boss beaten!",
-    stars,
-    text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}`,
-    stats: [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
-    secondary: ["↺ Try again", () => startTask(0)],
-    primary: ["Back to Challenges", () => backTo("challenges")],
-  });
+  const token = L.token;
+  const show = () => {
+    if (!L || L.token !== token) return; // left, or trying again already
+    showResult({
+      emoji: stars === 3 ? "🏆" : "🎉",
+      title: "Boss beaten!",
+      stars,
+      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}`,
+      stats: [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
+      secondary: ["↺ Try again", () => startTask(0)],
+      primary: ["Back to Challenges", () => backTo("challenges")],
+    });
+  };
+  const pause = boss.goal === "mate" ? endPause("checkmate") - endPause("") : 0;
+  if (pause) setTimeout(show, pause); else show();
 }
 
 /** An opening boss's 10 moves are played: the report card. */
@@ -134,6 +140,7 @@ export function showTip(then) {
   byId("tip-coach-line").textContent = coachLine("tip");
   byId("tip-overlay").classList.toggle("no-coach", !setting("coach"));
   byId("tip-body").innerHTML = lesson.tip.map((p) => `<p>${p}</p>`).join("") + (lesson.tipFen ? miniBoard(lesson.tipFen, lesson.tipHighlight || []) : "");
+  showPath(byId("tip-body").querySelector(".mini-board"), lesson.tipPath);
   openOverlay("tip-overlay", { onClose: () => then?.() });
 }
 
