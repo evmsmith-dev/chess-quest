@@ -1497,3 +1497,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 
 /* A pop-up that just opened: extra taps don't press its buttons (openOverlay, settle). */
 .is-settling .overlay-card :is(button, summary) { pointer-events: none; }
+
+/* "You're White." at the start of a task, with that king in the player's own pieces. */
+.you-are { white-space: nowrap; }
+.you-are > svg { width: 1.7em; height: 1.7em; margin: -0.5em 0.2em -0.45em -0.15em; vertical-align: 0; }

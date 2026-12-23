@@ -3,7 +3,7 @@ import { drawnIcon } from "../ui/faces.js";
 import { markPath } from "../lib/path.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, gameOutcome, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove } from "../chess/bot.js";
-import { starTargets, starMove, starPar, judgeMove, taskStartFen, parseUci } from "../lib/tasks.js";
+import { starTargets, starMove, starPar, judgeMove, taskStartFen, parseUci, askWithColor } from "../lib/tasks.js";
 import { ALL_LESSONS } from "../content/lessons.js";
 import { botById } from "../content/bots.js";
 import { bossById, bossStars, ADVANCED_BOSSES } from "../content/bosses.js";
@@ -11,6 +11,7 @@ import { holdResult, materialLead, takeable } from "../lib/hold.js";
 import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
+import { pieceSvg } from "../ui/board.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, endPause, showPath, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
 import { forcedPromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
@@ -290,6 +291,12 @@ const HOW = {
 
 // ---------- One move ----------
 
+/** The task's text as it's first shown: "You're White." with that king, in the player's own pieces. */
+function asks(task) {
+  const { color, lead, rest } = askWithColor(task);
+  return color ? `<span class="you-are">${pieceSvg(`${color}k`)}<strong>${lead}</strong></span>${/^[,;]/.test(rest) ? "" : " "}${rest}` : rest;
+}
+
 function moveTask(task) {
   const startFen = taskStartFen(task);
   let game = new Chess(startFen);
@@ -301,7 +308,7 @@ function moveTask(task) {
     board.setPieces(piecesFromFen(game.fen()), { animate: false });
     board.setHighlights({ check: checkSquare(game) });
     board.setMovable(color);
-    setMessage(task.text, "task");
+    setMessage(asks(task), "task");
   };
   if (task.pre) {
     // Show the other side's move first.
@@ -316,7 +323,7 @@ function moveTask(task) {
       board.setHighlights({ lastMove: [m.from, m.to] });
       play("move");
       board.setMovable(color);
-      setMessage(task.text, "task");
+      setMessage(asks(task), "task");
     }, 700);
   } else ready();
   const hinter = createHinter({ tactics: Object.values(TACTIC_LESSON).includes(L.lesson.id) });
@@ -381,7 +388,7 @@ function quizTask(task) {
     board.setHighlights({ hint: task.highlight || [] });
     board.setMovable(null);
   } else hideBoard(true);
-  setMessage(`<strong class="quiz-q">${task.text}</strong>`, "task");
+  setMessage(`<strong class="quiz-q">${asks(task)}</strong>`, "task");
   const wrongTried = new Set();
   const render = () => setControls([
     { label: "💡 Tip card", onClick: () => showTip() },
@@ -418,7 +425,7 @@ function playTask(task) {
   const earlier = [];
   board.setOrientation(color);
   const used = () => Math.ceil(game.history().length / 2); // the player moves first
-  const status = () => `${task.text}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}${task.par ? ` · ⭐⭐⭐ in ${task.par}` : task.method ? " · ⭐⭐⭐ without hints" : ""}</span>`;
+  const status = () => `${asks(task)}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}${task.par ? ` · ⭐⭐⭐ in ${task.par}` : task.method ? " · ⭐⭐⭐ without hints" : ""}</span>`;
   const won = (text) => (L.onPlayWon ? L.onPlayWon(used(), text) : succeed(text));
   const show = (move) => {
     board.setPieces(piecesFromFen(game.fen()), { moves: move ? animationFor(move) : [], animate: Boolean(move) });

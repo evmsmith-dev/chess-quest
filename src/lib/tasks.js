@@ -168,3 +168,23 @@ export function judgePuzzleMove(puzzle, index, fen, uci) {
 }
 
 export { parse as parseUci, moveFrom };
+
+/**
+ * What a task asks, starting with the color the player has, as { color, lead, rest }: lead is
+ * "You're White." and rest the task. `color` is null where there's nothing to say: only one side is
+ * on the board, or a quiz that isn't about the player's own pieces. (A player couldn't tell which
+ * color was theirs, right after a task with the other one.)
+ */
+export function askWithColor(task) {
+  const { text } = task;
+  const [pieces] = (task.fen || "").split(" ");
+  if (!/[a-z]/.test(pieces) || !/[A-Z]/.test(pieces) || task.type === "stars") return { color: null, lead: "", rest: text };
+  if (task.type === "quiz" && !/\byour?\b|\byou're\b/i.test([text, ...task.options].join(" "))) return { color: null, lead: "", rest: text };
+  const color = taskStartFen(task).split(" ")[1];
+  const own = `You're ${color === "w" ? "White" : "Black"}`;
+  if (text.startsWith(own)) { // written into the task already: "You're Black. …", "You're White, and …"
+    const rest = text.slice(own.length);
+    return rest.startsWith(". ") ? { color, lead: `${own}.`, rest: rest.slice(2) } : { color, lead: own, rest };
+  }
+  return { color, lead: `${own}.`, rest: text };
+}
