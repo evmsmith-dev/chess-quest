@@ -151,6 +151,17 @@ export function capturedPieces(game, from = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/
   return out;
 }
 
+/**
+ * How far the material bar reaches towards its end, 0 to 1. The lead
+ * is measured against all that's left on the board, so against a lone king it's always full. (The
+ * square root makes an early lead easy to see: a knight up at the start reaches 20%, not 4%.)
+ */
+export function materialReach(game) {
+  let left = 0;
+  for (const row of game.board()) for (const cell of row) if (cell) left += PIECE_VALUE[cell.type];
+  return left ? Math.sqrt(Math.abs(materialBalance(game)) / left) : 0;
+}
+
 /** Material balance in pawns from White's view. */
 export function materialBalance(game) {
   let total = 0;
