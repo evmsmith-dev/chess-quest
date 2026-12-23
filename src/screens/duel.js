@@ -374,6 +374,7 @@ export function countUp(sides, then) {
     if (round === rows.length) { end(); return; }
     rows[round].classList.replace("is-waiting", "is-shown");
     round++;
+    play("tick");
     show();
     totals.forEach((el, i) => { if (sides[i].points[round - 1]) { el.classList.remove("is-up"); void el.offsetWidth; el.classList.add("is-up"); } });
   }, 290);

@@ -78,6 +78,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.55; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 [hidden] { display: none !important; }
+#opening { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: #1f5c45; transition: opacity 0.3s, visibility 0s 0.3s; animation: opening-over 0s 8s forwards; }
+#opening img { transition: transform 0.3s; }
+.is-ready #opening { opacity: 0; visibility: hidden; pointer-events: none; } .is-ready #opening img { transform: scale(1.12); }
+@keyframes opening-over { to { opacity: 0; visibility: hidden; } } /* never in the way, whatever happens */
+@media (display-mode: browser) { #opening { display: none; } } /* a tab has no opening screen to carry on from */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .screen {
@@ -249,6 +254,20 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .live-face.is-asleep :is(.open, .lids) { animation: none; } .live-face.is-asleep .open { opacity: 0; } .live-face.is-asleep .lids { opacity: 1; }
 .live-face.is-waking .up { animation: wake 0.5s; }
 @keyframes wake { 40% { transform: translateY(-14px) scale(1.05); } 70% { transform: translateY(3px); } }
+/* Tap pictures (src/ui/tappictures.js): each moves once. */
+.tap-picture { overflow: visible; } .tap-picture g { transform-box: view-box; }
+.tap-picture .land { animation: tap-land 0.7s cubic-bezier(0.3, 0.5, 0.3, 1); } @keyframes tap-land { to { transform: translateX(200px); } }
+.tap-picture .left { transform-origin: 64px 184px; animation: tap-lean 0.5s; --lean: 8deg; } .tap-picture .right { transform-origin: 138px 176px; animation: tap-lean 0.5s; --lean: -8deg; } @keyframes tap-lean { 40%, 60% { transform: rotate(var(--lean)); } }
+.tap-picture .tassel { transform-origin: 166px 104px; animation: tap-swing 0.75s; --far: 34deg; } .tap-picture .medal { transform-origin: 100px 8px; animation: tap-swing 0.75s; --far: 18deg; }
+@keyframes tap-swing { 20% { transform: rotate(var(--far)); } 48% { transform: rotate(calc(var(--far) * -0.7)); } 74% { transform: rotate(calc(var(--far) * 0.3)); } }
+.tap-picture .dart { animation: tap-dart 0.22s ease-in; } @keyframes tap-dart { from { transform: translate(70px, -70px); opacity: 0; } } .tap-picture .target { transform-origin: 94px 102px; animation: tap-hit 0.3s 0.2s; } @keyframes tap-hit { 25% { transform: translate(-7px, 6px); } 60% { transform: translate(4px, -3px); } }
+.tap-picture .bolt { transform-origin: 100px 100px; animation: tap-flash 0.45s; } @keyframes tap-flash { 35% { transform: scale(1.12); filter: brightness(1.45); } }
+.tap-picture .bar { transform-origin: 100px 184px; animation: tap-grow 0.32s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; } .tap-picture .bar + .bar { animation-delay: 0.09s; } .tap-picture .bar + .bar + .bar { animation-delay: 0.18s; } @keyframes tap-grow { from { transform: scaleY(0.12); } }
+.tap-picture .page { transform-origin: 100px 100px; opacity: 0; animation: tap-page 0.5s ease-in-out; } @keyframes tap-page { 0% { transform: none; opacity: 1; } 50% { transform: scaleX(0.02) skewY(-7deg); } 99% { transform: scaleX(-1); opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
+.tap-picture .back { transform-origin: 100px 176px; animation: tap-lean 0.55s; --lean: 16deg; } .tap-picture .front { transform-origin: 100px 176px; animation: tap-lean 0.55s; --lean: -11deg; }
+.tap-picture .piece { transform-origin: 100px 118px; animation: tap-fit 0.42s cubic-bezier(0.3, 1.4, 0.5, 1); } @keyframes tap-fit { from { transform: translate(26px, -24px) rotate(16deg); } }
+.tap-picture .arrow { transform-origin: 100px 98px; animation: tap-turn 0.55s cubic-bezier(0.4, 0, 0.3, 1); } @keyframes tap-turn { from { transform: rotate(360deg); } } .tap-picture .gear { transform-origin: 100px 98px; animation: tap-gear 0.5s cubic-bezier(0.4, 0, 0.3, 1); } @keyframes tap-gear { from { transform: rotate(-90deg); } }
+.tap-picture .one { animation: tap-meet 0.4s; --to: 12px; } .tap-picture .two { animation: tap-meet 0.4s; --to: -12px; } @keyframes tap-meet { 45% { transform: translate(var(--to), var(--to)); } }
 .live-face.is-flapping .wing { animation: live-flap 0.16s 4 alternate; }
 /* Friend here and Online: drawn in the same style (icons/play, made by scripts/icons/make.py). */
 .play-choice-icon { width: 2.2rem; height: 2.2rem; margin: -0.1rem 0; }
@@ -1236,7 +1255,10 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .past-tabs button.is-on { background: var(--primary); color: var(--bg); }
 .past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .past-day { margin: 8px 4px 0; color: var(--muted); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
-.past-row { display: flex; align-items: stretch; gap: 6px; }
+.past-row { position: relative; display: flex; align-items: stretch; gap: 6px; touch-action: pan-y; }
+.past-row.is-swiping > button { transform: translateX(var(--dx, 0)); } .past-row.is-back > button { transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.past-behind { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; border-radius: 16px; background: var(--danger-soft); color: var(--danger); visibility: hidden; }
+.is-swiping > .past-behind { visibility: visible; } .past-behind svg { width: 26px; height: 26px; transition: transform 0.15s; } .is-far > .past-behind svg { transform: scale(1.35); }
 .past-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); text-align: left; }
 .past-face { flex: none; display: inline-flex; }
 .past-face img { width: 34px; height: 34px; }

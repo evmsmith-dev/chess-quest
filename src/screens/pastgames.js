@@ -68,7 +68,7 @@ function renderList() {
   byId("past-edit").hidden = !all.length;
   byId("past-edit").textContent = editing ? "Done" : "Edit";
   byId("past-edit").setAttribute("aria-pressed", String(editing));
-  byId("past-intro").textContent = editing ? "Tap the bin beside a game to delete it from this device." : "Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game.";
+  byId("past-intro").textContent = editing ? "Tap the bin beside a game to delete it from this device." : "Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game. Swipe one left to delete it.";
   const deleteAll = byId("past-delete-all");
   deleteAll.hidden = !editing || !games.some((g) => !g.kept);
   deleteAll.textContent = `Delete all${KIND[filter]} games`;
@@ -102,10 +102,10 @@ export function openPastGames() {
 }
 
 /** Asks first, every time (the owner's choice). */
-function askDelete(game) {
+function askDelete(game, focusBack = () => byId("past-edit").focus()) {
   const who = game.mode === "friend" ? `${nameOf(game, "w")} vs ${nameOf(game, "b")}` : `against ${nameOf(game, game.you === "w" ? "b" : "w")}`;
   const text = `The game ${who} (${dayOf(game.date)}, ${resultOf(game).text}) will be gone from this device for good.${game.kept ? " You kept this one with ★." : ""} Your rating and badges don't change.`;
-  confirm("Delete this game?", text, "Delete", () => { deletePastGames([game.id]); renderList(); byId("past-edit").focus(); }, "Keep it");
+  confirm("Delete this game?", text, "Delete", () => { deletePastGames([game.id]); renderList(); focusBack(); }, "Keep it");
 }
 
 /** Every game in the open tab, but not the ones kept with ★. */
@@ -138,6 +138,53 @@ byId("past-games").addEventListener("click", (e) => {
   const open = e.target.closest("[data-past-game]");
   if (open) watch(open.dataset.pastGame);
 });
+
+// Swiping a game to the left shows a bin behind it. Far enough, and it asks to delete it, like the
+// bin in Edit does; the game slides back while it asks. Touch only: Edit works for everyone.
+const SWIPE_ASK = 0.32; // of the row's width
+let swipe = null; // { row, id, x, y, dx, on }
+let swiped = false; // the tap that ends a swipe doesn't open the game
+const endSwipe = () => {
+  if (!swipe) return;
+  const { row, on } = swipe;
+  swipe = null;
+  row.classList.remove("is-swiping", "is-far");
+  row.style.removeProperty("--dx");
+  if (on) { row.classList.add("is-back"); setTimeout(() => row.classList.remove("is-back"), 260); }
+};
+byId("past-list").addEventListener("pointerdown", (e) => {
+  swiped = false;
+  const row = e.target.closest(".past-row");
+  if (!row || editing || e.pointerType === "mouse" || !e.isPrimary) return;
+  swipe = { row, id: row.querySelector("[data-past-game]").dataset.pastGame, pointer: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+});
+byId("past-list").addEventListener("pointermove", (e) => {
+  if (!swipe || e.pointerId !== swipe.pointer) return;
+  const dx = Math.min(0, e.clientX - swipe.x);
+  if (!swipe.on) {
+    if (Math.abs(e.clientY - swipe.y) > 12) { swipe = null; return; } // scrolling
+    if (dx > -12) return;
+    swipe.on = true;
+    swipe.row.setPointerCapture?.(e.pointerId);
+    if (!swipe.row.querySelector(".past-behind")) swipe.row.insertAdjacentHTML("afterbegin", `<span class="past-behind" aria-hidden="true">${BIN}</span>`);
+    swipe.row.classList.add("is-swiping");
+  }
+  swipe.dx = dx;
+  const far = -dx > swipe.row.offsetWidth * SWIPE_ASK;
+  if (far && !swipe.row.classList.contains("is-far")) buzz("tap");
+  swipe.row.classList.toggle("is-far", far);
+  swipe.row.style.setProperty("--dx", `${dx}px`);
+});
+byId("past-list").addEventListener("pointerup", () => {
+  if (!swipe?.on) { swipe = null; return; }
+  swiped = true;
+  setTimeout(() => { swiped = false; }, 350);
+  const game = swipe.row.classList.contains("is-far") && findPastGame(swipe.id);
+  endSwipe();
+  if (game) askDelete(game);
+});
+byId("past-list").addEventListener("pointercancel", endSwipe); // the page took over, to scroll
+byId("past-list").addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); swiped = false; } }, true);
 
 // ---------- Watching a game ----------
 

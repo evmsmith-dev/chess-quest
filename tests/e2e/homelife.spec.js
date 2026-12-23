@@ -47,6 +47,7 @@ test.describe("with motion", () => {
     await expect(page.locator('[data-path="puzzle"] .streak-roll')).toHaveText("23");
     await page.waitForTimeout(1800);
     await page.locator("#learn-btn").click();
+    await expect(page.locator("#learn")).toBeVisible();
     await page.goBack();
     await expect(page.locator('[data-path="puzzle"] .streak-flame.is-growing')).toHaveCount(0);
     await expect(page.locator('[data-path="puzzle"] .path-streak')).toHaveText("3");

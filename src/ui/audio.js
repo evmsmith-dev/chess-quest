@@ -69,14 +69,32 @@ function knock({ start = 0, decay = 0.05, gain = 0.35, freq = 1500, q = 2.5 }) {
   src.stop(t + decay + 0.05);
 }
 
+/**
+ * A piece of wood set down on wood: the tap of the felt, then the board ringing for a moment at a
+ * few pitches that don't line up, the way wood does (a drum or a bell would line up). A phone's
+ * speaker can't play the lowest one well, so the higher ones carry it. `pitch` is the
+ * lowest one: a heavier piece is lower. Never quite the same twice, like a real one.
+ */
+function wood({ start = 0, pitch = 330, gain = 0.4, length = 1 }) {
+  const p = pitch * (0.97 + Math.random() * 0.06);
+  knock({ start, freq: p * 6.5, decay: 0.018 * length, gain: gain * 0.7, q: 0.9 });
+  tone({ start, freq: p, attack: 0.002, decay: 0.12 * length, gain, to: p * 0.94 });
+  tone({ start, freq: p * 2.57, attack: 0.001, decay: 0.08 * length, gain: gain * 0.6 });
+  tone({ start, freq: p * 4.9, attack: 0.001, decay: 0.045 * length, gain: gain * 0.32 });
+}
+
 const SOUNDS = {
-  // A wooden piece set down.
-  move: () => { knock({ freq: 1300, decay: 0.05 }); tone({ freq: 220, decay: 0.06, gain: 0.1 }); },
-  // A capture: two knocks, a little heavier.
-  capture: () => { knock({ freq: 900, decay: 0.07, gain: 0.45 }); knock({ start: 0.05, freq: 1500, decay: 0.05, gain: 0.3 }); },
-  castle: () => { knock({ freq: 1300, decay: 0.05 }); knock({ start: 0.09, freq: 1200, decay: 0.05 }); },
-  check: () => { knock({ freq: 1200, decay: 0.05 }); tone({ freq: 880, decay: 0.25, gain: 0.12, type: "triangle" }); },
-  promote: () => [523, 659, 784].forEach((f, i) => tone({ freq: f, start: i * 0.07, decay: 0.25, gain: 0.12, type: "triangle" })),
+  move: () => wood({ pitch: 340 }),
+  // Lower and longer, with the taken piece knocked aside.
+  capture: () => { wood({ pitch: 205, gain: 0.5, length: 1.5 }); wood({ start: 0.055, pitch: 430, gain: 0.2, length: 0.8 }); },
+  castle: () => { wood({ pitch: 340 }); wood({ start: 0.1, pitch: 285 }); },
+  // The checkmated king tips over: he lands on his side and rocks once.
+  topple: () => { wood({ pitch: 175, gain: 0.5, length: 1.7 }); wood({ start: 0.13, pitch: 230, gain: 0.22 }); },
+  // One puzzle's points in a duel.
+  tick: () => wood({ pitch: 520, gain: 0.16, length: 0.7 }),
+  check: () => { wood({ pitch: 340 }); tone({ freq: 880, decay: 0.25, gain: 0.12, type: "triangle" }); },
+  // The pawn is set down, then three notes as it turns into the new piece.
+  promote: () => { wood({ pitch: 340 }); [523, 659, 784].forEach((f, i) => tone({ freq: f, start: 0.42 + i * 0.07, decay: 0.25, gain: 0.12, type: "triangle" })); },
   illegal: () => tone({ freq: 180, decay: 0.12, gain: 0.12, type: "square", to: 140 }),
   star: () => tone({ freq: 1318, decay: 0.3, gain: 0.12, type: "triangle", to: 1760 }),
   correct: () => { tone({ freq: 784, decay: 0.18, gain: 0.14, type: "triangle" }); tone({ freq: 1175, start: 0.1, decay: 0.35, gain: 0.14, type: "triangle" }); },

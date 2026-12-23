@@ -6,6 +6,7 @@
 // piece, then Enter on a square; arrow keys move between squares). Pieces sit in their own layer
 // and slide between squares; a drag lifts the piece above the finger so it stays visible.
 import { buzz } from "./haptics.js";
+import { play } from "./audio.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { mateSquares } from "../chess/rules.js";
 import { TILT, cellAt, pieceBox, standAt, project, unproject } from "../lib/tilt.js";
@@ -57,6 +58,7 @@ export const squareName = (file, rank) => FILES[file] + (rank + 1);
 export const pieceName = (code) => `${code[0] === "w" ? "white" : "black"} ${NAMES[code[1].toLowerCase()]}`;
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const TIP_LANDS_MS = 1080; // when the king hits the board (tip-over in styles.css)
 const PROMOTE_TURN_MS = 520; // half of the spin, after the slide (styles.css)
 
 export class Board {
@@ -210,6 +212,7 @@ export class Board {
    * those pieces slide instead of jumping (a castling move lists the king and the rook).
    */
   setPieces(pieces, { moves = [], animate = true } = {}) {
+    this.settled = animate; // the position was just moved into, not set up
     this.layer.classList.toggle("no-anim", !animate);
     const next = new Map();
     const old = new Map(this.pieceEls);
@@ -328,7 +331,13 @@ export class Board {
       button.classList.toggle("is-covered", n >= 0);
       if (n >= 0) button.style.setProperty("--n", n); else button.style.removeProperty("--n");
     }
-    for (const [square, pieceEl] of this.pieceEls) pieceEl.classList.toggle("is-tipped", Boolean(mate) && square === check);
+    for (const [square, pieceEl] of this.pieceEls) {
+      const falls = Boolean(mate) && square === check;
+      if (falls && !pieceEl.classList.contains("is-tipped") && this.settled && !calm.matches) {
+        setTimeout(() => { if (pieceEl.isConnected && pieceEl.classList.contains("is-tipped")) { play("topple"); buzz("topple"); } }, TIP_LANDS_MS);
+      }
+      pieceEl.classList.toggle("is-tipped", falls);
+    }
     if (check && !mate && check !== this.checked && this.pieceEls.has(check)) this.nudge(this.pieceEls.get(check), "is-wobbling");
     this.checked = check;
     this.showTick(tick);
