@@ -72,4 +72,14 @@ export const LESSON_ART = {
   "open-files": "bp . bp / . wr . / wp . wp",
   "good-bishops": "bp . bp / . bb . / . . wb",
   "weak-pawns": ". bp . / . . . / wn . wr",
+
+  "weak-king": ". bk . / . . bp / wq . .",
+  "greek-gift": ". bk . / . . wb / . wn .",
+  "pawn-storm": ". bk . / . wp wp / . . .",
+  "defend-attack": ". bk . / bp bp . / . . wq",
+
+  "queen-vs-pawn": ". wq . / . bp . / . bk .",
+  "triangulation": "bk . . / wp . . / . . wk",
+  "reti": ". . wk / wp . . / . . bp",
+  "opposite-bishops": "bb . . / . bp . / . . wb",
 };
