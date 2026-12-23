@@ -5,7 +5,9 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { botMove, bestMove } from "../chess/bot.js";
 import { starTargets, starMove, starPar, judgeMove, taskStartFen, parseUci } from "../lib/tasks.js";
 import { ALL_LESSONS } from "../content/lessons.js";
+import { botById } from "../content/bots.js";
 import { bossById, bossStars, ADVANCED_BOSSES } from "../content/bosses.js";
+import { holdResult, materialLead, takeable } from "../lib/hold.js";
 import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
@@ -62,7 +64,7 @@ export function startBoss(id, { friendly = false } = {}) {
   if (!boss) return;
   const opening = boss.goal === "opening";
   const advanced = id.startsWith("boss-") && ADVANCED_BOSSES.some((b) => b.id === id);
-  const lesson = { id, title: boss.title, unit: { title: friendly ? "Challenge" : opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, tellWhenLost: boss.tellWhenLost, clues: boss.clues }] };
+  const lesson = { id, title: boss.title, unit: { title: friendly ? "Challenge" : opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, tellWhenLost: boss.tellWhenLost, clues: boss.clues, method: boss.method, opponent: boss.opponent }] };
   L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, friendly, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
@@ -71,7 +73,8 @@ export function startBoss(id, { friendly = false } = {}) {
 }
 
 function bossWon(boss, used) {
-  const stars = bossStars(boss, used);
+  const holding = boss.goal === "hold"; // a draw: stars are for doing it without hints
+  const stars = bossStars(boss, used, L.hints);
   const { friendly } = L;
   const all = friendly ? learnWins() : bossProgress();
   const before = all[boss.id];
@@ -84,7 +87,8 @@ function bossWon(boss, used) {
   play("win");
   buzz("win");
   window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
-  const what = boss.goal === "mate" ? "Checkmate" : "Promoted";
+  const what = boss.goal === "mate" ? "Checkmate" : holding ? "Saved" : "Promoted";
+  const toDo = holding ? "Do it without hints for 3 stars." : `Do it in ${boss.par} or fewer for 3 stars.`;
   setMessage(`✅ ${what} in ${used} move${used === 1 ? "" : "s"}! ${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}`, "good");
   const again = { label: "↺ Try again", onClick: () => startTask(0) };
   setControls([again, friendly ? { label: "Back to Learn", kind: "primary", onClick: () => backTo("learn") } : { label: "🎯 Challenges", kind: "primary", onClick: () => backTo("challenges") }]);
@@ -95,8 +99,8 @@ function bossWon(boss, used) {
       emoji: stars === 3 ? "🏆" : "🎉",
       title: friendly ? "You did it!" : "Boss beaten!",
       stars,
-      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}${friendly ? " For a harder defense, try it in Challenges." : ""}`,
-      stats: [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
+      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : toDo}${friendly ? " For a harder defense, try it in Challenges." : ""}`,
+      stats: holding ? [["Moves", used], ["Hints", L.hints], ["3 stars", "no hints"]] : [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
       secondary: ["↺ Try again", () => startTask(0)],
       primary: friendly ? ["Back to Learn", () => backTo("learn")] : ["Back to Challenges", () => backTo("challenges")],
     });
@@ -409,9 +413,12 @@ function playTask(task) {
   let thinking = false;
   let lost = false; // no sure way to promote is left (only tracked with task.tellWhenLost)
   const token = L.token;
+  const startLead = materialLead(game, color); // for "hold"
+  L.hints = 0;
+  const earlier = [];
   board.setOrientation(color);
   const used = () => Math.ceil(game.history().length / 2); // the player moves first
-  const status = () => `${task.text}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}${task.par ? ` · ⭐⭐⭐ in ${task.par}` : ""}</span>`;
+  const status = () => `${task.text}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}${task.par ? ` · ⭐⭐⭐ in ${task.par}` : task.method ? " · ⭐⭐⭐ without hints" : ""}</span>`;
   const won = (text) => (L.onPlayWon ? L.onPlayWon(used(), text) : succeed(text));
   const show = (move) => {
     board.setPieces(piecesFromFen(game.fen()), { moves: move ? animationFor(move) : [], animate: Boolean(move) });
@@ -426,11 +433,22 @@ function playTask(task) {
     miss(text);
     taskControls([{ label: "↺ Try again", kind: "primary", onClick: restart }]);
   };
+  /** "Hold the draw": ends the task if it's saved or lost. */
+  const held = (move) => {
+    const result = holdResult(game, move, color, startLead);
+    if (!result) return false;
+    const why = { mated: "That's checkmate.", promoted: "The pawn promoted.", behind: "You've lost a piece, so there's no holding on." };
+    if (result === "saved") won(task.success || "Held: it's a draw!");
+    else fail(`${why[result]} Try again: ${task.failText || "keep your king in front of the pawn."}`);
+    return true;
+  };
   const hinter = createHinter();
   let best = { fen: null, move: null }; // the move being hinted at, so each step is about the same one
   const hint = async () => {
     if (thinking || game.turn() !== color) return;
     const fen = game.fen();
+    L.hints++;
+    if (task.method) { hinter(game, [], { method: task.method }); return; } // the way to do it, in words
     const clue = task.clues?.[fen.split(" ")[0]];
     if (best.fen !== fen) {
       // The bot's engine doesn't look far enough ahead for a pawn breakthrough, so check that exactly.
@@ -466,6 +484,7 @@ function playTask(task) {
         promotion = await choosePromotion(color);
         if (!promotion) { show(); return; }
       }
+      const before = game.fen();
       const move = game.move({ from, to, promotion });
       show(move);
       feelMove(move, game.inCheck());
@@ -477,7 +496,7 @@ function playTask(task) {
         return;
       }
       if (task.goal === "hold") {
-        if (outcome) { won(task.success || "Held: it's a draw!"); return; }
+        if (held(move)) return;
         if (used() >= task.moves) { won(task.success || `You held for ${task.moves} moves!`); return; }
       } else if (task.goal === "opening") {
         if (outcome?.reason === "checkmate") { L.onOpeningDone(game, color); return; }
@@ -490,7 +509,9 @@ function playTask(task) {
       thinking = true;
       board.setMovable(null);
       setMessage(status(), "task");
-      const uci = await botMove(game.fen(), [], L.friendly ? "pip" : task.goal === "opening" ? "beginner" : "intermediate");
+      earlier.push(before); // so the bot doesn't repeat itself into a draw it doesn't want
+      const engine = L.friendly ? botById("pip").engine : task.opponent || { level: task.goal === "opening" ? "beginner" : "intermediate" };
+      const uci = await botMove(game.fen(), task.goal === "hold" ? earlier : [], engine.level, engine);
       await new Promise((r) => setTimeout(r, 350));
       if (!L || L.token !== token) return;
       thinking = false;
@@ -499,11 +520,13 @@ function playTask(task) {
       feelMove(reply, game.inCheck());
       const after = gameOutcome(game);
       if (task.goal === "hold") {
-        if (reply.promotion) { fail("The pawn promoted. Try again: keep your king in front of the pawn."); return; }
-        if (after) { won(task.success || "Held: it's a draw!"); return; }
+        if (held(reply)) return;
       } else if (task.goal === "opening") {
         if (after) { fail(after.reason === "checkmate" ? "Checkmated! Try again: castle early and watch f7." : "The game ended in a draw. Try again!"); return; }
         if (used() >= task.moves) { L.onOpeningDone(game, color); return; }
+      } else if (task.goal === "mate" && reply.promotion && !takeable(game, reply.to)) {
+        fail("The pawn became a queen. Try again: keep checking, so it never gets the time.");
+        return;
       } else if (after) {
         fail(task.goal === "promote" ? "Your pawn is gone, so it's a draw. Try again: keep the pawn protected." : "The game ended in a draw. Try again!");
         return;

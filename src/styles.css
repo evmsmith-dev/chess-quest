@@ -94,7 +94,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* Menu pages: a very faint chessboard behind everything, to fill the empty spaces. Never where there's a
    real board (games, lessons, puzzles). Learn's path has its own glow instead. */
 :is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow]))::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; --square: rgb(32 92 69 / 0.035);
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; --square: rgb(32 92 69 / 0.07);
   background: conic-gradient(var(--square) 25%, transparent 0 50%, var(--square) 0 75%, transparent 0) 50% 0 / 112px 112px;
 }
 :root[data-theme="dark"] :is(#home, #challenges, #achievements, #past-games, #rules, #learn)::before { --square: rgb(157 210 184 / 0.035); }
@@ -379,7 +379,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .is-path { --walked: #3f9d68; }
 :root[data-theme="dark"] .is-path { --walked: #4fb477; }
 .path-level { position: relative; --level: #1f6b45; }
-.path-level.is-beginner { --level: #1d5f96; } .path-level.is-intermediate { --level: #9a4d12; } .path-level.is-advanced { --level: #5b43a8; }
+.path-level.is-beginner { --level: #1d5f96; } .path-level.is-intermediate { --level: #8c440d; } .path-level.is-advanced { --level: #5b43a8; }
 :root[data-theme="dark"] .path-level { --level: #8fdcae; }
 :root[data-theme="dark"] .path-level.is-beginner { --level: #7cc0f2; } :root[data-theme="dark"] .path-level.is-intermediate { --level: #f6ad80; } :root[data-theme="dark"] .path-level.is-advanced { --level: #c9b6fa; }
 .path-rule { display: flex; align-items: center; gap: 12px; padding: 6px 4px; margin: 10px 0; color: var(--muted); font-size: 0.95rem; }
@@ -426,9 +426,9 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 
 /* Behind the path: small dots and a soft glow in the color of the level in view. */
 @property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
-#learn[data-glow] { --glow: rgb(79 180 119 / 0.17); --dots: rgb(32 92 69 / 0.13); --muted: #4a6359; transition: --glow 0.8s; }
-#learn[data-glow="beginner"] { --glow: rgb(59 155 224 / 0.17); } #learn[data-glow="intermediate"] { --glow: rgb(240 138 75 / 0.17); } #learn[data-glow="advanced"] { --glow: rgb(155 123 224 / 0.18); }
-:root[data-theme="dark"] #learn[data-glow] { --dots: rgb(157 210 184 / 0.13); --muted: #9dbbad; }
+#learn[data-glow] { --glow: rgb(79 180 119 / var(--strength)); --strength: 0.28; --dots: rgb(32 92 69 / 0.2); --muted: #41574e; transition: --glow 0.8s; }
+#learn[data-glow="beginner"] { --glow: rgb(59 155 224 / var(--strength)); } #learn[data-glow="intermediate"] { --glow: rgb(240 138 75 / var(--strength)); } #learn[data-glow="advanced"] { --glow: rgb(155 123 224 / var(--strength)); }
+:root[data-theme="dark"] #learn[data-glow] { --strength: 0.17; --dots: rgb(157 210 184 / 0.13); --muted: #9dbbad; }
 #learn[data-glow]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(var(--dots) 1.3px, transparent 1.6px) 0 0 / 22px 22px, radial-gradient(95% 45% at 12% 18%, var(--glow), transparent), radial-gradient(100% 55% at 88% 80%, var(--glow), transparent); }
 #learn[data-glow] .is-path .is-learned small { color: var(--done-text, #1f5c45); }
 :root[data-theme="dark"] #learn[data-glow] { --done-text: #6fd0a6; }
