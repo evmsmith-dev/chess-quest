@@ -71,14 +71,13 @@ test("other winning moves are listed on the player's steps, are legal, and are n
     p.line.forEach((uci, step) => {
       const where = `${p.fen} step ${step + 1}`;
       const fen = game.fen();
-      const last = step === p.line.length - 1;
       const listed = ["accept", "forced", "also"].flatMap((key) => (p[key]?.[step] || []).map((move) => [key, move]));
       if (step % 2) assert.equal(listed.length, 0, `${where}: the opponent's move`);
       assert.equal(new Set([uci, ...listed.map(([, move]) => move)]).size, listed.length + 1, `${where}: listed twice`);
       for (const [key, move] of listed) {
         const after = new Chess(fen);
         assert.ok(play(after, move), `${where} ${move}`);
-        const want = after.isCheckmate() ? "done" : key === "accept" ? (last ? "done" : "ok") : key;
+        const want = after.isCheckmate() ? "done" : key === "accept" ? "done" : key;
         assert.equal(judgePuzzleMove(p, step, fen, move), want, `${where} ${move}`);
         if (key === "also") also++;
       }
@@ -86,6 +85,28 @@ test("other winning moves are listed on the player's steps, are legal, and are n
     });
   }
   assert.ok(also > 1000, `${also} listed: has scripts/also-trainer-puzzles.mjs been run on new puzzles?`);
+});
+
+test("after any move that goes on, the rest of the line can still be played", () => {
+  // It once couldn't: an equally good move partway through went on with a reply that was no longer
+  // possible, and the board froze (a duel then sent four scores).
+  let equal = 0;
+  for (const p of PUZZLES) {
+    const game = new Chess(p.fen);
+    p.line.forEach((uci, step) => {
+      if (step % 2 === 0 && step < p.line.length - 1) {
+        const fen = game.fen();
+        for (const move of [uci, ...(p.accept?.[step] || [])]) {
+          equal += move !== uci;
+          if (judgePuzzleMove(p, step, fen, move) !== "ok") continue;
+          const next = new Chess(fen);
+          for (const m of [move, ...p.line.slice(step + 1)]) assert.ok(play(next, m), `${p.fen}: ${m} after ${move}`);
+        }
+      }
+      play(game, uci);
+    });
+  }
+  assert.ok(equal > 100);
 });
 
 test("the reported puzzle: saving the rook, or taking with the bishop, wins too; leaving the rook to be taken doesn't", () => {

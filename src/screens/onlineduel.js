@@ -513,7 +513,7 @@ function showWaiting(code) {
   showResult({
     emoji: "👏",
     title: entry.sent ? `Your ${pointsText(total(entry.points))} ${total(entry.points) === 1 ? "is" : "are"} in!` : `You scored ${pointsText(total(entry.points))}!`,
-    text: !entry.sent ? "They couldn't be sent yet. Chess Quest sends them by itself once you're back online."
+    text: !entry.sent ? `They couldn't be sent yet. ${isOffline() ? "Chess Quest sends them by itself once you're back online." : "Chess Quest keeps trying by itself while it's open."}`
       : known ? `Now it's ${name}'s turn. You'll see who won here and on Home once they've played.`
         : "Send the code or the link to a friend. You'll see who won here and on Home once they've played.",
     detail: pipRow(entry.points) + wait,
