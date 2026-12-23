@@ -87,7 +87,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 }
 
 /* Screens slide in from the right, and away again (slide() in src/ui/overlays.js). */
-html.is-sliding { overflow-x: clip; }
+html.is-sliding, html.is-sliding body { overflow-x: clip; }
 .screen.is-leaving { position: fixed; right: auto; bottom: auto; max-width: none; margin: 0; pointer-events: none; }
 .screen.is-coming { position: relative; } .board-screen.is-coming { position: fixed; }
 .is-coming.is-forward, .is-leaving.is-back { z-index: 3; min-height: 100vh; background: var(--bg); }

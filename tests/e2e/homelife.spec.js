@@ -92,6 +92,20 @@ test.describe("with motion", () => {
     await expect(page.locator(".play-choice-faces img")).toHaveCount(3);
   });
 
+  test("Pip in a game is painted, with his other copy on the hidden Home", async ({ page }) => {
+    await openApp(page, { clock: false, storage: { ...PLAYER(), current: { level: "pip", color: "w", coach: false, undo: true, hints: false, moves: ["e2e4", "e7e5"] } } });
+    await expect(faces(page)).toHaveCount(3);
+    await page.locator("#continue-btn").click();
+    const face = page.locator("#bar-top .live-face");
+    await expect(face).toBeVisible();
+    const { twice, lost } = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll(".live-face [id]")].map((e) => e.id);
+      const used = [...document.querySelector("#bar-top .live-face").innerHTML.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
+      return { twice: ids.length - new Set(ids).size, lost: used.filter((id) => !document.querySelector("#bar-top .live-face").querySelector(`[id="${id}"]`)) };
+    });
+    expect({ twice, lost }).toEqual({ twice: 0, lost: [] });
+  });
+
   test("someone new isn't welcomed back", async ({ page }) => {
     await openApp(page, { clock: false });
     await page.waitForTimeout(2600);
