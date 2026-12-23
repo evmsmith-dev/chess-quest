@@ -338,7 +338,7 @@ function renderBosses() {
       const stars = starsOf(b);
       return `<button type="button" class="set-card${stars === 3 ? " is-complete" : ""}" data-boss="${b.id}">
       <span class="set-emoji" aria-hidden="true">${drawnIcon(b.icon)}</span>
-      <span class="set-text"><strong>${b.title}</strong><small>${b.text}${p ? ` · Best: ${best(p)}` : ""}</small></span>
+      <span class="set-text"><strong>${b.title}</strong><small>${b.text}${p && best(p, b) ? ` · Best: ${best(p, b)}` : ""}</small></span>
       <span class="set-count" role="img" aria-label="${stars} of 3 stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
     </button>`;
     });
@@ -348,7 +348,7 @@ function renderBosses() {
   };
   return group("Opening bosses", "badges/rocket", OPENING_BOSSES, (p) => `${p.best} of 4 checks`)
     + group("Endgame bosses", "badges/castle", BOSSES, (p) => `${p.best} moves`)
-    + group("Advanced bosses", "badges/summit", ADVANCED_BOSSES, (p) => `${p.best} moves`);
+    + group("Advanced bosses", "badges/summit", ADVANCED_BOSSES, (p, b) => (b.goal === "hold" ? "" : `${p.best} moves`));
 }
 byId("set-list").addEventListener("click", (e) => {
   const fold = e.target.closest("summary")?.parentElement;

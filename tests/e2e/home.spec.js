@@ -64,7 +64,7 @@ test("each card describes itself until something there is finished", async ({ pa
   for (const id of ["learn", "challenge", "play"]) await expect(page.locator(`#${id}-tagline`)).toBeVisible();
   await page.evaluate((data) => { for (const [k, v] of Object.entries(data)) localStorage.setItem(`chessQuest_${k}`, JSON.stringify(v)); }, PLAYER);
   await page.reload();
-  await expect(page.locator("#learn-summary")).toHaveText("2 of 54 lessons");
+  await expect(page.locator("#learn-summary")).toHaveText(`2 of ${ALL_LESSONS.length} lessons`);
   for (const id of ["learn", "challenge", "play"]) await expect(page.locator(`#${id}-tagline`)).toBeHidden();
 });
 
@@ -118,7 +118,7 @@ test("practice tiles appear once every lesson, or every challenge set, is finish
   await expect(page.locator("#challenge-summary")).toHaveText("2 of 414 solved");
   await again({ lessons: PLAYER.lessons, puzzles: SOLVED });
   await expect(page.locator("#practice-tiles")).toBeVisible();
-  await expect(page.locator("#learn-summary")).toHaveText("2 of 54 lessons");
+  await expect(page.locator("#learn-summary")).toHaveText(`2 of ${ALL_LESSONS.length} lessons`);
   await expect(page.locator("#challenge-summary")).toHaveText("✓ Done");
 });
 

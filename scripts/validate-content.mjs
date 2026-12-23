@@ -18,9 +18,10 @@ for (const boss of [...BOSSES, ...ADVANCED_BOSSES]) {
   try {
     const game = new Chess(boss.fen);
     if (game.isGameOver()) fail(where, "game already over");
-    if (!["mate", "promote"].includes(boss.goal)) fail(where, `unknown goal ${boss.goal}`);
-    if (!(boss.par > 0 && boss.moves >= boss.par)) fail(where, "par must be within the move limit");
+    if (!["mate", "promote", "hold"].includes(boss.goal)) fail(where, `unknown goal ${boss.goal}`);
+    if (boss.goal !== "hold" && !(boss.par > 0 && boss.moves >= boss.par)) fail(where, "par must be within the move limit");
     if (boss.goal === "promote" && !game.board().flat().some((p) => p && p.type === "p" && p.color === game.turn())) fail(where, "nothing to promote");
+    if (boss.goal === "hold" && !boss.method?.length) fail(where, "needs a method for its hints");
     if (!boss.tip?.length) fail(where, "needs a tip");
   } catch (error) {
     fail(where, error.message);

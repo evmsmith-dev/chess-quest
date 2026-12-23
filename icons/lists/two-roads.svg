@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: one road that splits in two, for a list. Original drawing. -->
+<defs><radialGradient id="r5cb85c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5d8a5"/><stop offset=".5" stop-color="#5cb85c"/><stop offset="1" stop-color="#428442"/></radialGradient><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 184 V122 C100 84 50 92 44 44 M100 122 C100 84 150 92 156 44" stroke="#6d8aa8" stroke-width="26" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M100 176 V126 C100 88 52 92 46 52 M100 126 C100 88 148 92 154 52" stroke="#ffe9a8" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" /><circle cx="44" cy="34" r="24" fill="url(#r5cb85c)"/><circle cx="156" cy="34" r="24" fill="url(#r3b9be0)"/><ellipse cx="36" cy="26" rx="7" ry="4" fill="#fff" opacity="0.4" transform="rotate(-30 36 26)"/><ellipse cx="148" cy="26" rx="7" ry="4" fill="#fff" opacity="0.4" transform="rotate(-30 148 26)"/>
+</svg>

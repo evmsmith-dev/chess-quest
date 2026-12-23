@@ -880,6 +880,70 @@ export const UNITS = [
       },
     ],
   },
+  {
+    id: "strategy",
+    title: "Strategy",
+    icon: "badges/bulb",
+    tier: "Advanced",
+    lessons: [
+      {
+        id: "strong-squares",
+        title: "Strong squares",
+        tip: [
+          "When there's nothing to win right away, look for a strong square: one near the enemy that no enemy pawn can ever attack. It's also called an outpost.",
+          "Knights love strong squares most of all. Best is one that your own pawn protects: then nobody can chase your knight away without a cost.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "r1bq1rk1/pp3pbp/2np2p1/4p3/2P1P3/2N3P1/PP3PBP/R1BQ1RK1 w - - 0 1", highlight: ["b5", "d5", "f5"], text: "You're White. Which of these squares can no black pawn ever attack?", options: ["d5", "b5", "f5"], answer: 0, explain: "Black has no c-pawn, and the e-pawn has already gone past. b5 can be attacked by a pawn on a6, and f5 is attacked by the g6 pawn." },
+          { type: "move", goal: "exact", fen: "r4k2/2n2pp1/ppp4p/8/8/1R4PP/7K/R7 b - - 1 38", accept: ["c7d5"], text: "You're Black. Put your knight on a strong square in the middle.", success: "Nd5! Your c6 pawn protects it, and White has no pawns nearby to chase it away. From here it helps everywhere.", wrong: { c7b5: "Close! But the knight is stronger in the middle, where it reaches both sides of the board." }, wrongDefault: "Which square in the middle does your own pawn protect?" },
+          { type: "move", goal: "exact", fen: "r2bk2r/pRnp1ppp/2p1p3/4P3/2N5/2B3P1/P3KP1P/3R4 b kq - 8 23", accept: ["c7d5"], text: "You're Black, and White's rook attacks your knight. Move it to a strong square.", success: "Nd5! Two pawns protect it, no white pawn can ever attack it, and it bothers the bishop on c3.", wrongDefault: "Look for the square in the middle that two of your pawns protect." },
+          { type: "quiz", text: "Why do knights need a strong square more than other pieces do?", options: ["They only reach squares close by, so they need a safe home near the action", "They can't move backward", "They're worth the most"], answer: 0, explain: "A bishop or a rook can work from far away. A knight has to be close, so a safe square near the enemy is perfect for it." },
+        ],
+      },
+      {
+        id: "open-files",
+        title: "Rooks and open files",
+        tip: [
+          "A column with no pawns on it is an open file. It's a road for your rooks: put one there before your opponent does.",
+          "The road leads to the 7th row, where the enemy pawns started. A rook there attacks them from the side, one after another.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "r4rk1/pp3ppp/4p3/8/8/4P3/PP3PPP/2R2RK1 w - - 0 1", text: "Which columns are open here?", options: ["The c-file and the d-file", "The a-file and the h-file", "Only the e-file"], answer: 0, explain: "There are no pawns at all on the c-file and the d-file. White's rook on c1 is already on one of them." },
+          { type: "move", goal: "exact", fen: "r4rk1/pp2bppp/4p3/8/8/4PN2/PP3PPP/3R1RK1 w - - 0 1", accept: ["d1d7"], text: "Your rook is on an open file. Use it!", success: "Rd7! On the 7th row it attacks the bishop and the b7 pawn at once. The bishop can move away, but the pawn falls.", wrong: { d1d4: "It's still a good file, but the rook can go much further." }, wrongDefault: "How far up the open file can your rook go?" },
+          { type: "move", goal: "exact", fen: "6k1/6p1/p3r3/1n2pp2/1B5P/6P1/PP1N1P2/6K1 b - - 1 41", accept: ["e6c6"], text: "You're Black. Your rook is stuck behind its own pawn. Find it an open file.", success: "Rc6! Next it goes to c2 and attacks the knight and the pawns.", wrong: { e6d6: "Careful: the bishop on b4 takes your rook there." }, wrongDefault: "Which column has no pawns on it, and a clear road to White's side?" },
+          { type: "move", goal: "exact", fen: "8/p5p1/Pp4kp/4Bp2/2p2P2/6PP/r7/3R1K2 w - - 0 42", accept: ["d1d7"], text: "Bring your rook to the row where it attacks the most pawns.", success: "Rd7! It attacks g7 and a7 together, and Black can't protect both.", wrong: { d1d6: "A check, but the king just steps away. One row further, your rook attacks two pawns." }, wrongDefault: "Black still has two pawns on their starting row. Which square attacks both?" },
+        ],
+      },
+      {
+        id: "good-bishops",
+        title: "Good and bad bishops",
+        tip: [
+          "A bishop stays on one color for the whole game. If its own pawns stand on that color, they're in its way: it's a bad bishop. If they stand on the other color, it's a good one.",
+          "Does your opponent have a bad bishop? Trade the other pieces, and keep it. Do you have one? Trade it, or put your pawns on the other color.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "6k1/1b3ppp/p3p3/1p1pP3/3N1P2/P5P1/1P5P/6K1 w - - 0 1", highlight: ["b7", "a6", "b5", "d5", "e6"], text: "Why is Black's bishop on b7 a bad bishop?", options: ["Its own pawns stand on its color and block it", "It's too close to the king", "Knights are always better than bishops"], answer: 0, explain: "The pawns on a6, b5, d5 and e6 are all on light squares, just like the bishop. It has almost nowhere to go." },
+          { type: "move", goal: "exact", fen: "2r3k1/1b3ppp/p3p3/1p1pP3/3N1P2/P3K1P1/1P5P/2R5 w - - 0 1", accept: ["c1c8"], text: "Your knight is much better than Black's bad bishop. Trade the other pieces, so that only those two are left.", success: "Rxc8+! After Bxc8 there are no rooks to help Black, and the bad bishop has to face your strong knight alone.", wrong: { c1c3: "If Black takes, your pawns get worse. Take first!" }, wrongDefault: "Which trade leaves only your good knight against the bad bishop?" },
+          { type: "move", goal: "exact", fen: "8/3bk3/4p1p1/p2pP1P1/Pp1P4/1P1B1K2/8/8 w - - 0 1", accept: ["d3g6"], text: "Black's bishop is stuck behind its own pawns. Your bishop is free: use it!", success: "Bxg6! The bad bishop couldn't protect the pawn. Now your g-pawn is free to run, with your king behind it.", wrongDefault: "Which black pawn can your bishop take, because nobody protects it?" },
+          { type: "quiz", text: "You have a bishop on the light squares. Where should most of your pawns go?", options: ["On dark squares, so the bishop is free", "On light squares, so they match", "It doesn't matter"], answer: 0, explain: "Pawns on the other color leave its diagonals open, and together they cover both colors." },
+        ],
+      },
+      {
+        id: "weak-pawns",
+        title: "Weak pawns",
+        tip: [
+          "Pawns protect each other best side by side. A pawn with no friends on the columns next to it is isolated: only pieces can protect it, so it's a good target.",
+          "To win a weak pawn, count: attack it more times than it's protected. Even if you can't win it, the pieces guarding it are stuck there.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "3r2k1/1p3ppp/p1n5/3p4/8/2N1P3/PP3PPP/3R2K1 w - - 0 1", text: "Which black pawn is isolated?", options: ["The d5 pawn", "The b7 pawn", "The f7 pawn"], answer: 0, explain: "Black has no pawn on the c-file or the e-file, so no pawn can ever protect d5." },
+          { type: "move", goal: "exact", fen: "r5k1/1p3ppp/p4n2/3p4/8/2N1P3/PP3PPP/3R2K1 w - - 0 1", accept: ["c3d5"], text: "Count: how often do you attack the isolated pawn, and how often is it protected? Win it!", success: "Nxd5! Your knight and rook attack it, and only the knight protects it. After Nxd5, Rxd5 you're a pawn ahead.", wrong: { d1d5: "You do win a pawn, but the knight takes your rook. Take with the less valuable piece first." }, wrongDefault: "Two of your pieces attack the d5 pawn, and only one protects it. Which one should take first?" },
+          { type: "move", goal: "exact", fen: "8/p7/7R/4kp2/7P/8/3r1PP1/5K2 w - - 0 39", accept: ["h6a6"], text: "Black has two isolated pawns. Attack the one that's far from Black's king.", success: "Ra6! The a7 pawn is far from Black's king. If the rook goes back to protect it, that rook is stuck there.", wrong: { h6h5: "The king protects that pawn. The other one has nobody near it." }, wrongDefault: "The king is close to the f5 pawn. What about the other one?" },
+          { type: "move", goal: "exact", fen: "6k1/5pp1/p1Pbp2p/3n4/8/1N4P1/1B3PKP/8 b - - 4 30", accept: ["d5e7"], text: "You're Black. White's c6 pawn is far from home, with nobody next to it. Attack it!", success: "Ne7! The pawn is all alone, and White can't guard it for long. If it runs to c7, your bishop takes it.", wrongDefault: "From which square does your knight attack the c6 pawn, while the bishop keeps watching c7?" },
+        ],
+      },
+    ],
+  },
 ];
 
 export const ALL_LESSONS = UNITS.flatMap((unit) => unit.lessons.map((lesson) => ({ ...lesson, unit })));

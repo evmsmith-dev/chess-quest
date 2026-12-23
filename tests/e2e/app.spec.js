@@ -12,7 +12,7 @@ async function startGame(page, { level = "pip", color = "w" } = {}) {
 test("home shows every mode and the daily puzzle", async ({ page }) => {
   await openApp(page, { storage: { settings: { todayPath: false } } });
   await expect(page.locator("#daily-status")).toContainText("Today:");
-  await expect(page.locator("#learn-summary")).toHaveText("0 of 54 lessons");
+  await expect(page.locator("#learn-summary")).toHaveText(`0 of ${ALL_LESSONS.length} lessons`);
   await expect(page.locator("#challenge-summary")).toContainText("solved");
 });
 

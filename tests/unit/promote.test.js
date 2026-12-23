@@ -7,7 +7,7 @@ import { Chess } from "../../src/chess/rules.js";
 
 const SLOW = { timeMs: 20000 };
 
-for (const boss of [...BOSSES, ...ADVANCED_BOSSES].filter((b) => b.goal === "promote")) {
+for (const boss of [...BOSSES, ...ADVANCED_BOSSES].filter((b) => b.goal === "promote" && !b.method)) { // (with rooks: hold.test.js)
   test(`${boss.title}: possible against any defense, with three stars in reach`, () => {
     const best = forcedPromotion(boss.fen, boss.moves, SLOW);
     assert.ok(best.moves.length, "no sure way to promote");

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a wooden bridge, for a list. Original drawing. -->
+<defs><radialGradient id="rd9a56b" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#eaceae"/><stop offset=".5" stop-color="#d9a56b"/><stop offset="1" stop-color="#9c774d"/></radialGradient></defs>
+<rect x="16" y="74" width="24" height="84" rx="6" fill="url(#rd9a56b)" /><rect x="45" y="68" width="24" height="84" rx="6" fill="url(#rd9a56b)" /><rect x="74" y="68" width="24" height="84" rx="6" fill="url(#rd9a56b)" /><rect x="103" y="68" width="24" height="84" rx="6" fill="url(#rd9a56b)" /><rect x="132" y="68" width="24" height="84" rx="6" fill="url(#rd9a56b)" /><rect x="161" y="74" width="24" height="84" rx="6" fill="url(#rd9a56b)" /><path d="M10 78 Q100 46 190 78 M10 154 Q100 126 190 154" stroke="#8a5d36" stroke-width="13" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

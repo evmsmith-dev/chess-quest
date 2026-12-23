@@ -67,4 +67,9 @@ export const LESSON_ART = {
   lucena: ". wk . / . wp . / . . wr",
   philidor: ". bk . / br . . / . wp wk",
   "outside-passer": "wp . . / . . bp / . . wp",
+
+  "strong-squares": ". . . / . wn . / wp . wp",
+  "open-files": "bp . bp / . wr . / wp . wp",
+  "good-bishops": "bp . bp / . bb . / . . wb",
+  "weak-pawns": ". bp . / . . . / wn . wr",
 };

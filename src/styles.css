@@ -94,7 +94,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 /* Menu pages: a very faint chessboard behind everything, to fill the empty spaces. Never where there's a
    real board (games, lessons, puzzles). Learn's path has its own glow instead. */
 :is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow]))::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; --square: rgb(32 92 69 / 0.035);
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; --square: rgb(32 92 69 / 0.07);
   background: conic-gradient(var(--square) 25%, transparent 0 50%, var(--square) 0 75%, transparent 0) 50% 0 / 112px 112px;
 }
 :root[data-theme="dark"] :is(#home, #challenges, #achievements, #past-games, #rules, #learn)::before { --square: rgb(157 210 184 / 0.035); }
