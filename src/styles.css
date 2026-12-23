@@ -3,7 +3,7 @@
   --bg: #eef4f0;
   --card: #ffffff;
   --text: #17322a;
-  --muted: #557066;
+  --muted: #506a60;
   --primary: #2a7a5c;
   --primary-dark: #1f5c45;
   --primary-soft: #dcefe6;
@@ -90,6 +90,15 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
+
+/* Menu pages: a very faint chessboard behind everything, to fill the empty spaces. Never where there's a
+   real board (games, lessons, puzzles). Learn's path has its own glow instead. */
+:is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow]))::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; --square: rgb(32 92 69 / 0.035);
+  background: conic-gradient(var(--square) 25%, transparent 0 50%, var(--square) 0 75%, transparent 0) 50% 0 / 112px 112px;
+}
+:root[data-theme="dark"] :is(#home, #challenges, #achievements, #past-games, #rules, #learn)::before { --square: rgb(157 210 184 / 0.035); }
+@media (forced-colors: active) { .screen::before { content: none !important; } }
 
 /* Screens slide in from the right, and away again (slide() in src/ui/overlays.js). */
 html.is-sliding, html.is-sliding body { overflow-x: clip; }
@@ -313,6 +322,9 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
   margin: calc(-12px - env(safe-area-inset-top)) calc(-1 * max(16px, env(safe-area-inset-right))) 4px calc(-1 * max(16px, env(safe-area-inset-left)));
   padding: calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
 }
+/* Its lower edge fades, so there is no hard line on the page behind. */
+.screen:not(.board-screen) > :is(.pinned, .page-header) { background: linear-gradient(var(--bg) calc(100% - 12px), transparent); }
+.pinned > .page-header { background: none; }
 .pinned > .page-header { margin: 0 0 12px; }
 .is-leaving > :is(.pinned, .page-header) { transform: translateY(var(--scrolled, 0)); }
 .page-header h2 { flex: 1; text-align: center; margin: 0; font-size: 1.5rem; color: var(--primary-dark); }
@@ -370,7 +382,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .path-level.is-beginner { --level: #1d5f96; } .path-level.is-intermediate { --level: #9a4d12; } .path-level.is-advanced { --level: #5b43a8; }
 :root[data-theme="dark"] .path-level { --level: #8fdcae; }
 :root[data-theme="dark"] .path-level.is-beginner { --level: #7cc0f2; } :root[data-theme="dark"] .path-level.is-intermediate { --level: #f6ad80; } :root[data-theme="dark"] .path-level.is-advanced { --level: #c9b6fa; }
-.path-rule { display: flex; align-items: center; gap: 12px; padding: 6px 4px; margin: 10px 0; background: var(--bg); color: var(--muted); font-size: 0.95rem; }
+.path-rule { display: flex; align-items: center; gap: 12px; padding: 6px 4px; margin: 10px 0; color: var(--muted); font-size: 0.95rem; }
 .path-level:first-of-type .path-rule { margin-top: 0; }
 .path-rule h3 { margin: 0; font-size: 1.05rem; color: var(--level); }
 .path-rule::before { content: ""; order: 1; flex: 1; height: 2px; background: color-mix(in srgb, var(--muted) 30%, transparent); }
@@ -410,6 +422,40 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 @container (max-width: 20.9rem) { .is-path [data-size="4"] .lesson-path { grid-template-columns: repeat(2, minmax(0, 1fr)); } .is-path [data-size="7"] .lesson-path { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container (max-width: 18rem) { .is-path .lesson-path, .is-path .unit .lesson-path { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 .path-start { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 0; border-radius: 14px; font-size: 1.05rem; font-weight: 700; }
+#path-names rect { fill: #000; } #path-names .is-shown { fill: #fff; }
+
+/* Behind the path: small dots and a soft glow in the color of the level in view. */
+@property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+#learn[data-glow] { --glow: rgb(79 180 119 / 0.17); --dots: rgb(32 92 69 / 0.13); --muted: #4a6359; transition: --glow 0.8s; }
+#learn[data-glow="beginner"] { --glow: rgb(59 155 224 / 0.17); } #learn[data-glow="intermediate"] { --glow: rgb(240 138 75 / 0.17); } #learn[data-glow="advanced"] { --glow: rgb(155 123 224 / 0.18); }
+:root[data-theme="dark"] #learn[data-glow] { --dots: rgb(157 210 184 / 0.13); --muted: #9dbbad; }
+#learn[data-glow]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(var(--dots) 1.3px, transparent 1.6px) 0 0 / 22px 22px, radial-gradient(95% 45% at 12% 18%, var(--glow), transparent), radial-gradient(100% 55% at 88% 80%, var(--glow), transparent); }
+#learn[data-glow] .is-path .is-learned small { color: var(--done-text, #1f5c45); }
+:root[data-theme="dark"] #learn[data-glow] { --done-text: #6fd0a6; }
+
+/* A tap: the topic's picture moves once, and its lessons are dealt out one by one. */
+.is-lively .is-tapped img { animation: tap-hop 0.7s ease-in-out; }
+.is-lively [data-move="rock"].is-tapped img { animation-name: tap-rock; } .is-lively [data-move="spin"].is-tapped img { animation-name: tap-spin; }
+.is-lively [data-move="wave"].is-tapped img { animation-name: tap-wave; transform-origin: 20% 90%; } .is-lively [data-move="lift"].is-tapped img { animation-name: tap-lift; }
+.is-lively [data-move="unfold"].is-tapped img { animation-name: tap-unfold; }
+.is-lively .lesson-node.is-tapped .lesson-art { animation: tap-tile 0.4s ease-out; }
+.is-lively .is-dealing :is(.lesson-node, .path-start) { animation: deal 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; animation-delay: calc(90ms + var(--i, 0) * 65ms); }
+.lesson-node:nth-child(2) { --i: 1; } .lesson-node:nth-child(3) { --i: 2; } .lesson-node:nth-child(4) { --i: 3; } .lesson-node:nth-child(5) { --i: 4; } .lesson-node:nth-child(6) { --i: 5; } .lesson-node:nth-child(7) { --i: 6; }
+.path-start { --i: 4; }
+@keyframes tap-hop { 25% { transform: translateY(-13px) rotate(-6deg); } 50% { transform: none; } 70% { transform: translateY(-5px) rotate(4deg); } }
+@keyframes tap-rock { 20% { transform: rotate(-22deg); } 45% { transform: rotate(18deg); } 70% { transform: rotate(-9deg); } }
+@keyframes tap-spin { 60% { transform: rotate(385deg); } to { transform: rotate(360deg); } }
+@keyframes tap-wave { 25% { transform: rotate(-12deg) skewX(9deg); } 50% { transform: rotate(8deg) skewX(-8deg); } 75% { transform: rotate(-5deg) skewX(4deg); } }
+@keyframes tap-lift { 30% { transform: translate(-3px, 4px) scale(0.94); } 65% { transform: translate(8px, -15px); } }
+@keyframes tap-unfold { 30% { transform: scaleX(0.25); } 65% { transform: scaleX(1.12); } }
+@keyframes tap-tile { 40% { transform: translateY(-6px) scale(1.1); } }
+@keyframes deal { from { transform: translateY(-16px) scale(0.82); opacity: 0; } }
+/* The card opens smoothly where the browser can do that; elsewhere at once. */
+.is-lively.is-path .unit { interpolate-size: allow-keywords; }
+.is-lively.is-path .unit::details-content { height: 0; overflow: clip; overflow-clip-margin: 12px; transition: height 0.26s ease, content-visibility 0.26s allow-discrete; }
+.is-lively.is-path .unit[open]::details-content { height: auto; }
+@media (prefers-reduced-motion: reduce) { #learn[data-glow] { transition: none; } }
+
 .path-coach { position: absolute; left: 0; top: 0; z-index: 3; width: 48px; pointer-events: none; }
 
 .tier-title { margin: 6px 0 8px; color: var(--muted); font-size: 1.05rem; }

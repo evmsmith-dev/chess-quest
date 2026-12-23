@@ -282,3 +282,10 @@ test("3D sets: a bishop is clearly taller than a pawn, so they're easy to tell a
   });
   for (const set of ["stone", "metal", "skysea", "gold", "porcelain", "moon", "modern"].flatMap((style) => [`${style}-w`, `${style}-b`])) expect(heights[`${set}b`] / heights[`${set}p`], JSON.stringify(heights)).toBeGreaterThan(1.35);
 });
+
+test("menu pages have the faint board behind them; games, lessons and puzzles stay plain", async ({ page }) => {
+  await openApp(page, { storage: { settings: { learnPath: false } } });
+  const behind = (id) => page.evaluate((id) => { const s = getComputedStyle(document.getElementById(id), "::before"); return s.content === "none" ? "" : `${s.backgroundImage.split("(")[0]} ${s.position} ${s.zIndex} ${s.pointerEvents}`; }, id);
+  for (const id of ["home", "challenges", "achievements", "rules", "past-games", "learn"]) expect(await behind(id), id).toBe("conic-gradient fixed -1 none");
+  expect(await behind("play")).toBe("");
+});
