@@ -35,6 +35,7 @@ import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, 
 import { liveliness, liveDrawing } from "./ui/characters.js";
 import "./ui/tappictures.js";
 import { homeShown, drawHomeBots, hideHello, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
+import { drawLabels, iconLabel } from "./ui/lineicons.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
@@ -438,9 +439,9 @@ function openSetMenu(kind) {
     : `Complete! ${status.clean} of ${status.total} solved on the first try. Get the rest on the first try to earn the crown.`;
   const missed = status.missed.length;
   byId("set-retry").hidden = !missed;
-  byId("set-retry").innerHTML = `🎯 Retry missed (${missed})<small>The ones that took more than one try</small>`;
+  byId("set-retry").innerHTML = iconLabel(`🎯 Retry missed (${missed})<small>The ones that took more than one try</small>`);
   const best = drillBests()[kind];
-  byId("set-drill").innerHTML = `${homeIcon("drill")} Speed drill<small>${best ? `Your best: ${best}` : "3 minutes, 3 lives"}</small>`;
+  byId("set-drill").innerHTML = `${homeIcon("drill")}<span class="control-text">Speed drill<small>${best ? `Your best: ${best}` : "3 minutes, 3 lives"}</small></span>`;
   openOverlay("set-overlay", { focus: missed ? "#set-retry" : "#set-practice" });
 }
 byId("set-retry").addEventListener("click", () => { const k = setMenuKind; closeTopThen(() => startRetry(k)); });
@@ -1011,6 +1012,7 @@ onSettingsChange(applySettings);
 
 // ---------- Wiring ----------
 
+drawLabels(".install-setting-btn, .menu-item");
 byId("settings-btn").addEventListener("click", () => {
   for (const fold of document.querySelectorAll(".setting-fold")) fold.open = false; // always opens short
   renderNotifyButton();
@@ -1031,7 +1033,7 @@ function renderNotifyButton() {
   const state = notificationPermission();
   btn.hidden = state === "unsupported" || !setting("turnAlerts");
   btn.disabled = state !== "default";
-  btn.textContent = state === "granted" ? "🔔 Notifications are on" : state === "denied" ? "🔕 Notifications are blocked in this browser's site settings" : "🔔 Also show a notification";
+  btn.innerHTML = iconLabel(state === "granted" ? "🔔 Notifications are on" : state === "denied" ? "🔕 Notifications are blocked in this browser's site settings" : "🔔 Also show a notification");
 }
 byId("notify-btn").addEventListener("click", async () => {
   await enableNotifications();

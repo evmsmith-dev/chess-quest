@@ -477,9 +477,9 @@ test("Settings shows whether notifications are allowed", async ({ page }) => {
   await fakeNotifications(page);
   await openApp(page);
   await openSettings(page, "online");
-  await expect(page.locator("#notify-btn")).toHaveText("🔔 Also show a notification");
+  await expect(page.locator("#notify-btn")).toHaveText("Also show a notification");
   await page.locator("#notify-btn").click();
-  await expect(page.locator("#notify-btn")).toHaveText("🔔 Notifications are on");
+  await expect(page.locator("#notify-btn")).toHaveText("Notifications are on");
   await expect(page.locator("#notify-btn")).toBeDisabled();
   await page.locator('[data-setting="turnAlerts"]').uncheck();
   await expect(page.locator("#notify-btn")).toBeHidden();

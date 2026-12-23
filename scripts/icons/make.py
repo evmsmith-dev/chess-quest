@@ -92,6 +92,16 @@ photo = ''.join(f'<rect x="{41 + c * 38}" y="{33 + r_ * 38}" width="38" height="
 home('past', 'old photos of a board, for Past games', ['#e0a955', '#fbf7ea'], shadow +
  f'<rect x="38" y="20" width="136" height="156" rx="12" fill="{F("#e0a955")}" transform="rotate(14 106 98)"/>'
  f'<g transform="rotate(-7 98 98)"><rect x="26" y="18" width="144" height="164" rx="12" fill="{F("#fbf7ea")}" stroke="#a98c55" stroke-width="5"/>{photo}</g>\n')
+# Settings: a hand moving a pawn, and a speaker.
+hand = '#ffc83d'
+home('hand', 'a hand moving a pawn, for Moving pieces', [pw, hand], shadow +
+ f'<g transform="translate(-2 -4) scale(.62)"><path d="M74 92 H126 C126 124 136 138 150 154 H50 C64 138 74 124 74 92 Z" fill="{F(pw)}"/><rect x="38" y="148" width="124" height="34" rx="15" fill="{F(pw)}"/><rect x="62" y="80" width="76" height="18" rx="9" fill="{F(pw)}"/><circle cx="100" cy="50" r="36" fill="{F(pw)}"/></g>'
+ f'<g transform="rotate(-24 130 130)"><path d="M116 176 C96 164 78 146 74 130 C71 116 86 109 95 119 L118 142 Z" fill="{F(hand)}"/><rect x="104" y="46" width="28" height="100" rx="14" fill="{F(hand)}"/>'
+ f'<path d="M100 122 Q100 106 116 106 H160 Q184 106 184 130 V148 Q184 190 146 190 H138 Q110 190 100 160 Z" fill="{F(hand)}"/>'
+ f'<path d="M134 106 V136 M158 107 V134" stroke="#c98d10" stroke-width="5" stroke-linecap="round" opacity=".6"/></g>\n')
+home('speaker', 'a speaker, for Sound and vibration', [b, y], shadow +
+ f'<path d="M20 78 Q20 66 32 66 H58 L100 30 Q112 22 112 38 V162 Q112 178 100 170 L58 134 H32 Q20 134 20 122 Z" fill="{F(b)}"/>'
+ f'<path d="M132 74 Q150 100 132 126" stroke="{y}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M156 48 Q190 100 156 152" stroke="{y}" stroke-width="15" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="84" rx="16" ry="7" fill="#fff" opacity=".3" transform="rotate(-20 50 84)"/>\n')
 duel_star = lambda cx, cy: f'<path d="M{cx} {cy-30} L{cx+9} {cy-11} L{cx+30} {cy-8} L{cx+15} {cy+7} L{cx+18} {cy+28} L{cx} {cy+18} L{cx-18} {cy+28} L{cx-15} {cy+7} L{cx-30} {cy-8} L{cx-9} {cy-11} Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
 home('duel', 'two score circles, for a Puzzle duel', ["#4fb477", y], shadow +
  f'<circle cx="68" cy="68" r="54" fill="{F("#4fb477")}"/>{duel_star(66, 66)}\n<circle cx="130" cy="126" r="58" fill="{F(y)}" stroke="#fff" stroke-width="6"/>{duel_star(130, 126)}\n')

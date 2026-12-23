@@ -2,6 +2,7 @@
 // The rules, the scoring and the choice of puzzles are in src/lib/duel.js.
 // An online duel (src/screens/onlineduel.js) uses the same board for one player's five puzzles in a
 // row: playSolo().
+import { iconLabel } from "../ui/lineicons.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
 import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
@@ -35,7 +36,7 @@ export function openDuel() {
   });
   const resume = byId("duel-resume");
   resume.hidden = !current;
-  if (current) resume.innerHTML = `▶ Continue your duel<small>${current.names[0]} ${total(current, 0)}, ${current.names[1]} ${total(current, 1)}</small>`;
+  if (current) resume.innerHTML = iconLabel(`▶ Continue your duel<small>${current.names[0]} ${total(current, 0)}, ${current.names[1]} ${total(current, 1)}</small>`);
   openOverlay("duel-overlay", { focus: current ? "#duel-resume" : "#duel-start" });
 }
 
