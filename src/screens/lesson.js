@@ -47,7 +47,7 @@ export function startLesson(id, { onExit } = {}) {
   L = { lesson, index, task: 0, mistakes: 0, done: [], token: 0, visiting: Boolean(onExit) };
   if (onExit || currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; onExit?.(); } });
   useMode(mode);
-  setTitle(lesson.title, `${lesson.unit.title} · Lesson ${index + 1} of ${ALL_LESSONS.length}`);
+  setTitle(lesson.title, `${lesson.unit.title} · ${index + 1} of ${ALL_LESSONS.length}`);
   showTip(() => startTask(0));
 }
 
@@ -69,7 +69,7 @@ export function startBoss(id, { friendly = false } = {}) {
   L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, friendly, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
-  setTitle(boss.title, friendly ? "Challenge from Learn" : opening ? "Opening boss · ★★★ for all 4 checks" : `${advanced ? "Advanced" : "Endgame"} boss`, drawnIcon(boss.icon));
+  setTitle(boss.title, friendly ? "Challenge from Learn" : opening ? "Opening boss · 4 checks" : `${advanced ? "Advanced" : "Endgame"} boss`, drawnIcon(boss.icon));
   showTip(() => startTask(0));
 }
 
@@ -180,7 +180,7 @@ function startTask(i) {
 
 function taskControls(extra = []) {
   setControls([
-    { label: "💡 Tip card", onClick: () => showTip() },
+    { label: "🗒️ Tip card", onClick: () => showTip() },
     ...extra,
   ]);
 }
@@ -391,7 +391,7 @@ function quizTask(task) {
   setMessage(`<strong class="quiz-q">${asks(task)}</strong>`, "task");
   const wrongTried = new Set();
   const render = () => setControls([
-    { label: "💡 Tip card", onClick: () => showTip() },
+    { label: "🗒️ Tip card", onClick: () => showTip() },
     ...task.options.map((option, i) => ({
       label: option,
       kind: wrongTried.has(i) ? "wrong" : "option",
