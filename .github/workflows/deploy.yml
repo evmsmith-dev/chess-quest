@@ -39,13 +39,21 @@ jobs:
           path: dist
 
   # The browser tests, shared out over several machines: every test still runs, on every screen size.
+  # The iPad's Safari is about three times slower than Chromium, so it has machines of its own. If they
+  # get near the time limit, raise its number of parts (here: 3, in `part` and `of`).
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        browser: [chromium]
+        part: [1, 2, 3, 4, 5, 6, 7]
+        of: [7]
+        include:
+          - { browser: webkit, part: 1, of: 3 }
+          - { browser: webkit, part: 2, of: 3 }
+          - { browser: webkit, part: 3, of: 3 }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,11 +61,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Build and end-to-end tests
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        run: npm run test:e2e -- --shard=${{ matrix.part }}/${{ matrix.of }} ${{ matrix.browser == 'webkit' && '--project=ipad-safari' || '' }}
         env:
-          WEBKIT: "1"
+          WEBKIT: ${{ matrix.browser == 'webkit' && '1' || '' }}
       - name: Show the page at each failure
         if: failure()
         run: for f in test-results/*/error-context.md; do [ -f "$f" ] && { echo "::group::$f"; head -c 6000 "$f"; echo "::endgroup::"; }; done; true
@@ -65,7 +73,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-results-${{ matrix.shard }}
+          name: playwright-results-${{ matrix.browser }}-${{ matrix.part }}
           path: test-results/
           retention-days: 7
 
