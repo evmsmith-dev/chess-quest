@@ -47,6 +47,24 @@ test("nothing sticks out or gets too small, with every topic open and large text
   }
 });
 
+test("every lesson's name fits, on every phone width and text size", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "it sets its own sizes");
+  await openLearn(page, { lessons: done(20) });
+  await page.evaluate(() => { for (const d of document.querySelectorAll("#unit-list details")) d.open = true; });
+  const tight = [];
+  for (const width of [320, 344, 360, 375, 384, 393, 412, 430, 480]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const size of [100, 112, 118, 130, 150]) {
+      tight.push(...await page.evaluate(([w, s]) => {
+        document.documentElement.style.fontSize = `${s}%`;
+        const long = [...document.querySelectorAll("#unit-list :is(strong, h3)")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${w}px ${s}%: ${e.textContent}`);
+        return document.documentElement.scrollWidth > document.documentElement.clientWidth ? [...long, `${w}px ${s}%: page too wide`] : long;
+      }, [width, size]));
+    }
+  }
+  expect(tight).toEqual([]);
+});
+
 test("the list is one tap away, and the choice is kept", async ({ page }) => {
   await openLearn(page, { lessons: done(8) });
   await page.getByRole("button", { name: "Show as a list" }).click();
