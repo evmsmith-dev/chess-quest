@@ -394,7 +394,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .is-right .unit-title { padding-left: 62px; }
 .is-path .unit-title::after { content: none; }
 .is-path .unit-icon { grid-row: 1 / 3; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--muted) 45%, var(--bg)); background: var(--card); }
-.is-path .unit-icon .bot-img { width: 36px; height: 36px; }
+.is-path .path-picture { width: 36px; height: 36px; overflow: visible; } .path-picture g { transform-box: view-box; } /* each moves once: src/ui/pathpictures.js */
 .is-path .is-learned .unit-icon, .is-path .is-learned.unit-title .unit-icon { border-color: var(--walked); }
 .is-path .is-now .unit-icon { border-color: var(--accent); }
 .is-path .unit-name { align-self: end; }
@@ -434,20 +434,10 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 :root[data-theme="dark"] #learn[data-glow] { --done-text: #6fd0a6; }
 
 /* A tap: the topic's picture moves once, and its lessons are dealt out one by one. */
-.is-lively .is-tapped img { animation: tap-hop 0.7s ease-in-out; }
-.is-lively [data-move="rock"].is-tapped img { animation-name: tap-rock; } .is-lively [data-move="spin"].is-tapped img { animation-name: tap-spin; }
-.is-lively [data-move="wave"].is-tapped img { animation-name: tap-wave; transform-origin: 20% 90%; } .is-lively [data-move="lift"].is-tapped img { animation-name: tap-lift; }
-.is-lively [data-move="unfold"].is-tapped img { animation-name: tap-unfold; }
 .is-lively .lesson-node.is-tapped .lesson-art { animation: tap-tile 0.4s ease-out; }
 .is-lively .is-dealing :is(.lesson-node, .path-start) { animation: deal 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; animation-delay: calc(90ms + var(--i, 0) * 65ms); }
 .lesson-node:nth-child(2) { --i: 1; } .lesson-node:nth-child(3) { --i: 2; } .lesson-node:nth-child(4) { --i: 3; } .lesson-node:nth-child(5) { --i: 4; } .lesson-node:nth-child(6) { --i: 5; } .lesson-node:nth-child(7) { --i: 6; }
 .path-start { --i: 4; }
-@keyframes tap-hop { 25% { transform: translateY(-13px) rotate(-6deg); } 50% { transform: none; } 70% { transform: translateY(-5px) rotate(4deg); } }
-@keyframes tap-rock { 20% { transform: rotate(-22deg); } 45% { transform: rotate(18deg); } 70% { transform: rotate(-9deg); } }
-@keyframes tap-spin { 60% { transform: rotate(385deg); } to { transform: rotate(360deg); } }
-@keyframes tap-wave { 25% { transform: rotate(-12deg) skewX(9deg); } 50% { transform: rotate(8deg) skewX(-8deg); } 75% { transform: rotate(-5deg) skewX(4deg); } }
-@keyframes tap-lift { 30% { transform: translate(-3px, 4px) scale(0.94); } 65% { transform: translate(8px, -15px); } }
-@keyframes tap-unfold { 30% { transform: scaleX(0.25); } 65% { transform: scaleX(1.12); } }
 @keyframes tap-tile { 40% { transform: translateY(-6px) scale(1.1); } }
 @keyframes deal { from { transform: translateY(-16px) scale(0.82); opacity: 0; } }
 /* The card opens smoothly where the browser can do that; elsewhere at once. */

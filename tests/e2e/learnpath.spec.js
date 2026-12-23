@@ -128,6 +128,21 @@ test("with less motion, or characters off, topics just open", async ({ page }) =
   await expect(topic.locator(".lesson-node").last()).toBeInViewport();
 });
 
+test("a finished topic's picture shows it, also without motion, and the list keeps the plain ones", async ({ page }) => {
+  await openLearn(page, { lessons: done(TOPICS(5)) });
+  const bridge = (part) => page.locator(`[data-picture="advanced-endgames"] [data-part="${part}"]`);
+  await expect(page.locator(".path-picture[data-done]:not([data-picture^=bo])")).toHaveCount(5);
+  await expect(bridge("guest")).toHaveCSS("opacity", "0");
+  await expect(page.locator('[data-picture="bot-pip"]')).toHaveAttribute("data-done", ""); // hatched, without the show
+  await page.goBack();
+  await page.evaluate((lessons) => localStorage.setItem("chessQuest_lessons", JSON.stringify(lessons)), done(ALL_LESSONS.length));
+  await page.locator("#learn-btn").click();
+  await expect(bridge("guest")).toHaveCSS("opacity", "1");
+  await page.getByRole("button", { name: "Show as a list" }).click();
+  await expect(page.locator(".path-picture")).toHaveCount(0);
+  await expect(page.locator("#unit-list .unit-icon img")).toHaveCount(UNITS.length);
+});
+
 test.describe("with motion", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" }, reducedMotion: "no-preference" });
   const finishTopic = async (page) => {
@@ -173,11 +188,62 @@ test.describe("with motion", () => {
     expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(depth + 2); // the lesson, and its tip
   });
 
-  test("the game's stop hops, then the picker opens", async ({ page }) => {
-    await openLearn(page, { lessons: done(TOPICS(5)) });
-    await page.locator('[data-path-bot="pip"]').click();
-    await expect(page.locator('[data-path-bot="pip"] .unit-icon')).toHaveClass(/is-tapped/);
+  const running = (page, stop) => page.locator(`${stop} .path-picture`).evaluate((svg) => svg.getAnimations({ subtree: true }).length);
+
+  test("every stop's picture has an action of its own, and settles again", async ({ page }) => {
+    test.setTimeout(90000); // 21 pictures
+    await openLearn(page, { lessons: done(TOPICS(9)), pipHatched: true });
+    for (const picture of await page.locator("#unit-list .path-stop").all()) {
+      const svg = picture.locator(".path-picture");
+      const looks = () => svg.evaluate((s) => [...s.querySelectorAll("[data-part]")].map((g) => { const c = getComputedStyle(g); return `${c.transform} ${c.opacity}`; }).join());
+      const before = await looks();
+      const id = await svg.getAttribute("data-picture");
+      expect(await picture.locator("summary, .path-extra").first().evaluate((el) => { el.click(); return el.querySelector("svg").getAnimations({ subtree: true }).length; }), id).toBeGreaterThan(0);
+      if (/^bo/.test(id)) { // a game or a challenge opens: come back
+        await expect(page.locator("#newgame-overlay, #tip-overlay").filter({ visible: true })).toBeVisible();
+        await page.goBack();
+        if (/^boss/.test(id)) { await expect(page.locator("#tip-overlay")).toBeHidden(); await page.goBack(); }
+        await expect(page.locator("#learn")).toBeVisible();
+      }
+      expect(await svg.evaluate((s) => { for (const a of s.getAnimations({ subtree: true })) a.finish(); return s.getAnimations({ subtree: true }).length; }), id).toBe(0);
+      expect(await looks(), id).toBe(before);
+      expect(await wide(page)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("the game's picture plays first, then the picker opens; a second tap doesn't wait", async ({ page }) => {
+    await openLearn(page, { lessons: done(TOPICS(6)), pipHatched: true });
+    await page.locator('[data-path-bot="bramble"]').click();
+    await expect(page.locator('[data-path-bot="bramble"] .unit-icon')).toHaveClass(/is-tapped/);
+    await expect(page.locator("#newgame-overlay")).toBeHidden();
     await expect(page.locator("#newgame-overlay")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator("#newgame-overlay")).toBeHidden();
+    const depth = await page.evaluate(() => history.length);
+    expect(await page.locator('[data-path-bot="bramble"]').evaluate(async (b) => { b.click(); b.click(); await new Promise((r) => setTimeout(r, 100)); return document.getElementById("newgame-overlay").hidden; })).toBe(false);
+    await page.waitForTimeout(900);
+    expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(depth + 1); // opened once
+  });
+
+  test("Pip is an egg until New to chess is finished, then he hatches once", async ({ page }) => {
+    await openLearn(page, { lessons: done(TOPICS(5) - 1) });
+    const pip = page.locator('[data-picture="bot-pip"]');
+    await expect(pip).not.toHaveAttribute("data-done", "");
+    await page.waitForTimeout(900);
+    await expect(pip).not.toHaveAttribute("data-done", "");
+    await page.evaluate((lessons) => localStorage.setItem("chessQuest_lessons", JSON.stringify(lessons)), done(TOPICS(5)));
+    await page.goBack();
+    await page.locator("#learn-btn").click();
+    await expect(page.locator('[data-picture="endings"]')).toHaveAttribute("data-done", "");
+    await expect(pip).toHaveAttribute("data-done", "", { timeout: 6000 });
+    expect(await running(page, '[data-path-bot="pip"]')).toBeGreaterThan(0);
+    await page.goBack();
+    await expect(page.locator("#home")).toBeVisible();
+    await page.locator("#learn-btn").click();
+    await expect(page.locator("#learn")).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(pip).toHaveAttribute("data-done", "");
+    expect(await running(page, '[data-path-bot="pip"]')).toBe(0);
   });
 
   test("with characters off, he stays away", async ({ page }) => {
