@@ -33,14 +33,14 @@ function move(button) {
 // On the way down, before the button's own listener.
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("#home button, .practice-tile > .home-tile");
-  // (Bots has a hop of its own, in homelife.js.)
-  if (!button || button.id === "new-game-btn" || button.disabled || calm.matches || liveliness() === "off") return;
-  if (through === button) return;
+  if (!button || button.disabled || through === button) return;
   if (waiting === button) { event.stopImmediatePropagation(); event.preventDefault(); return; } // tapped twice
+  buzz("tap"); // every Home button, also without the pictures: Vibration is a setting of its own
+  // (Bots has a hop of its own, in homelife.js.)
+  if (button.id === "new-game-btn" || calm.matches || liveliness() === "off") return;
   if (button.querySelector(".tap-picture")) return; // back already, and the picture still moves: open at once
   if (!move(button)) return;
   waiting = button;
-  buzz("tap");
   event.stopImmediatePropagation();
   event.preventDefault();
   setTimeout(() => {

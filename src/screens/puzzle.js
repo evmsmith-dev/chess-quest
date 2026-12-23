@@ -10,7 +10,7 @@ import { best } from "../lib/achievements.js";
 import { dateKey, hashString } from "../lib/random.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
-import { getBackend, onlineConfigured } from "../online/backend.js";
+import { getBackend, onlineConfigured, playsOnline } from "../online/backend.js";
 import { trainerState, trainerLevel, trainerSeen, pickPuzzle, afterPuzzle, saveTrainer, puzzleId } from "../lib/trainer.js";
 import { markPath } from "../lib/path.js";
 import { homeIcon } from "../ui/faces.js";
@@ -18,9 +18,10 @@ import { homeIcon } from "../ui/faces.js";
 /**
  * Adds this solve to today's anonymous counts (once per device per day) and returns the counts:
  * { solved, firstTry } or null if they can't be fetched (offline, or online play not set up).
+ * Only for people who play online: for anyone else a puzzle must not connect to anything.
  */
 export async function dailyStats(day, firstTry, { record = true } = {}) {
-  if (!onlineConfigured()) return null;
+  if (!onlineConfigured() || !playsOnline()) return null;
   try {
     const backend = await getBackend();
     if (!backend) return null;
@@ -33,13 +34,13 @@ export async function dailyStats(day, firstTry, { record = true } = {}) {
   }
 }
 
-/** "68% of players solved it on the first try (124 players)", or "" with too few to say. */
+/** "68% of online players solved it on the first try (124 players)", or "" with too few to say. */
 export function statsLine(stats) {
   if (!stats?.solved) return "";
   const pct = Math.round((100 * (stats.firstTry || 0)) / stats.solved);
-  if (stats.solved === 1) return "You're the first to solve it today!";
-  if (stats.solved === 2) return "You're one of the first two to solve it today!";
-  return `${pct}% of players solved it on the first try (${stats.solved} players).`;
+  if (stats.solved === 1) return "You're the first online player to solve it today!";
+  if (stats.solved === 2) return "You're one of the first two online players to solve it today!";
+  return `${pct}% of online players solved it on the first try (${stats.solved} players).`;
 }
 
 export const SETS = [
