@@ -40,6 +40,7 @@ for (const motion of ["no-preference", "reduce"]) {
       if (moving) expect(Date.now() - started).toBeGreaterThan(1500);
       // A new game starts with a clean board.
       await page.locator("#result-secondary").click();
+      await page.locator("#confirm-ok").click();
       await expect(page.locator(".is-tipped, .sq.is-covered")).toHaveCount(0);
     });
 

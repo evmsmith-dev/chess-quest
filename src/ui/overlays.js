@@ -78,13 +78,27 @@ export function replaceScreen(id, { onLeave } = {}) {
   show(id);
 }
 
-export function openOverlay(id, { onClose, focus } = {}) {
+const SETTLE_MS = 500;
+const SETTLE_MAX_MS = 2000;
+/** A pop-up's buttons don't answer until half a second has gone by without a tap (two at most). */
+function letSettle(overlay) {
+  const until = Date.now() + SETTLE_MAX_MS;
+  let timer = 0;
+  const done = () => { overlay.classList.remove("is-settling"); overlay.removeEventListener("pointerdown", wait, true); };
+  const wait = () => { clearTimeout(timer); timer = setTimeout(done, Math.max(0, Math.min(SETTLE_MS, until - Date.now()))); };
+  overlay.classList.add("is-settling");
+  overlay.addEventListener("pointerdown", wait, true);
+  wait();
+}
+/** `settle`: the pop-up may land under a finger that's still tapping, and that isn't an answer. */
+export function openOverlay(id, { onClose, focus, settle = false } = {}) {
   const overlay = document.getElementById(id);
   if (!overlay || isOpen(id)) return;
   overlays.push(id);
   if (onClose) closeHandlers.set(id, onClose);
   else closeHandlers.delete(id);
   overlay.hidden = false;
+  if (settle) letSettle(overlay);
   history.pushState(state(), "");
   const target = (focus && overlay.querySelector(focus)) || overlay.querySelector(".overlay-card button:not(.overlay-close), .overlay-card [href]") || overlay.querySelector("button");
   target?.focus({ preventScroll: true });

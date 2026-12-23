@@ -119,6 +119,7 @@ test("a bot plays the Pawn race, and Rooks and pawns can be reviewed", async ({ 
   await page.locator("#new-game-btn").click();
   await pick(page, "newgame-overlay", "Rooks and pawns");
   await page.locator("#start-game-btn").click();
+  await page.locator("#confirm-ok").click(); // the race isn't finished
   await expect(page.locator("#board .piece")).toHaveCount(22);
   await tapMove(page, "e2", "e4");
   await expect(page.locator("#move-list button.mv")).toHaveCount(2, { timeout: 15000 });

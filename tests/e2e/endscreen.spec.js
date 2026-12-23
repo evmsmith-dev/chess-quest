@@ -92,6 +92,7 @@ test("a new game doesn't wait for the last one's check", async ({ page }) => {
   await resign(page);
   await expect(best(page)).toContainText("Looking for your best move");
   await page.locator("#result-primary").click(); // Rematch: now Black, so Pip moves first
+  await page.locator("#confirm-ok").click();
   await expect(page.locator("#move-list button.mv")).toHaveCount(1, { timeout: 4000 });
 });
 

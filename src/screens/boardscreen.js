@@ -5,6 +5,7 @@ import { liveCoach } from "../ui/characters.js";
 import { iconLabel } from "../ui/lineicons.js";
 import { Board, pieceSvg } from "../ui/board.js";
 import { openOverlay, closeTop, isOpen } from "../ui/overlays.js";
+import { askStart } from "../ui/confirm.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
@@ -562,7 +563,9 @@ export function showResult({ emoji, title, text, stats = [], checks = [], stars 
     button.hidden = !spec;
     if (!spec) return;
     button.textContent = spec[0];
-    button.onclick = () => { resultAction = spec[1]; closeTop(); };
+    const [, action, question] = spec; // a question comes first where another game would start
+    const run = () => { resultAction = action; closeTop(); };
+    button.onclick = question ? () => askStart(question, run) : run;
   };
   wire("result-primary", primary);
   wire("result-secondary", secondary);
@@ -576,6 +579,7 @@ export function showResult({ emoji, title, text, stats = [], checks = [], stars 
   if (isOpen("result-overlay")) return;
   openOverlay("result-overlay", {
     focus: "#result-primary",
+    settle: true,
     onClose: () => {
       // Run the chosen action after the pop-up's history step has settled.
       const run = resultAction || resultClosed;

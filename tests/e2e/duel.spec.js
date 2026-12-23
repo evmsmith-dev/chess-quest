@@ -93,6 +93,7 @@ test("a whole duel: turns, points, the result and a rematch", async ({ page }) =
   expect({ trainer: await saved(page, "trainer"), rating: await saved(page, "rating") }).toEqual(before);
 
   await page.locator("#result-primary").click();
+  await page.locator("#confirm-ok").click();
   await expect(message(page)).toContainText("Ben goes first");
   const again = await saved(page);
   expect(again.recent).toHaveLength(20);
