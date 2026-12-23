@@ -1142,7 +1142,11 @@ const cheer = () => (setting("coach") ? `${coachLine("badge")} ` : "");
 let badgeTimer = null;
 addEventListener("chessquest:progress", () => {
   clearTimeout(badgeTimer);
-  badgeTimer = setTimeout(runBadgeCheck, 600);
+  // A badge for winning waits until the king has tipped over: the banner would cover him.
+  badgeTimer = setTimeout(() => {
+    const falling = document.querySelector("main:not([hidden]) .piece.is-tipped") && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (falling) badgeTimer = setTimeout(runBadgeCheck, 1300); else runBadgeCheck();
+  }, 600);
 });
 
 // The banner at the top: badges earned, and a friend's challenge during a game. Each entry:

@@ -16,12 +16,15 @@ for (const motion of ["no-preference", "reduce"]) {
       await openApp(page, { clock: false, storage: { current: game(NEAR_QUEEN), settings: { autoQueen: true } } });
       await page.locator("#continue-btn").click();
       await tapMove(page, "a7", "b8");
-      if (moving) await expect(page.locator(".piece.is-promoting")).toHaveCount(1);
-      const queen = page.locator('.piece[data-on="b8"]');
-      await expect(queen).toHaveAttribute("data-piece", "wq");
-      await expect(queen.locator("use")).toHaveAttribute("href", "#wq");
-      await expect(queen.locator("use")).toHaveAttribute("data-drawing", "wq");
+      if (moving) await expect(page.locator(".piece.is-promoting")).toHaveAttribute("data-piece", "wq");
+      await expect(page.locator("#move-list")).toContainText("axb8=Q");
       await expect(page.locator(".piece.is-promoting")).toHaveCount(0);
+      // (Pip may have taken her by now.) Every piece looks like what it is.
+      const wrong = () => page.locator("#board .piece").evaluateAll((all) => all.filter((e) => { const use = e.querySelector("use"); return use.dataset.drawing !== e.dataset.piece || use.getAttribute("href") !== `#${e.dataset.piece}`; }).length);
+      await expect.poll(wrong).toBe(0);
+      await page.locator("#ctl-undo").click();
+      await expect.poll(wrong).toBe(0);
+      await expect(page.locator('.piece[data-on="a7"]')).toHaveAttribute("data-piece", "wp");
     });
 
     test("checkmate: the squares light up, the king tips over, then the end screen", async ({ page }) => {
@@ -30,7 +33,9 @@ for (const motion of ["no-preference", "reduce"]) {
       const started = Date.now();
       await tapMove(page, "h5", "f7");
       await expect(page.locator(".piece.is-tipped")).toHaveAttribute("data-piece", "bk");
+      if (moving) await expect(page.locator("#message")).toHaveText("Checkmate!");
       await expect(page.locator(".sq.is-covered")).toHaveCount(3); // e8, e7 and the queen's own f7
+      if (moving) { await page.waitForTimeout(700); await expect(page.locator("#badge-banner")).toBeHidden({ timeout: 1 }); } // it waits for him
       await expect(page.locator("#result-overlay")).toBeVisible();
       if (moving) expect(Date.now() - started).toBeGreaterThan(1500);
       // A new game starts with a clean board.

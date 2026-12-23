@@ -492,6 +492,7 @@ function finishIfOver(forced) {
   g.thinking = false;
   g.flipping = false;
   render(false);
+  if (outcome.reason === "checkmate") setMessage("Checkmate!"); // until the end screen
   const ending = outcome.result === "draw" ? "draw" : outcome.result === g.color ? "playerWon" : "botWon";
   g.live?.react(ending, { stay: true, quietly: !g.from }); // the end screen has its words
   if (g.from) { practiceOver(outcome); return true; }
