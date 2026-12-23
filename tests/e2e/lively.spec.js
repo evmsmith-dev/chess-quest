@@ -116,6 +116,7 @@ test.describe("with motion", () => {
     await openApp(page, { clock: false });
     await expect(page.locator(".path-icon.is-fresh")).toHaveCount(0);
     await page.locator('[data-path="puzzle"]').click();
+    await expect(page.locator("#play")).toBeVisible();
     await page.evaluate(() => {
       const day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       const path = JSON.parse(localStorage.getItem("chessQuest_path") || "{}");
