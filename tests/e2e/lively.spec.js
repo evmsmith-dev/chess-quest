@@ -83,7 +83,7 @@ test.describe("with motion", () => {
       await tapMove(page, "f3", "g5");
       await expect(face(page)).toHaveAttribute("data-face", "wow");
       await expect(bubble(page)).toHaveText(lostQueen.lines[0]);
-      seen.add(await face(page).innerHTML());
+      seen.add(await face(page).innerHTML().then((h) => h.replace(/c\d+-/g, "")));
       const longest = Object.values(REACTIONS[id]).flatMap((m) => m.lines).sort((a, b) => b.length - a.length)[0];
       const box = await bubble(page).evaluate((el, line) => {
         const other = el.cloneNode(); other.style.transition = "none"; other.classList.add("is-on"); other.textContent = line; el.after(other);

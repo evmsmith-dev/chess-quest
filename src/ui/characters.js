@@ -12,7 +12,11 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 export const liveliness = () => { const chosen = setting("characters"); return chosen !== "auto" ? chosen : calm.matches ? "off" : "full"; };
 
 const HOLD_MS = 2600;
-const drawing = (id, className) => `<svg class="${className}" viewBox="0 0 200 200" data-face="happy" aria-hidden="true" focusable="false">${LIVE_FACES[id]}</svg>`;
+// The same character can be on two screens at once. Each drawing gets ids of its own: a gradient
+// looked up in a hidden screen's copy paints nothing.
+let copies = 0;
+const ownIds = (svg) => { const n = ++copies; return svg.replace(/(\bid="|url\(#|href="#)/g, `$1c${n}-`); };
+const drawing = (id, className) => `<svg class="${className}" viewBox="0 0 200 200" data-face="happy" aria-hidden="true" focusable="false">${ownIds(LIVE_FACES[id])}</svg>`;
 
 /** A bot's (or "coach") moving picture: a calm face that blinks. */
 export const liveDrawing = (id) => drawing(id, "live-face");
