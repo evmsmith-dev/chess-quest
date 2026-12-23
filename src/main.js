@@ -52,7 +52,6 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 
 // ---------- Home ----------
 
-watchSigns();
 const NEWCOMER_LESSONS = 3;
 
 /** A progress bar on Home. It only moves while Home is on screen, so the player sees it fill. */
@@ -968,6 +967,8 @@ onSettingsChange(applySettings);
 // ---------- Wiring ----------
 
 drawLabels(".install-setting-btn, .menu-item");
+
+watchSigns(); // after the buttons, which have line icons
 byId("settings-btn").addEventListener("click", () => {
   for (const fold of document.querySelectorAll(".setting-fold")) fold.open = false; // always opens short
   renderNotifyButton();
