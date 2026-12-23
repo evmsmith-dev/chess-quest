@@ -944,6 +944,134 @@ export const UNITS = [
       },
     ],
   },
+  {
+    id: "attacking-king",
+    title: "Attacking the king",
+    icon: "badges/storm",
+    tier: "Advanced",
+    lessons: [
+      {
+        id: "weak-king",
+        title: "Spot a weak king",
+        tip: [
+          "Before you attack, look at the enemy king. Are its pawns gone or moved? Are its helpers far away? Can your pieces get there quickly?",
+          "Then count. An attack usually works when you have more attackers near the king than it has defenders. If you don't, bring one more piece first.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "r2q1rk1/pp3p2/2p4p/8/3P4/2P5/PP3PPP/R2Q1RK1 w - - 0 1", text: "Which king is weaker?", options: ["Black's king: its pawn cover has holes", "White's king: it can't move", "Neither: they're the same"], answer: 0, explain: "White's three pawns stand close together in front of the king. Black's g-pawn is gone and the h-pawn has moved, so there are holes all around." },
+          { type: "move", goal: "exact", fen: "2r2rk1/pp1q1p1p/4pPp1/3p4/3P4/2P5/PP1Q1PPP/4R1K1 w - - 0 1", accept: ["d2h6"], text: "Your f6 pawn is a thorn next to Black's king. Bring your queen to use it!", success: "Qh6! Next comes Qg7 checkmate, protected by the pawn, and Black can't stop it.", wrong: { d2g5: "Close! But from here your queen can't reach g7. Go one step nearer to the king." }, wrongDefault: "Which square next to Black's king does your f6 pawn protect? Get your queen close to it." },
+          { type: "quiz", text: "You want to attack, but only your queen is near the enemy king. What's usually best?", options: ["Bring another piece closer first", "Give checks until something works", "Attack with the queen alone"], answer: 0, explain: "A queen alone rarely gives checkmate. With one or two helpers she's very dangerous." },
+          { type: "move", goal: "exact", fen: "4r1k1/4q3/1p4p1/p2pb1P1/P2ppR2/1PP4Q/6K1/7R w - - 6 46", accept: ["f4f6"], text: "Your queen and rook own the h-file. Bring your other rook into the attack.", success: "Rf6! It attacks g6, the last pawn near the king. And if the bishop takes, your pawn takes back and joins in: Black's king is in big trouble.", wrong: { h3h4: "A quiet move gives Black time. Look for one that attacks something near the king." }, wrongDefault: "Black's king has just one pawn left near it, on g6. From where can your f4 rook attack it, with your g5 pawn's help?" },
+        ],
+      },
+      {
+        id: "greek-gift",
+        title: "The h7 sacrifice",
+        tip: [
+          "Here's a famous attack: give up your bishop on h7 with check. The king takes it, your knight jumps to g5 with check, and your queen comes to h5.",
+          "It needs three things: a bishop that sees h7, a knight that can reach g5, and a queen that can reach h5. And no black knight on f6, because it guards h7 and h5.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "r1bq1rk1/pp1n1ppp/2n1p3/2ppP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1", accept: ["d3h7"], text: "Bishop, knight and queen are ready, and no black knight guards the king. Start the attack!", success: "Bxh7+! You give up a bishop, but Black's king is pulled out into the open.", wrongDefault: "Your bishop sees all the way to Black's king. What can it take?" },
+          { type: "move", goal: "exact", fen: "r1bq1r2/pp1n1ppk/2n1p3/2ppP3/1b1P4/2N2N2/PPP2PPP/R1BQK2R w KQ - 0 1", accept: ["f3g5"], text: "The king took your bishop. Keep checking: which piece comes next?", success: "Ng5+! Now your queen has a clear road to h5. If Black's queen takes the knight, your c1 bishop takes her.", wrong: { d1d3: "A check, but Black blocks it with the g-pawn. The knight goes first!" }, wrongDefault: "Without a check, Black gets time to defend. Which knight move gives check and lets your queen out?" },
+          { type: "move", goal: "exact", fen: "r2q1rk1/pbpn1pp1/1p2p3/3pP1N1/1b1P4/2N5/PPP2PPP/R2QK2R w KQ - 0 1", accept: ["d1h5"], text: "The king ran back to g8. Bring your queen, and threaten checkmate.", success: "Qh5! The threat is Qh7 checkmate. Black has to give up the queen for your knight to stop it.", wrong: { d1g4: "That's too slow: Black gets time to make room for the king. Threaten checkmate on h7 at once." }, wrongDefault: "Your knight protects h7. Get your queen onto the h-file, right now." },
+          { type: "quiz", fen: "r1bq1rk1/ppp2ppp/4pn2/3p4/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1", highlight: ["f6", "h7"], text: "Why does Bxh7+ not work here?", options: ["The knight on f6 can simply take the bishop", "White's king hasn't castled", "White has no rooks near the king"], answer: 0, explain: "The knight takes on h7, and White has nothing for the bishop. Always check for a knight on f6 first." },
+        ],
+      },
+      {
+        id: "pawn-storm",
+        title: "Opposite castling",
+        tip: [
+          "When the kings castle on opposite sides, you can run your pawns at the enemy king. Your own king isn't behind them, so it stays safe.",
+          "It's a race! The goal is to open a line for your rooks and queen. Every move should attack, or stop something worse.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/2KR1B1R w - - 0 1", text: "White castled on the queen's side, Black on the king's side. Which pawns should White run forward?", options: ["The g-pawn and the h-pawn", "The a-pawn and the b-pawn", "None: pawns should stay home"], answer: 0, explain: "They run at Black's king. The a-pawn and b-pawn stay home, because they protect White's own king." },
+          { type: "move", goal: "exact", fen: "1r2r1k1/2p2p2/2p2qp1/p3N1R1/3PQP2/P6P/1PP5/1K6 w - - 1 33", accept: ["h3h4"], text: "The kings are on opposite sides. Start your pawn storm!", success: "h4! Next comes h5, attacking the g6 pawn that covers Black's king. Your own king is far away and safe.", wrong: { g5g3: "Your rook already stands well. It needs a pawn to break the door open." }, wrongDefault: "Which of your pawns can run at Black's king, without opening the way to yours?" },
+          { type: "move", goal: "exact", fen: "3r2k1/pp3p1p/4b1p1/2p4P/P2qpQ2/1P4P1/2P2P2/1K1B3R b - - 4 25", accept: ["c5c4"], text: "You're Black. White's pawn already attacks yours. It's a race: open a line to White's king first!", success: "c4! It attacks b3, the pawn in front of White's king. Your attack is faster, and your queen on d4 also guards your own king.", wrong: { g6h5: "That opens the way to your own king. Attack White's king instead!" }, wrongDefault: "Which pawn can attack the pawns in front of White's king?" },
+          { type: "quiz", text: "Both kings are castled on the same side. Is running the pawns in front of your king a good idea?", options: ["Be careful: it opens your own king too", "Yes, always", "Yes, but only with Black"], answer: 0, explain: "On the same side, those pawns are your own king's cover. Attacking with pieces is usually safer." },
+        ],
+      },
+      {
+        id: "defend-attack",
+        title: "When you're attacked",
+        tip: [
+          "Stay calm, and ask: what is the threat? Find your opponent's best next move first, and stop exactly that.",
+          "Good ways to defend: close the line, bring a helper, or trade queens. Most attacks are over once the queens are gone.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "r2q1rk1/pb2bppp/1pn1p3/n2pP3/3P4/2PQ1N2/PPB2PPP/R1B2RK1 b - - 0 1", accept: ["g7g6"], text: "You're Black. White's queen and bishop both look at h7. What's the threat? Stop it!", success: "g6! It closes the line to h7. White can win a rook for a bishop with Bh6, but your king is safe and you stay ahead.", wrong: { f7f5: "That closes the line, but the e5 pawn can take it on its way past, and the line is open again.", h7h6: "The queen comes to h7 anyway, and that's checkmate." }, wrongDefault: "White wants Qxh7 checkmate, with the bishop's help. Which pawn move closes that line?" },
+          { type: "move", goal: "exact", fen: "r5k1/5p2/6pP/8/r1q5/P1B2P2/1P1Q4/1K2R3 b - - 2 37", accept: ["g8h7"], text: "You're Black. White's h-pawn and bishop make dangerous holes around your king. Which quiet move helps most?", success: "Kh7! The king stands in front of the pawn and blocks it. Kings can defend too!", wrong: { c4h4: "Tempting, but White's queen comes to d7 with two threats at once." }, wrongDefault: "White would love to play h7+. Which piece can stand in the pawn's way?" },
+          { type: "move", goal: "exact", fen: "6k1/6b1/1pb3p1/p4p1p/P1P2B1P/6P1/R4Q1K/3q4 w - - 0 43", accept: ["f2g1"], text: "You're White, and Black threatens Qh1 checkmate. Find the best defense.", success: "Qg1! It guards h1 and offers to trade queens. Without the queens, Black's attack is over.", wrong: { f2g2: "That guards h1, but the bishop on c6 takes your queen." }, wrongDefault: "Your queen can guard h1 and offer a trade at the same time. From which square?" },
+          { type: "quiz", text: "You're being attacked, and you can trade queens. What's usually best?", options: ["Trade: most attacks need the queen", "Never trade while you're attacked", "Move the queen far away"], answer: 0, explain: "The queen is the strongest attacker. Without her, your king can usually breathe again." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "endgames-three",
+    title: "Endgames III",
+    icon: "badges/summit",
+    tier: "Advanced",
+    lessons: [
+      {
+        id: "queen-vs-pawn",
+        title: "Queen against a pawn",
+        tip: [
+          "The enemy pawn is one step from promoting, and your king is far away. Can your queen still win? Usually, yes!",
+          "Give checks until the enemy king has to step in front of its own pawn. Now it can't promote, so your king gets a free move closer. Then do it again.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "8/8/5K2/8/8/3Q4/3p4/4k3 w - - 0 1", accept: ["d3e3"], text: "Make Black's king step in front of its own pawn.", success: "Qe3+! The king has to go to d1 to protect the pawn. In front of it, the pawn is stuck.", wrongDefault: "Check the king so that d1 is the only square where it still protects the pawn." },
+          { type: "move", goal: "exact", fen: "8/8/5K2/8/8/4Q3/3p4/3k4 w - - 0 1", accept: ["f6e5", "f6f5", "f6g5"], text: "Black's king blocks its own pawn. You have a free move: use it!", success: "Your king comes closer. Each time Black's king is stuck in front of the pawn, it gets another step.", wrongDefault: "The queen has done her part for now. Who else can help?" },
+          { type: "quiz", fen: "8/8/8/8/6K1/1Q6/2p5/k7 w - - 0 1", highlight: ["c2", "a1"], text: "White's queen can take the pawn. What happens?", options: ["Stalemate: it's a draw", "White wins easily", "Checkmate"], answer: 0, explain: "After Qxc2 Black's king has no square to go to, and it isn't in check. That's the trick with a c-pawn or an f-pawn!" },
+          { type: "quiz", text: "Your king is far away. Against which pawns, one step from promoting, is it usually only a draw?", options: ["On the a-, c-, f- and h-files", "On the b-, d-, e- and g-files", "Against all of them"], answer: 0, explain: "With those four, the defending king can hide in the corner and use stalemate. Against the b-, d-, e- and g-pawns the queen wins." },
+        ],
+      },
+      {
+        id: "triangulation",
+        title: "Losing a move",
+        tip: [
+          "Sometimes you'd win if only it were your opponent's turn! In a king ending you can make that happen: walk in a little triangle, and come back one move later.",
+          "It works when your king has more squares to walk on than your opponent's king. It's called triangulation.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "2k5/8/p1P5/P2K4/8/8/8/8 b - - 0 1", text: "If it were Black's turn here, what would happen?", options: ["Black's king has to give way, and White gets in", "Black would get a draw", "Nothing would change"], answer: 0, explain: "If the king goes to c7, White's king gets to c5 and then b6. If it goes to d8, White's king gets to d6. But it's White's turn. So lose a move!" },
+          { type: "move", goal: "exact", fen: "2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1", accept: ["d5d4", "d5c4"], text: "It's your turn, and you wish it weren't. Start your triangle: take a step back.", success: "Good! Black's king can only go back and forth between c8 and d8, but yours has more squares to choose from.", wrong: { d5c5: "Then Black's king comes to c7 and holds you off. Step back first.", d5d6: "Then Black's king comes to d8 and holds you off. Step back first." }, wrongDefault: "Going forward gets you nowhere yet. Step back, so that you can return to d5 one move later." },
+          { type: "move", goal: "exact", fen: "3k4/8/p1P5/P7/2K5/8/8/8 w - - 0 1", accept: ["c4d4"], text: "The second side of the triangle. Black's king is on d8. Where do you wait, so that you can step to d5 when it goes back?", success: "Kd4! Now Black's king has to go back to c8, and you step to d5. It's the same position, but now it's Black's turn!", wrong: { c4d5: "Too early! Black's king goes back to c8, and it's your turn again." }, wrongDefault: "From which square can you reach d5 on your next move, after Black's king is back on c8?" },
+          { type: "move", goal: "exact", fen: "8/2k5/p1P5/P2K4/8/8/8/8 w - - 0 1", accept: ["d5c5"], text: "It worked: Black had to move, and the king went to c7. Go in!", success: "Kc5! Next your king goes to b6 and takes the a6 pawn. You did it by losing a move.", wrongDefault: "Your c6 pawn needs help, and you want to reach b6. Which square does both?" },
+        ],
+      },
+      {
+        id: "reti",
+        title: "One king, two goals",
+        tip: [
+          "Can a king chase two things at once? Yes: by walking diagonally. On a chessboard, a diagonal walk is as short as a straight one.",
+          "Richard Réti showed it in 1921. White's king looks far too late, but it gets closer to both pawns with every step, and Black can't stop both ideas.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "7K/8/k1P5/7p/8/8/8/8 w - - 0 1", accept: ["h8g7"], text: "Black's pawn looks too fast, and your own pawn looks lost. Save the draw!", success: "Kg7! One step closer to Black's pawn and one step closer to your own.", wrong: { h8h7: "That only chases Black's pawn, and it's too fast.", h8g8: "That only goes toward your own pawn. Find a step that does two jobs.", c6c7: "Too early: Black's king catches it. Bring your king first." }, wrongDefault: "Which step brings your king closer to both pawns?" },
+          { type: "move", goal: "exact", fen: "8/6K1/k1P5/8/7p/8/8/8 w - - 0 2", accept: ["g7f6"], text: "Black's pawn runs. Keep walking!", success: "Kf6! Again closer to both.", wrongDefault: "Straight down is too slow. Stay on the diagonal." },
+          { type: "move", goal: "exact", fen: "8/8/1kP2K2/8/7p/8/8/8 w - - 0 3", accept: ["f6e5"], text: "Black's king attacks your pawn. One more step with two ideas!", success: "Ke5! If Black takes your pawn, you catch the h-pawn with Kf4. If the h-pawn runs, Kd6 helps your own pawn promote.", wrong: { f6g5: "That chases one pawn only, and you're one step too late." }, wrongDefault: "From which square can you go to f4 and to d6?" },
+          { type: "quiz", text: "Why does the diagonal walk work?", options: ["Every step works on two goals at once", "Kings move faster on diagonals", "Black isn't allowed to take the pawn"], answer: 0, explain: "One step is one step, in any direction. But a diagonal step can bring you closer to two places." },
+        ],
+      },
+      {
+        id: "opposite-bishops",
+        title: "Opposite bishops",
+        tip: [
+          "When each side has only a bishop, and the bishops live on different colors, a draw is likely, even two pawns down.",
+          "The defender's trick: put your king and bishop where they stop the pawns, on squares of your bishop's color. The other bishop can never chase you away.",
+        ],
+        tasks: [
+          { type: "quiz", text: "You're a pawn down, and you can trade pieces so that only bishops on opposite colors are left. Good idea?", options: ["Yes, it often saves a draw", "No, never trade when you're behind", "It makes no difference"], answer: 0, explain: "The extra pawn is hard to use, because your bishop controls squares that the other one can't." },
+          { type: "move", goal: "exact", fen: "8/8/3b4/8/1k1p4/4pB2/8/1K6 w - - 0 1", accept: ["b1c2"], text: "You're two pawns down. Get your king in the way!", success: "Kc2! Your king guards d3 and your bishop guards e2. Those are light squares, so Black's dark bishop can't help the pawns.", wrong: { b1c1: "Close, but from here your king doesn't guard d3." }, wrongDefault: "The pawns need d3 and e2. Your bishop already guards e2. Where does your king guard d3?" },
+          { type: "move", goal: "exact", fen: "8/8/8/2k5/3p4/2p5/8/KB4b1 w - - 0 1", accept: ["b1d3"], text: "Stop both pawns with your bishop.", success: "Bd3! It stands in front of one pawn and guards c2 against the other. Black's bishop can't touch it.", wrong: { b1c2: "Then Black's king comes to c4, and the d-pawn can move. Stand right in front of it." }, wrongDefault: "Stand in front of the d-pawn, on a square where you still guard c2." },
+          { type: "quiz", text: "There are queens on the board too, with bishops on opposite colors. Who does that help?", options: ["The side that attacks", "The side that wants a draw", "Nobody"], answer: 0, explain: "The defending bishop can't guard the squares that the attacking bishop hits. It's like having an extra attacker." },
+        ],
+      },
+    ],
+  },
 ];
 
 export const ALL_LESSONS = UNITS.flatMap((unit) => unit.lessons.map((lesson) => ({ ...lesson, unit })));

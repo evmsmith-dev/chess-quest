@@ -5,7 +5,7 @@ import { openApp, pickLesson, pickChallenge, tapMove } from "./helpers.js";
 import { UNITS } from "../../src/content/lessons.js";
 import { ADVANCED_BOSSES } from "../../src/content/bosses.js";
 
-const NEW_UNITS = ["strategy"];
+const NEW_UNITS = ["strategy", "attacking-king", "endgames-three"];
 
 for (const unit of UNITS.filter((u) => NEW_UNITS.includes(u.id))) {
   for (const lesson of unit.lessons) {

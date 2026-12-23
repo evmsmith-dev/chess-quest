@@ -8,5 +8,5 @@ export const LEVELS = [
   { id: "new", title: "New to chess", stops: ["pieces", "capturing", "checkmate", "special", "endings", { bot: "pip" }] },
   { id: "beginner", title: "Beginner", stops: ["plans", { boss: "boss-queen" }, "openings", "opening-plans", { bot: "bramble" }] },
   { id: "intermediate", title: "Intermediate", stops: ["more-openings", "patterns", "tactics", "endgames", { bot: "beginner" }] },
-  { id: "advanced", title: "Advanced", stops: ["advanced-tactics", "advanced-endgames", "strategy"] },
+  { id: "advanced", title: "Advanced", stops: ["advanced-tactics", "advanced-endgames", "strategy", "attacking-king", "endgames-three"] },
 ];
