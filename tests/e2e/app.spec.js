@@ -723,6 +723,7 @@ test("pop-up buttons stay on screen even when the pop-up has to scroll", async (
     [async () => { await page.locator("#learn-btn").click(); await pickLesson(page, "knight"); }, "#tip-overlay .primary"],
   ]) {
     await open();
+    await expect(page.locator(".is-settling")).toHaveCount(0); // for a moment it ignores taps
     const box = await page.locator(button).boundingBox();
     const viewport = page.viewportSize();
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);

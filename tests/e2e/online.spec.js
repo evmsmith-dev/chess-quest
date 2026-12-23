@@ -69,6 +69,7 @@ test("a wrong code and a full game are explained", async ({ context }) => {
   await expect(third.locator("#online-error")).toContainText("6 letters");
   await third.locator("#online-code").fill("ZZZZZZ");
   await third.locator("#online-join").click();
+  await third.locator("#confirm-ok").click(); // these three share one saved game
   await expect(third.locator("#online-error")).toContainText("no game with that code");
   await third.locator("#online-code").fill(code.toLowerCase());
   await third.locator("#online-join").click();
