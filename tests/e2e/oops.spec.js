@@ -2,7 +2,11 @@
 import { test, expect } from "@playwright/test";
 import { openApp, pickLesson, tapMove } from "./helpers.js";
 
-const breakIt = (page) => page.evaluate(() => { setTimeout(() => { null.broken(); }, 0); });
+// A script from the app's own address that breaks. (Code run by the test itself has no address, or in
+// Safari one that isn't the app's.)
+const breakIt = (page) => page.evaluate(() => { const s = document.createElement("script"); s.src = `broken.js?${Math.random()}`; document.head.append(s); });
+test.use({ serviceWorkers: "block" }); // so the test can hand out that script
+test.beforeEach(({ page }) => page.route(/broken\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: "null.broken();" })));
 
 test("an error shows a pop-up that keeps progress, and closes every way", async ({ page }) => {
   await openApp(page, { clock: false, storage: { lessons: { pieces: { stars: 3, at: 1 } } } });
@@ -46,8 +50,7 @@ test("lost connections and other people's scripts don't show it", async ({ page 
   await expect(page.locator("#oops")).toHaveCount(0);
 });
 
-test.describe("without the service worker", () => {
-  test.use({ serviceWorkers: "block" });
+test.describe("at the start", () => {
   test("if the app can't start, it says so instead of an endless opening screen", async ({ page }) => {
     await page.route(/\/(app|main)\.js/, (route) => route.abort());
     await page.goto("/");

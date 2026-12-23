@@ -49,8 +49,8 @@
   addEventListener("error", function (e) {
     var el = e.target;
     if (el && el.tagName === "SCRIPT") { if (/\/(app|main)\.js/.test(el.src)) show("The app's main file didn't load.", true); return; }
-    // Only the app's own code: a browser extension's trouble isn't ours.
-    if (!e.error || (e.filename && e.filename.indexOf(location.origin) !== 0)) return;
+    // A browser extension's trouble isn't ours: it comes from an address of its own.
+    if (!e.error || (/^[a-z-]+:/i.test(e.filename || "") && e.filename.indexOf(location.origin) !== 0)) return;
     if (!started() || !HARMLESS.test(e.message)) show(details(e.error), !started());
   }, true);
   addEventListener("unhandledrejection", function (e) {
