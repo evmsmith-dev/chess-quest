@@ -10,7 +10,7 @@ import { setting, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { coachFace } from "../ui/faces.js";
-import { Chess, piecesFromFen, checkSquare, capturedPieces, materialBalance } from "../chess/rules.js";
+import { Chess, piecesFromFen, checkSquare, capturedPieces, materialBalance, materialReach } from "../chess/rules.js";
 
 const byId = (id) => document.getElementById(id);
 let mode = null;
@@ -264,8 +264,6 @@ function markFlying() {
   for (const flight of flying) capsIn(flight).at(-1)?.classList.add("is-flying");
 }
 
-const FULL_LEAD = 15; // points ahead that fill the material bar to its end
-
 /** Captured pieces, "+5" by the leader, and the material bar: for the game, or for the move being looked back at. */
 function drawMaterial() {
   const el = byId("material-bar");
@@ -287,7 +285,7 @@ function drawMaterial() {
   const fill = el.firstElementChild;
   fill.hidden = !mine;
   fill.className = `material-fill is-${balance > 0 ? "white" : "black"} is-${mine > 0 ? "ahead" : "behind"}`;
-  const reach = (Math.min(Math.abs(mine), FULL_LEAD) / FULL_LEAD) * 50;
+  const reach = materialReach(game) * 50; // half the bar for each side
   fill.style.width = `${reach}%`;
   // The knob sits where the lead reaches, in the leader's colour, with the number: a knob in the
   // middle would read as "even" (owner's report), so there's none when it is even.
