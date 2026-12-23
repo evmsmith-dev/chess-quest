@@ -3,6 +3,7 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
 import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
+import { puzzleGoal } from "../lib/puzzle-goal.js";
 import { openOverlay, openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { recordDaily, streakInfo } from "../lib/progress.js";
@@ -48,7 +49,7 @@ export const SETS = [
   { id: "hanging", title: "Free pieces", tier: "Beginner", icon: "lists/gift", goal: "Win a piece that isn't protected." },
   { id: "mate2", title: "Mate in 2", tier: "Intermediate", icon: "badges/king", goal: "Force checkmate in two moves." },
   { id: "fork", title: "Forks", tier: "Intermediate", icon: "badges/fork", goal: "Attack two pieces at once and win one." },
-  { id: "material", title: "Win material", tier: "Intermediate", icon: "badges/diamond", goal: "Find the move that wins material." },
+  { id: "material", title: "Win material", tier: "Intermediate", icon: "badges/diamond", goal: "Win material in two moves. The first one sets it up." },
   { id: "pin", title: "Pins & skewers", tier: "Intermediate", icon: "lists/pin", goal: "Line up two enemy pieces with a pin or a skewer, and win one." },
   { id: "discovered", title: "Discovered attacks", tier: "Intermediate", icon: "lists/torch", goal: "Move one piece to uncover an attack from another, and win material." },
   { id: "mate3", title: "Mate in 3", tier: "Intermediate", icon: "badges/crown", goal: "Force checkmate in three moves." },
@@ -99,21 +100,17 @@ const THEME_KIND = {
   "double-check": "discovered", free: "hanging", promote: "material", trapped: "material", "remove-defender": "sacrifice",
   deflection: "sacrifice", decoy: "sacrifice", defend: "defend",
 };
+// After a wrong move in the trainer, where the tip of the set above wouldn't fit.
+const THEME_TIP = {
+  promote: "Can one of your pawns get to the other side?", trapped: "Which enemy piece has nowhere safe to go?",
+  "remove-defender": "Which enemy piece guards something you'd like to take?", deflection: "Which enemy piece has an important job? Can you pull it away?",
+  decoy: "Can you lure an enemy piece onto a worse square?",
+};
 export const THEME_NAME = {
   mate1: "mate in 1", mate2: "mate in 2", mate3: "mate in 3", mate4: "mate in 4", fork: "a fork", pin: "a pin", skewer: "a skewer",
   discovered: "a discovered attack", "double-check": "a double check", free: "a free piece", promote: "a promotion",
   trapped: "a trapped piece", "remove-defender": "removing the defender", deflection: "a deflection", decoy: "a decoy",
 };
-const MATE_WORDS = ["", "one", "two", "three", "four"];
-
-/** What a trainer puzzle asks for. Only mates and defending say what to look for; otherwise finding the idea is the puzzle. */
-export function trainerGoal(theme) {
-  const mate = /^mate(\d)$/.exec(theme || "");
-  if (mate) return mate[1] === "1" ? "Find checkmate in one move." : `Force checkmate in ${MATE_WORDS[mate[1]]} moves.`;
-  if (theme === "defend") return "Your opponent threatens something. Find the only move that doesn't lose material.";
-  return "Find the best move. It wins material.";
-}
-
 /** The next trainer puzzle. `prefer`: a theme to start with, such as today's lesson's. */
 export async function startTrainer({ prefer = null } = {}) {
   const list = await loadTrainer();
@@ -281,7 +278,7 @@ export function startPuzzle(kind, index, { daily = null, round = null, drill = n
   const puzzle = trainer?.puzzle || puzzleList(kind)[index];
   if (!puzzle) return;
   const found = SETS.find((s) => s.id === kind);
-  const set = trainer ? { ...found, title: "Puzzle trainer", goal: trainerGoal(puzzle.theme) } : found;
+  const set = trainer ? { ...found, title: "Puzzle trainer" } : found;
   P = { kind, index, puzzle, set, daily, round, drill, trainer, step: 0, mistakes: 0, hints: 0, token: 0, game: new Chess(puzzle.fen), locked: false, hinter: createHinter({ tactics: ["fork", "pin", "discovered"].includes(kind) }) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (P) P.token++; P = null; stopDrillTimer(); } });
   useMode(mode);
@@ -305,9 +302,12 @@ function dateLabel(day) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+/** A set says what it's about; after the first move, and in the trainer, it's what there is to do now. */
+const goal = () => (P.trainer || P.step ? puzzleGoal(P.puzzle, P.step, P.game, { mate: MATE_KINDS.includes(P.kind) }) : P.set.goal);
+
 function prompt(extra = "") {
   const side = P.color === "w" ? "White" : "Black";
-  setMessage(`${extra}<strong>${side} to move.</strong> ${P.set.goal}`, "task");
+  setMessage(`${extra}<strong>${side} to move.</strong> ${goal()}`, "task");
 }
 
 function controls(done = false) {
@@ -387,14 +387,15 @@ function hint() {
 /** What to look for, after a wrong move: depends on the set and on how far into the line it is. */
 function wrongTip() {
   const left = Math.ceil((P.puzzle.line.length - P.step) / 2); // the player's moves still to come
-  if (["mate1", "mate2", "mate3"].includes(P.kind)) {
+  if (MATE_KINDS.includes(P.kind)) {
     return left === 1 ? "That isn't checkmate." : `That doesn't force checkmate in ${left}.`;
   }
-  if (P.step > 0) return "Now take what you've won.";
-  return {
+  const there = P.game.get((P.puzzle.line[P.step] || "").slice(2, 4)); // (the wrong move is still on the board)
+  if (P.step > 0) return there && there.color !== P.color ? "What can you take now?" : "Keep it going: look for a check or a threat.";
+  return (P.trainer && THEME_TIP[P.puzzle.theme]) || {
     hanging: "Look for a piece you can take for free.",
     fork: "Look for a move that attacks two pieces at once.",
-    material: "Look for a move that wins material.",
+    material: "Look for a check or a threat that sets something up.",
     pin: "Look for a bishop, rook or queen move that lines up two enemy pieces.",
     discovered: "Which of your pieces is standing in front of your own bishop, rook or queen?",
     defend: "That doesn't stop your opponent's threat. What do they want to play next?",
@@ -480,7 +481,7 @@ export function alsoTip(kind, step, movesLeft) {
   return {
     hanging: "Can you find the free piece?",
     fork: "Can you find the fork?",
-    material: "Can you find the move that wins material?",
+    material: "There's another strong move here. Can you find it?",
     pin: "Can you find the pin or skewer?",
     discovered: "Can you find the discovered attack?",
     defend: "Can you find the move that stops the threat?",
