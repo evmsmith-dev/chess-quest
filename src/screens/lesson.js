@@ -51,26 +51,32 @@ export function startLesson(id, { onExit } = {}) {
 /** Best result per endgame boss: { [id]: { stars, best } } (best = fewest moves). */
 export const bossProgress = () => readJson("bosses", {});
 
-/** An endgame boss: one play-it-out task against the bot, with stars for few moves. */
-export function startBoss(id) {
+/** The same for positions won on the Learn path, where Pip plays the other side. Kept apart, so a
+ * boss's stars and badges in Challenges are only for the harder defense. */
+export const learnWins = () => readJson("learnWins", {});
+
+/** An endgame boss: one play-it-out task against the bot, with stars for few moves.
+ * `friendly`: a stop on the Learn path, against Pip. */
+export function startBoss(id, { friendly = false } = {}) {
   const boss = bossById(id);
   if (!boss) return;
   const opening = boss.goal === "opening";
   const advanced = id.startsWith("boss-") && ADVANCED_BOSSES.some((b) => b.id === id);
-  const lesson = { id, title: boss.title, unit: { title: opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, tellWhenLost: boss.tellWhenLost, clues: boss.clues }] };
-  L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
+  const lesson = { id, title: boss.title, unit: { title: friendly ? "Challenge" : opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, tellWhenLost: boss.tellWhenLost, clues: boss.clues }] };
+  L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, friendly, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
-  setTitle(boss.title, opening ? "Opening boss · ★★★ for all 4 checks" : `${advanced ? "Advanced" : "Endgame"} boss`, drawnIcon(boss.icon));
+  setTitle(boss.title, friendly ? "Challenge from Learn" : opening ? "Opening boss · ★★★ for all 4 checks" : `${advanced ? "Advanced" : "Endgame"} boss`, drawnIcon(boss.icon));
   showTip(() => startTask(0));
 }
 
 function bossWon(boss, used) {
   const stars = bossStars(boss, used);
-  const all = bossProgress();
+  const { friendly } = L;
+  const all = friendly ? learnWins() : bossProgress();
   const before = all[boss.id];
   all[boss.id] = { stars: Math.max(before?.stars || 0, stars), best: Math.min(before?.best ?? Infinity, used) };
-  writeJson("bosses", all);
+  writeJson(friendly ? "learnWins" : "bosses", all);
   hooks.onChange();
   L.done[0] = true;
   setTaskDots(1, 0, L.done);
@@ -81,18 +87,18 @@ function bossWon(boss, used) {
   const what = boss.goal === "mate" ? "Checkmate" : "Promoted";
   setMessage(`✅ ${what} in ${used} move${used === 1 ? "" : "s"}! ${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}`, "good");
   const again = { label: "↺ Try again", onClick: () => startTask(0) };
-  setControls([again, { label: "🎯 Challenges", kind: "primary", onClick: () => backTo("challenges") }]);
+  setControls([again, friendly ? { label: "Back to Learn", kind: "primary", onClick: () => backTo("learn") } : { label: "🎯 Challenges", kind: "primary", onClick: () => backTo("challenges") }]);
   const token = L.token;
   const show = () => {
     if (!L || L.token !== token) return; // left, or trying again already
     showResult({
       emoji: stars === 3 ? "🏆" : "🎉",
-      title: "Boss beaten!",
+      title: friendly ? "You did it!" : "Boss beaten!",
       stars,
-      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}`,
+      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : `Do it in ${boss.par} or fewer for 3 stars.`}${friendly ? " For a harder defense, try it in Challenges." : ""}`,
       stats: [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
       secondary: ["↺ Try again", () => startTask(0)],
-      primary: ["Back to Challenges", () => backTo("challenges")],
+      primary: friendly ? ["Back to Learn", () => backTo("learn")] : ["Back to Challenges", () => backTo("challenges")],
     });
   };
   const pause = boss.goal === "mate" ? endPause("checkmate") - endPause("") : 0;
@@ -484,7 +490,7 @@ function playTask(task) {
       thinking = true;
       board.setMovable(null);
       setMessage(status(), "task");
-      const uci = await botMove(game.fen(), [], task.goal === "opening" ? "beginner" : "intermediate");
+      const uci = await botMove(game.fen(), [], L.friendly ? "pip" : task.goal === "opening" ? "beginner" : "intermediate");
       await new Promise((r) => setTimeout(r, 350));
       if (!L || L.token !== token) return;
       thinking = false;

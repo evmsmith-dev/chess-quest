@@ -358,6 +358,60 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .learn-stars strong { color: var(--text); }
 .lesson-next { background: var(--accent); color: var(--accent-text); font-weight: 700; border-radius: 999px; padding: 2px 12px; font-size: 0.9rem; }
 
+/* Learn as a path. Each stop is a topic (the same fold-out as in the list), a game or a challenge;
+   learn.js draws the line behind them. */
+.is-path { position: relative; max-width: 560px; margin: 0 auto; }
+.path-road { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.path-road path { fill: none; stroke: color-mix(in srgb, var(--muted) 38%, var(--bg)); stroke-width: 5; stroke-linecap: round; }
+.path-road .is-walked { stroke: var(--walked); }
+.is-path { --walked: #3f9d68; }
+:root[data-theme="dark"] .is-path { --walked: #4fb477; }
+.path-level { position: relative; --level: #1f6b45; }
+.path-level.is-beginner { --level: #1d5f96; } .path-level.is-intermediate { --level: #9a4d12; } .path-level.is-advanced { --level: #5b43a8; }
+:root[data-theme="dark"] .path-level { --level: #8fdcae; }
+:root[data-theme="dark"] .path-level.is-beginner { --level: #7cc0f2; } :root[data-theme="dark"] .path-level.is-intermediate { --level: #f6ad80; } :root[data-theme="dark"] .path-level.is-advanced { --level: #c9b6fa; }
+.path-rule { display: flex; align-items: center; gap: 12px; padding: 6px 4px; margin: 10px 0; background: var(--bg); color: var(--muted); font-size: 0.95rem; }
+.path-level:first-of-type .path-rule { margin-top: 0; }
+.path-rule h3 { margin: 0; font-size: 1.05rem; color: var(--level); }
+.path-rule::before { content: ""; order: 1; flex: 1; height: 2px; background: color-mix(in srgb, var(--muted) 30%, transparent); }
+.path-rule span { order: 2; }
+.path-stop { position: relative; padding: 4px 0; }
+.is-path .unit, .is-path .unit[open] { margin: 0; padding: 0; background: none; box-shadow: none; }
+.is-path .unit-title { width: auto; min-height: 70px; padding: 3px 4px 3px 14px; gap: 2px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; text-align: left; border: 0; background: none; color: var(--text); }
+.path-extra { width: 100% !important; }
+.is-right .unit-title { padding-left: 62px; }
+.is-path .unit-title::after { content: none; }
+.is-path .unit-icon { grid-row: 1 / 3; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--muted) 45%, var(--bg)); background: var(--card); }
+.is-path .unit-icon .bot-img { width: 36px; height: 36px; }
+.is-path .is-learned .unit-icon, .is-path .is-learned.unit-title .unit-icon { border-color: var(--walked); }
+.is-path .is-now .unit-icon { border-color: var(--accent); }
+.is-path .unit-name { align-self: end; }
+.is-path .unit-name :is(h3, strong) { font-size: 1.1rem; font-weight: 600; line-height: 1.2; }
+.is-path .is-now .unit-name h3 { font-size: 1.2rem; font-weight: 700; }
+.is-path .unit-title small { margin: 0; align-self: start; font-size: 0.92rem; white-space: normal; }
+.is-path .is-learned:not(.unit) small { color: var(--primary); font-weight: 700; }
+.unit-lessons { container-type: inline-size; }
+.is-path .unit-lessons { position: relative; margin: 4px 0 6px; padding: 8px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
+.is-path .is-now .unit-lessons { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.is-path .lesson-path { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.is-path :is([data-size="4"], [data-size="7"]) .lesson-path { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.is-path [data-size="2"] .lesson-path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.is-path .lesson-node, .is-path .lesson-node.is-next { flex-direction: column; justify-content: flex-start; gap: 5px; padding: 7px 1px; text-align: center; background: none; box-shadow: none; border-radius: 14px; }
+.is-path .lesson-node.is-next { background: var(--primary-soft); }
+.is-path .lesson-art { width: 50px; height: 50px; }
+.is-path .lesson-text { flex: none; width: 100%; }
+.is-path .lesson-text strong { font-size: 0.86rem; font-weight: 500; line-height: 1.15; }
+/* The lesson's number and tasks: still read out, but the path keeps to the picture and the name. */
+.is-path .lesson-text small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.is-path :is([data-size="4"], [data-size="7"]) .lesson-text strong { font-size: 0.82rem; }
+.is-path .lesson-stars { font-size: 0.9rem; }
+.is-path .lesson-next { padding: 0 9px; font-size: 0.8rem; }
+/* Large text: fewer lessons side by side. */
+@container (max-width: 20.9rem) { .is-path [data-size="4"] .lesson-path { grid-template-columns: repeat(2, minmax(0, 1fr)); } .is-path [data-size="7"] .lesson-path { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 18rem) { .is-path .lesson-path, .is-path .unit .lesson-path { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.path-start { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 0; border-radius: 14px; font-size: 1.05rem; font-weight: 700; }
+.path-coach { position: absolute; left: 0; top: 0; z-index: 3; width: 48px; pointer-events: none; }
+
 .tier-title { margin: 6px 0 8px; color: var(--muted); font-size: 1.05rem; }
 .set-list { display: grid; gap: 8px; }
 .set-list .unit { margin: 0; }

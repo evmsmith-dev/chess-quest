@@ -1,7 +1,9 @@
 // The endgame lessons and bosses, played out against the app's bot with the engine choosing the
 // player's moves (so these check the goals work end to end, not the player's skill).
 import { test, expect } from "@playwright/test";
+import { Chess } from "chess.js";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
+import { ALL_LESSONS } from "../../src/content/lessons.js";
 import { openApp, tapMove, pickLesson, pickChallenge } from "./helpers.js";
 
 const searcher = new Searcher();
@@ -39,14 +41,21 @@ async function boardFen(page, turn) {
  * `push`: in a race to promote, push a pawn whenever that's about as good as the best move. (When
  * every move wins, the engine can't tell a pawn push from a king step, and on a busy machine it
  * sometimes wandered with the king until the move limit ran out.)
+ * `fresh`: never go back to a position already reached (three times is a draw).
  */
-async function playOut(page, color, limit = 40, depth = 8, { push = false } = {}) {
+async function playOut(page, color, limit = 40, depth = 8, { push = false, fresh = false } = {}) {
   const message = page.locator("#message");
+  const seen = new Set();
   for (let i = 0; i < limit; i++) {
     if ((await message.textContent()).includes("✅")) return;
     const fen = await boardFen(page, color);
     let uci;
-    if (push) {
+    if (fresh) {
+      const after = (move) => { const game = new Chess(fen); game.move({ from: move.slice(0, 2), to: move.slice(2, 4), promotion: "q" }); return game.fen().split(" ")[0]; };
+      const moves = searcher.rootScores(new Position(fen), { depth, timeMs: 4000 }).sort((a, b) => b.score - a.score).map((m) => uciString(m.move));
+      uci = moves.find((m) => !seen.has(after(m))) || moves[0];
+      seen.add(after(uci));
+    } else if (push) {
       const scores = searcher.rootScores(new Position(fen), { depth, timeMs: 4000 }).map((r) => ({ uci: uciString(r.move), score: r.score }));
       const pawnAt = (sq) => { const placement = fen.split(" ")[0].split("/"); const row = placement[8 - Number(sq[1])]; let file = 0; for (const ch of row) { if (/\d/.test(ch)) file += Number(ch); else { if ("abcdefgh"[file] === sq[0]) return ch === (color === "w" ? "P" : "p"); file++; } } return false; };
       uci = (scores.find((s) => pawnAt(s.uci.slice(0, 2)) && s.score >= scores[0].score - 100) || scores[0]).uci;
@@ -272,4 +281,21 @@ test("the outside passed pawn: the lesson and the Advanced boss can be won", asy
   await expect(page.locator("#play-sub")).toContainText("Advanced boss");
   await playOut(page, "w", 14, 16);
   await expect(page.locator("#result-title")).toHaveText("Boss beaten!");
+});
+
+test("Queen vs king on the Learn path is played against Pip, and counts only there", async ({ page }) => {
+  test.setTimeout(120000);
+  const lessons = Object.fromEntries(ALL_LESSONS.slice(0, 23).map((l) => [l.id, { stars: 3, at: 1 }]));
+  await openApp(page, { storage: { lessons } });
+  await page.locator("#learn-btn").click();
+  await page.locator('[data-path-boss="boss-queen"]').click();
+  await page.locator("#tip-overlay .primary").click();
+  await playOut(page, "w", 25, 10, { fresh: true });
+  await expect(page.locator("#result-overlay")).toBeVisible();
+  await expect(page.locator("#result-overlay")).toContainText("You did it!");
+  await page.getByRole("button", { name: "Back to Learn" }).last().click();
+  await expect(page.locator('[data-path-boss="boss-queen"]')).toContainText("Won");
+  const saved = await page.evaluate(() => [localStorage.getItem("chessQuest_learnWins"), localStorage.getItem("chessQuest_bosses")]);
+  expect(JSON.parse(saved[0])["boss-queen"].stars).toBeGreaterThan(0);
+  expect(saved[1]).toBeNull();
 });

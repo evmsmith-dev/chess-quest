@@ -11,6 +11,7 @@ const HEAD_START_MS = 180; // seen moving before anything covers it
 const SHOW_MS = 1000;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let through = null; // the button whose tap has had its head start
+let waiting = null; // the button in its head start
 
 /** Swaps the button's picture for a moving copy of it, for a moment. False if it has none. */
 function move(button) {
@@ -35,12 +36,15 @@ document.addEventListener("click", (event) => {
   // (Bots has a hop of its own, in homelife.js.)
   if (!button || button.id === "new-game-btn" || button.disabled || calm.matches || liveliness() === "off") return;
   if (through === button) return;
-  if (button.querySelector(".tap-picture")) { event.stopImmediatePropagation(); event.preventDefault(); return; } // tapped twice
+  if (waiting === button) { event.stopImmediatePropagation(); event.preventDefault(); return; } // tapped twice
+  if (button.querySelector(".tap-picture")) return; // back already, and the picture still moves: open at once
   if (!move(button)) return;
+  waiting = button;
   buzz("tap");
   event.stopImmediatePropagation();
   event.preventDefault();
   setTimeout(() => {
+    if (waiting === button) waiting = null;
     if (!button.isConnected || button.closest("[hidden]")) return; // something else opened first
     through = button;
     button.click();

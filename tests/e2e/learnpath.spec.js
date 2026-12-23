@@ -1,0 +1,139 @@
+// Learn as a path: topics in four levels, optional games and a challenge, and the list one tap away.
+import { test, expect } from "@playwright/test";
+import { openApp, pickLesson } from "./helpers.js";
+import { ALL_LESSONS, UNITS } from "../../src/content/lessons.js";
+
+const done = (n) => Object.fromEntries(ALL_LESSONS.slice(0, n).map((l) => [l.id, { stars: 3, at: 1 }]));
+const TOPICS = (n) => UNITS.slice(0, n).flatMap((u) => u.lessons).length;
+const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const openLearn = async (page, storage = {}) => { await openApp(page, { storage }); await page.locator("#learn-btn").click(); await expect(page.locator("#learn")).toBeVisible(); };
+
+test("the path opens at the topic to work on, with Start in view", async ({ page }) => {
+  await openLearn(page, { lessons: done(TOPICS(5) + 1), games: { pip: { w: 1, l: 0, d: 0 } } });
+  await expect(page.locator(".path-level")).toHaveCount(4);
+  await expect(page.locator(".is-beginner .path-rule")).toContainText("1 of 13");
+  await expect(page.locator('[data-unit="plans"]')).toHaveAttribute("open", "");
+  await expect(page.locator(".path-start")).toHaveText("Start: Forks");
+  await expect(page.locator(".path-start")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-path-bot="pip"]')).toContainText("Won");
+  await expect(page.locator('[data-path-bot="bramble"]')).toContainText("Optional");
+  // A line from every stop to the next: green as far as the player has come.
+  await expect(page.locator(".path-road path")).toHaveCount(await page.locator(".path-stop").count() - 1);
+  await expect(page.locator(".path-road .is-walked")).toHaveCount(6);
+  await page.locator(".path-start").click();
+  await expect(page.locator("#play-title, .play-title h2").first()).toHaveText("Forks");
+});
+
+test("every lesson can be opened, however far the player is", async ({ page }) => {
+  await openLearn(page);
+  await expect(page.locator(".path-start")).toHaveText("Start: The board");
+  expect(await page.locator("[data-lesson]").count()).toBe(ALL_LESSONS.length);
+  await pickLesson(page, "lucena");
+  await page.locator("#tip-overlay .primary").click();
+  await expect(page.locator("#tip-overlay")).toBeHidden();
+  // Back comes back to that topic, not to the start.
+  await page.goBack();
+  await expect(page.locator("#learn")).toBeVisible();
+  await expect(page.locator('[data-unit="advanced-endgames"] summary')).toBeInViewport();
+});
+
+test("nothing sticks out or gets too small, with every topic open and large text", async ({ page }) => {
+  await openLearn(page, { lessons: done(20), settings: { largeText: true } });
+  for (const size of ["", "130%"]) {
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; for (const d of document.querySelectorAll("#unit-list details")) d.open = true; }, size);
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    expect(await page.evaluate(() => [...document.querySelectorAll("#unit-list :is(button, summary)")].filter((e) => e.offsetHeight < 44 || e.offsetWidth < 44).map((e) => e.textContent.trim()))).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll("#unit-list :is(strong, h3)")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
+  }
+});
+
+test("every lesson's name fits, on every phone width and text size", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "it sets its own sizes");
+  await openLearn(page, { lessons: done(20) });
+  await page.evaluate(() => { for (const d of document.querySelectorAll("#unit-list details")) d.open = true; });
+  const tight = [];
+  for (const width of [320, 344, 360, 375, 384, 393, 412, 430, 480]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const size of [100, 112, 118, 130, 150]) {
+      tight.push(...await page.evaluate(([w, s]) => {
+        document.documentElement.style.fontSize = `${s}%`;
+        const long = [...document.querySelectorAll("#unit-list :is(strong, h3)")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${w}px ${s}%: ${e.textContent}`);
+        return document.documentElement.scrollWidth > document.documentElement.clientWidth ? [...long, `${w}px ${s}%: page too wide`] : long;
+      }, [width, size]));
+    }
+  }
+  expect(tight).toEqual([]);
+});
+
+test("the list is one tap away, and the choice is kept", async ({ page }) => {
+  await openLearn(page, { lessons: done(8) });
+  await page.getByRole("button", { name: "Show as a list" }).click();
+  await expect(page.locator(".path-level")).toHaveCount(0);
+  await expect(page.locator('[data-unit="advanced-tactics"] .tier-tag')).toBeVisible();
+  await expect(page.locator('[data-lesson="free-pieces"] small')).toBeVisible();
+  await page.goBack();
+  await page.reload();
+  await page.locator("#learn-btn").click();
+  await expect(page.locator(".path-level")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show as a path" }).click();
+  await expect(page.locator(".path-level")).toHaveCount(4);
+});
+
+test("a game's stop opens the picker with that bot chosen", async ({ page }) => {
+  await openLearn(page, { lessons: done(TOPICS(8)) });
+  await page.locator('[data-path-bot="bramble"]').click();
+  await expect(page.locator("#newgame-overlay")).toBeVisible();
+  await expect(page.locator('#bot-picker [data-bot="bramble"]')).toHaveAttribute("aria-checked", "true");
+  await page.goBack();
+  await expect(page.locator("#learn")).toBeVisible();
+  // No stronger bot is on the path.
+  expect(await page.locator("[data-path-bot]").evaluateAll((all) => all.map((b) => b.dataset.pathBot))).toEqual(["pip", "bramble", "beginner"]);
+});
+
+test("winning the path's challenge ticks it, and leaves Challenges and its badges alone", async ({ page }) => {
+  await openLearn(page, { lessons: done(TOPICS(6)) });
+  await page.locator('[data-path-boss="boss-queen"]').click();
+  await expect(page.locator("#play-sub")).toContainText("Challenge from Learn");
+  await page.locator("#tip-overlay .primary").click();
+  await expect(page.locator("#tip-overlay")).toBeHidden();
+  await page.goBack();
+  await expect(page.locator('[data-path-boss="boss-queen"]')).toContainText("optional");
+  await page.evaluate(() => localStorage.setItem("chessQuest_learnWins", JSON.stringify({ "boss-queen": { stars: 2, best: 12 } })));
+  await page.goBack();
+  await page.locator("#learn-btn").click();
+  await expect(page.locator('[data-path-boss="boss-queen"]')).toContainText("Won");
+  expect(await page.evaluate(() => localStorage.getItem("chessQuest_bosses"))).toBeNull();
+});
+
+test.describe("with motion", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" }, reducedMotion: "no-preference" });
+  const finishTopic = async (page) => {
+    await page.evaluate((lessons) => localStorage.setItem("chessQuest_lessons", JSON.stringify(lessons)), done(TOPICS(1)));
+    await page.goBack();
+    await expect(page.locator("#home")).toBeVisible();
+    await page.locator("#learn-btn").click();
+    await expect(page.locator("#learn")).toBeVisible();
+  };
+
+  test("Coach Knightly hops to the next topic once, and goes", async ({ page }) => {
+    await openLearn(page, { lessons: done(TOPICS(1) - 1) });
+    await expect(page.locator(".path-coach")).toHaveCount(0);
+    await finishTopic(page);
+    await expect(page.locator(".path-coach")).toHaveCount(1);
+    await expect(page.locator('[data-unit="capturing"]')).toHaveAttribute("open", "");
+    await expect(page.locator('[data-unit="pieces"]')).not.toHaveAttribute("open", "");
+    await expect(page.locator(".path-coach")).toHaveCount(0, { timeout: 6000 });
+    await page.goBack();
+    await expect(page.locator("#home")).toBeVisible();
+    await page.locator("#learn-btn").click();
+    await expect(page.locator("#learn")).toBeVisible();
+    await expect(page.locator(".path-coach")).toHaveCount(0);
+  });
+
+  test("with characters off, he stays away", async ({ page }) => {
+    await openLearn(page, { lessons: done(TOPICS(1) - 1), settings: { characters: "off" } });
+    await finishTopic(page);
+    await expect(page.locator('[data-unit="capturing"]')).toHaveAttribute("open", "");
+    await expect(page.locator(".path-coach")).toHaveCount(0);
+  });
+});

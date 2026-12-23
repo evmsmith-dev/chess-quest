@@ -193,7 +193,7 @@ test("Learn shows where the stars left to earn are", async ({ page }) => {
   await openApp(page, { storage: { ...PLAYER, lessons: LESSONS } });
   await page.locator("#learn-btn").click();
   await expect(page.locator("#learn-stars")).toContainText("5 stars to earn.");
-  const counts = await page.locator(".unit-title small").allInnerTexts();
+  const counts = await page.locator(".unit > .unit-title small").allInnerTexts();
   const toEarn = counts.map((t) => Number(t.match(/(\d+)[^\d]*to earn/)?.[1] || 0));
   expect(toEarn.reduce((a, b) => a + b, 0)).toBe(5);
   expect(counts.at(-1)).toContain("Done");
@@ -204,9 +204,9 @@ test("Learn shows where the stars left to earn are", async ({ page }) => {
   // Nothing sticks out with large text.
   await page.evaluate(() => { document.documentElement.style.fontSize = "130%"; });
   expect(await wide(page)).toBeLessThanOrEqual(0);
-  const out = await page.evaluate(() => [...document.querySelectorAll(".unit-title")].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()));
+  const out = await page.evaluate(() => [...document.querySelectorAll(".unit > .unit-title")].filter((t) => t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim()));
   expect(out).toEqual([]);
-  const covered = await page.evaluate(() => [...document.querySelectorAll(".unit-title")].filter((t) => {
+  const covered = await page.evaluate(() => [...document.querySelectorAll(".unit > .unit-title")].filter((t) => {
     const range = document.createRange();
     range.selectNodeContents(t.querySelector("h3"));
     const name = range.getBoundingClientRect();

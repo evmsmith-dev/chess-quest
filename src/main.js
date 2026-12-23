@@ -15,8 +15,8 @@ import { initBackup } from "./ui/backup.js";
 import { reloadSettings, getSettings, updateSettings, onSettingsChange, setting } from "./lib/settings.js";
 import { readJson, writeJson } from "./storage.js";
 import { dateKey } from "./lib/random.js";
-import { UNITS, ALL_LESSONS } from "./content/lessons.js";
-import { LESSON_ART } from "./content/lesson-art.js";
+import { ALL_LESSONS } from "./content/lessons.js";
+import { learnShown, setLearnHooks, starsLeft } from "./ui/learn.js";
 import { RULES } from "./content/rules.js";
 import { warmUp } from "./chess/bot.js";
 import { miniBoard } from "./screens/boardscreen.js";
@@ -185,62 +185,6 @@ function renderFinished(lessonsDone, setsDone) {
 byId("practice-trainer-btn").addEventListener("click", () => startTrainer());
 byId("practice-second-btn").addEventListener("click", () => { if (secondStatus().due) startSecondChances(); else openSecondHelp(); });
 byId("practice-drill-btn").addEventListener("click", () => openDrillPicker());
-
-// ---------- Learn ----------
-
-/** Stars still to earn in these lessons (three each). */
-const starsLeft = (lessons, progress) => lessons.reduce((n, l) => n + 3 - Math.min(3, progress[l.id]?.stars || 0), 0);
-
-/** A lesson's picture: a few squares of a board (see lesson-art.js). Decoration only. */
-function lessonArt(id) {
-  const rows = (LESSON_ART[id] || "wp").split("/").map((row) => row.trim().split(/\s+/));
-  const cells = rows.flatMap((row, r) => row.map((cell, c) => {
-    const inside = /^[wb][kqrbnp]$/.test(cell) ? pieceSvg(cell) : cell === "." ? "" : cell;
-    return `<span class="${(r + c) % 2 ? "dark" : "light"}">${inside}</span>`;
-  }));
-  return `<span class="lesson-art" style="--n:${rows.length}" aria-hidden="true">${cells.join("")}</span>`;
-}
-
-// Units the player opened or closed by hand, until the app is closed. Otherwise only the unit
-// with the next lesson is open, or once every lesson is done, the first with stars to earn.
-const unitOpen = new Map();
-
-function renderLearn() {
-  const progress = lessonProgress();
-  const next = nextLesson();
-  const left = next ? 0 : starsLeft(ALL_LESSONS, progress);
-  byId("learn-stars").hidden = !left;
-  byId("learn-stars").innerHTML = `${homeIcon("star")} <strong>${left} star${left === 1 ? "" : "s"} to earn.</strong> Play a lesson again without mistakes to get all three.`;
-  const openUnit = UNITS.find((u) => (next ? u.lessons.some((l) => l.id === next.id) : starsLeft(u.lessons, progress)));
-  let number = 0;
-  byId("unit-list").innerHTML = UNITS.map((unit) => {
-    const lessons = unit.lessons.map((lesson) => {
-      number++;
-      const p = progress[lesson.id];
-      const isNext = next && next.id === lesson.id;
-      const stars = p ? `<span class="lesson-stars" aria-label="${p.stars} of 3 stars">${"★".repeat(p.stars)}<span class="dim">${"☆".repeat(3 - p.stars)}</span></span>` : isNext ? '<span class="lesson-next">Next</span>' : "";
-      return `<button type="button" class="lesson-node${p ? " is-done" : ""}${isNext ? " is-next" : ""}" data-lesson="${lesson.id}">
-        ${lessonArt(lesson.id)}
-        <span class="lesson-text"><strong>${escapeHtml(lesson.title)}</strong><small>Lesson ${number} · ${lesson.tasks.length} task${lesson.tasks.length === 1 ? "" : "s"}</small></span>
-        ${stars}
-      </button>`;
-    }).join("");
-    const size = unit.lessons.length;
-    const doneHere = unit.lessons.filter((l) => progress[l.id]).length;
-    const open = unitOpen.get(unit.id) ?? unit === openUnit;
-    const toEarn = doneHere === size ? starsLeft(unit.lessons, progress) : 0;
-    const count = toEarn ? `${homeIcon("star")} ${toEarn}<span class="visually-hidden"> star${toEarn === 1 ? "" : "s"}</span> to earn` : doneHere === size ? '<span aria-hidden="true">✓</span> Done' : doneHere ? `${doneHere} of ${size}` : `${size} lessons`;
-    return `<details class="unit${doneHere === size && !toEarn ? " is-done" : ""}" data-unit="${unit.id}"${open ? " open" : ""}>
-      <summary class="unit-title"><span class="unit-icon" aria-hidden="true">${drawnIcon(unit.icon)}</span><span class="unit-name"><h3>${escapeHtml(unit.title)}</h3>${unit.tier ? `<span class="tier-tag">${unit.tier}</span>` : ""}</span><small>${count}</small></summary>
-      <div class="lesson-path">${lessons}</div></details>`;
-  }).join("");
-}
-byId("unit-list").addEventListener("click", (e) => {
-  const id = e.target.closest("[data-lesson]")?.dataset.lesson;
-  if (id) { startLesson(id); return; }
-  const unit = e.target.closest("summary")?.parentElement;
-  if (unit) unitOpen.set(unit.dataset.unit, !unit.open); // the click is about to flip it
-});
 
 // ---------- Challenges ----------
 
@@ -630,6 +574,15 @@ function openNewGame(kind = "bot", mini = "full") {
   renderNewGame();
   openOverlay("newgame-overlay", { focus: "#start-game-btn" });
 }
+
+/** A game's stop on the Learn path: the picker, with that bot already chosen. */
+setLearnHooks({ openBot: (id) => {
+  botGame.set("full");
+  chooseBot(id);
+  byId("newgame-more").open = false;
+  renderNewGame();
+  openOverlay("newgame-overlay", { focus: "#start-game-btn" });
+} });
 
 // ---------- Your rating ----------
 
@@ -1099,7 +1052,7 @@ onScreenShown((id) => {
   if (id === "achievements") renderAchievements();
   document.querySelector("#toast.has-action")?.classList.remove("is-visible"); // its button was for the last screen
   if (id === "home") { renderHome(); homeShown(); } else hideHello();
-  if (id === "learn") renderLearn();
+  if (id === "learn") learnShown();
   if (id === "challenges") renderChallenges();
 });
 setGameHooks({ onChange: () => {}, onFinish: (result) => { if (result !== "friend") markPath("game"); } });

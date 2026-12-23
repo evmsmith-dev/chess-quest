@@ -19,6 +19,9 @@ function state() {
   return { screens: screens.length, overlays: overlays.length };
 }
 
+// The app decides where a screen starts. Left to the browser, Back would undo that afterwards.
+history.scrollRestoration = "manual";
+
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let endSlide = null;
 /**
