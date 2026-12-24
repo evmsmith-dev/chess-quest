@@ -1501,3 +1501,12 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 /* "You're White." or "White to move.", with that king in the player's own pieces (withKing). */
 .you-are { white-space: nowrap; }
 .you-are > svg { width: 1.7em; height: 1.7em; margin: -0.5em 0.2em -0.45em -0.15em; vertical-align: 0; }
+
+/* What to do is written larger where there's room under the board: fitMessage() in boardscreen.js. */
+@media (max-width: 599px) and (orientation: portrait) {
+  .is-roomy .message.is-task { padding: 16px 18px; font-size: 1.25rem; line-height: 1.4; }
+  .is-roomy .message.is-task .task-meta { font-size: 1rem; }
+  .is-roomy .quiz-q { font-size: inherit; }
+  .is-roomy .task-dots:not([hidden]) ~ .message:is(.is-good, .is-bad, .is-info) { padding: 14px 18px; font-size: 1.15rem; line-height: 1.4; } /* the answers in a lesson */
+  #play-sub { font-size: min(0.9rem, 4.3vw); } /* one line beside two buttons, also with large text */
+}

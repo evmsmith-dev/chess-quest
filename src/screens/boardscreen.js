@@ -92,6 +92,7 @@ function showMessage(html, tone) {
   el.innerHTML = html;
   el.className = `message${tone ? ` is-${tone}` : ""}`;
   el.hidden = !html;
+  fitMessage();
 }
 
 /** Buttons below the message: [{ label, id?, onClick, kind?, disabled? }]. */
@@ -116,6 +117,7 @@ function showControls(buttons) {
     return button;
   }));
   fitControls();
+  fitMessage();
 }
 
 /**
@@ -130,6 +132,22 @@ function fitControls() {
   const top = Math.min(...buttons.map((b) => b.offsetTop));
   if (buttons.some((b) => b.offsetTop > top + 8)) el.classList.add("is-stacked");
 }
+
+/**
+ * A tall phone has room to spare under the board, so what to do (and a lesson's answers) is written
+ * larger there, but only if everything still fits without scrolling. Measured, as above.
+ */
+function fitMessage() {
+  const [play, side] = [byId("play"), document.querySelector("#play .side-col")];
+  play.classList.remove("is-roomy");
+  if (!side.offsetParent || play.classList.contains("no-board")) return;
+  if (!byId("message").classList.contains("is-task") && byId("task-dots").hidden) return;
+  play.classList.add("is-roomy");
+  const end = Math.max(...[...side.children].filter((c) => c.offsetParent).map((c) => c.getBoundingClientRect().bottom));
+  if (side.scrollHeight > side.clientHeight + 1 || play.scrollHeight > play.clientHeight + 1 || end > innerHeight) play.classList.remove("is-roomy");
+}
+const room = new ResizeObserver(fitMessage);
+for (const el of [document.querySelector("#play .side-col"), byId("controls")]) room.observe(el); // a quiz lays out its answers later
 let controlsWidth = 0;
 new ResizeObserver(([entry]) => {
   const width = Math.round(entry.contentRect.width);
@@ -142,8 +160,9 @@ const rem = document.createElement("span");
 rem.style.cssText = "position: absolute; width: 1rem; height: 0; visibility: hidden; pointer-events: none;";
 rem.setAttribute("aria-hidden", "true");
 document.body.append(rem);
-new ResizeObserver(() => fitControls()).observe(rem);
-document.fonts?.ready.then(fitControls);
+const fit = () => { fitControls(); fitMessage(); };
+new ResizeObserver(fit).observe(rem);
+document.fonts?.ready.then(fit);
 
 /** The buttons now, to put back later. */
 const controlsNow = () => [...byId("controls").children].map((b) => ({ label: b.innerHTML, id: b.id || undefined, ariaLabel: b.getAttribute("aria-label") || undefined, quiet: b.classList.contains("is-quiet"), kind: [...b.classList].find((c) => c.startsWith("is-") && c !== "is-quiet")?.slice(3), disabled: b.disabled, onClick: b._onClick }));
