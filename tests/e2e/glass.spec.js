@@ -1,0 +1,85 @@
+import { test, expect } from "@playwright/test";
+import { openApp } from "./helpers.js";
+import { ALL_LESSONS } from "../../src/content/lessons.js";
+
+// The menu pages have a chessboard behind them that shows a little through the cards.
+const STORAGE = {
+  settings: { badgePopups: false, learnPath: false }, trainerSeen: true, pipHatched: true,
+  lessons: Object.fromEntries(ALL_LESSONS.slice(0, 30).map((l) => [l.id, { stars: 3, at: 1 }])),
+  pastGames: [
+    { id: "a1", date: 1, mode: "bot", bot: "pip", you: "w", moves: ["e2e4", "e7e5"], winner: "w", reason: "resigned", kept: false },
+    { id: "a2", date: 2, mode: "bot", bot: "beginner", you: "b", moves: ["e2e4", "e7e5"], winner: "w", reason: "resigned", kept: true },
+  ],
+  games: { pip: { w: 3, l: 1, d: 0 } },
+};
+const PAGES = ["home", "learn", "challenges", "past-games", "achievements", "rules"];
+const OPEN = { learn: "#learn-btn", challenges: "#challenges-btn", "past-games": "#past-games-btn", achievements: "#achievements-btn", rules: "#rules-btn" };
+
+// The lowest contrast of the words on screen, against the pixels really behind them.
+async function lowest(page, id) {
+  const words = await page.evaluate((id) => {
+    const found = [];
+    const walk = document.createTreeWalker(document.getElementById(id), NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const el = walk.currentNode.parentElement;
+      if (!/[a-z0-9]/i.test(walk.currentNode.data) || !el.checkVisibility() || el.closest("svg, .visually-hidden, .logo, .mini-board, .lesson-art, .second-help")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(walk.currentNode);
+      const r = range.getBoundingClientRect();
+      if (r.width < 2 || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) continue;
+      found.push({ text: walk.currentNode.data.trim().slice(0, 30), color: getComputedStyle(el).color, x: r.x, y: r.y, w: r.width, h: r.height });
+    }
+    return found;
+  }, id);
+  const hide = await page.addStyleTag({ content: "*, *::before, *::after { color: transparent !important; } :is(img, svg) { visibility: hidden !important; }" });
+  const picture = (await page.screenshot()).toString("base64");
+  await hide.evaluate((e) => e.remove());
+  return page.evaluate(async ({ words, picture }) => {
+    const bytes = Uint8Array.from(atob(picture), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    pen.drawImage(image, 0, 0);
+    const k = image.width / innerWidth;
+    const part = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const light = ([r, g, b]) => 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+    return words.map(({ text, color, x, y, w, h }) => {
+      const ink = light(color.match(/[\d.]+/g).map(Number));
+      const { data } = pen.getImageData(Math.ceil(x * k), Math.ceil(y * k), Math.max(1, Math.floor(w * k)), Math.max(1, Math.floor(h * k)));
+      let worst = 21;
+      for (let i = 0; i < data.length; i += 16) {
+        const back = light([data[i], data[i + 1], data[i + 2]]);
+        worst = Math.min(worst, (Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05));
+      }
+      return { text, worst: Math.round(worst * 10) / 10 };
+    }).sort((a, b) => a.worst - b.worst).slice(0, 4);
+  }, { words, picture });
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`words stay easy to read over the board on every menu page, ${theme}`, async ({ page }) => {
+    await openApp(page, { storage: { ...STORAGE, theme } });
+    for (const id of PAGES) {
+      if (id !== "home") await page.locator(OPEN[id]).click();
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      await expect(page.locator(".is-coming, .is-leaving")).toHaveCount(0);
+      const worst = await lowest(page, id);
+      expect(worst.length, id).toBeGreaterThan(0);
+      expect.soft(worst.filter((w) => w.worst < 4.5), `${id}, ${theme}`).toEqual([]);
+      if (id !== "home") await page.locator(`#${id} .page-header button`).first().click();
+      await expect(page.locator("#home")).toBeVisible();
+    }
+  });
+}
+
+test("cards are solid when the device asks for more contrast, and the path keeps solid cards", async ({ page }) => {
+  await openApp(page, { storage: { ...STORAGE, settings: { badgePopups: false } } });
+  const picture = (selector) => page.locator(selector).first().evaluate((e) => getComputedStyle(e).backgroundImage);
+  expect(await picture("#learn-btn")).toContain("gradient");
+  await page.emulateMedia({ contrast: "more" });
+  expect(await picture("#learn-btn")).toBe("none");
+  await page.emulateMedia({ contrast: null });
+  await page.locator("#learn-btn").click();
+  await expect(page.locator("#learn")).toHaveAttribute("data-glow", /./);
+  expect(await page.locator("#learn").evaluate((e) => getComputedStyle(e).getPropertyValue("--glass"))).toBe("");
+});

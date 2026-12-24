@@ -91,13 +91,28 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
   padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
-/* Menu pages: a very faint chessboard behind everything, to fill the empty spaces. Never where there's a
-   real board (games, lessons, puzzles). Learn's path has its own glow instead. */
+/* Menu pages: a chessboard behind everything, and cards it shows through a little, so they seem to lie above it.
+   Never where there's a real board (games, lessons, puzzles). Learn's path has its own glow and solid cards instead.
+   Words on the page itself are a touch darker here, since they can sit on a dark square (tests/e2e/glass.spec.js). */
+:is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow])) {
+  --square: rgb(32 92 69 / 0.17); --glass: linear-gradient(160deg, rgb(255 255 255 / 0.93), rgb(255 255 255 / 0.83));
+  --shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 10px 22px rgb(18 58 43 / 0.16);
+  --muted: #435b51;
+}
+:root[data-theme="dark"] :is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow])) {
+  --square: rgb(157 210 184 / 0.13); --glass: linear-gradient(160deg, rgb(38 66 55 / 0.84), rgb(26 47 39 / 0.84));
+  --shadow: inset 0 0 0 1px rgb(200 255 228 / 0.15), 0 10px 22px rgb(0 0 0 / 0.4);
+  --muted: #9dbbad;
+}
 :is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow]))::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; --square: rgb(32 92 69 / 0.07);
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: conic-gradient(var(--square) 25%, transparent 0 50%, var(--square) 0 75%, transparent 0) 50% 0 / 112px 112px;
 }
-:root[data-theme="dark"] :is(#home, #challenges, #achievements, #past-games, #rules, #learn)::before { --square: rgb(157 210 184 / 0.035); }
+:is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow])) :is(.mode-card, .home-tile, .continue-card, .install-card, .invite-card, .set-card, .badge, .past-intro, .lesson-node, .unit:not([open]), .past-row:not(.is-swiping) > .past-open) { background: var(--glass, var(--card)); }
+:is(#home, #challenges, #achievements, #past-games, #rules, #learn:not([data-glow])) :is(.set-count, .link-button, .unit.is-done .unit-title small) { color: var(--primary-dark); }
+/* Rule cards stay solid: they hold long texts and real boards. */
+/* Solid cards for anyone whose device asks for less see-through or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .screen { --glass: var(--card) !important; } }
 @media (forced-colors: active) { .screen::before { content: none !important; } }
 
 /* Screens slide in from the right, and away again (slide() in src/ui/overlays.js). */
@@ -1215,7 +1230,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .badge-wall { display: flex; flex-direction: column; gap: 18px; padding-bottom: 24px; }
 .badge-group h3 { margin: 0 0 8px; font-size: 1rem; color: var(--muted); }
 .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 8px; border-radius: 16px; background: var(--card); min-height: 132px; }
+.badge { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 12px 8px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); min-height: 132px; }
 .badge-picture { line-height: 0; }
 .badge-new { position: relative; display: inline-block; line-height: 0; }
 .badge-new::after { content: ""; position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--shape) center / contain no-repeat; mask: var(--shape) center / contain no-repeat; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.9) 50%, transparent 62%) 160% 0 / 300% 100% no-repeat; animation: badge-glint 0.8s 0.45s both; }
@@ -1355,7 +1370,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 
 /* ---------- Past games (from the Play card on Home) ---------- */
 .mode-head .past-games-link { margin-left: auto; align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; font-size: 0.9rem; }
-.past-intro { margin: 0 0 12px; color: var(--muted); }
+.past-intro { margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; box-shadow: var(--shadow); color: var(--muted); }
 .past-tabs { display: flex; gap: 8px; overflow-x: auto; }
 @media (orientation: landscape) and (max-height: 500px) { .pinned { display: flex; align-items: center; gap: 14px; } .pinned > .page-header { flex: 1; margin: 0; } .pinned > .past-tabs { flex: none; } }
 .past-tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); font-weight: 700; }
