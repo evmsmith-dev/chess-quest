@@ -285,7 +285,12 @@ test("3D sets: a bishop is clearly taller than a pawn, so they're easy to tell a
 
 test("menu pages have the faint board behind them; games, lessons and puzzles stay plain", async ({ page }) => {
   await openApp(page, { storage: { settings: { learnPath: false } } });
-  const behind = (id) => page.evaluate((id) => { const s = getComputedStyle(document.getElementById(id), "::before"); return s.content === "none" ? "" : `${s.backgroundImage.split("(")[0]} ${s.position} ${s.zIndex} ${s.pointerEvents}`; }, id);
+  // The board belongs to the page, and shows while one of these screens does.
+  const behind = (id) => page.evaluate((id) => {
+    for (const screen of document.querySelectorAll("main.screen")) screen.hidden = screen.id !== id;
+    const s = getComputedStyle(document.body, "::before");
+    return s.content === "none" ? "" : `${s.backgroundImage.split("(")[0]} ${s.position} ${s.zIndex} ${s.pointerEvents}`;
+  }, id);
   for (const id of ["home", "challenges", "achievements", "rules", "past-games", "learn"]) expect(await behind(id), id).toBe("conic-gradient fixed -1 none");
   expect(await behind("play")).toBe("");
 });
