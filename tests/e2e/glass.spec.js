@@ -83,3 +83,27 @@ test("cards are solid when the device asks for more contrast, and the path keeps
   await expect(page.locator("#learn")).toHaveAttribute("data-glow", /./);
   expect(await page.locator("#learn").evaluate((e) => getComputedStyle(e).getPropertyValue("--glass"))).toBe("");
 });
+
+test.describe("while screens slide", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" }, reducedMotion: "no-preference", viewport: { width: 412, height: 1100 } });
+  test("the board stays still, all the way to the bottom", async ({ page }) => {
+    await openApp(page, { storage: STORAGE });
+    const strip = async () => (await page.screenshot({ clip: { x: 0, y: 1000, width: 80, height: 100 } })).toString("base64");
+    const settled = await strip();
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000))); // the slide ends on a timer
+    for (const id of ["challenges", "rules", "learn"]) {
+      await page.locator(OPEN[id]).click();
+      await page.clock.runFor(2000); // the button's picture moves first
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      await expect(page.locator(".is-coming, .is-leaving")).toHaveCount(0);
+      await page.locator(`#${id} [data-back]`).first().click();
+      await expect(page.locator("#home")).toHaveClass(/is-coming/);
+      // Hold it near its end, where Home is back and the other screen is almost out of the way.
+      await page.evaluate(() => document.getAnimations().filter((a) => /^slide/.test(a.animationName)).forEach((a) => { a.pause(); a.currentTime = 200; }));
+      expect(await strip() === settled, `the bottom of Home, coming back from ${id}`).toBe(true);
+      await page.clock.runFor(400);
+      await expect(page.locator(".is-coming, .is-leaving")).toHaveCount(0);
+      expect(await strip() === settled, `Home after ${id}`).toBe(true);
+    }
+  });
+});
