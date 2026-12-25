@@ -244,6 +244,15 @@ test("every route can be played to the end on the board", async ({ page }) => {
   expect(Object.values((await saved(page)).routes)).toEqual(ROUTES.map(() => 3));
 });
 
+test("the list says what the numbers and stars are", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator("#routes-btn").click();
+  await expect(page.getByRole("group", { name: "Pick a route. They get harder as you go." }).getByRole("button")).toHaveCount(ROUTES.length);
+  await expect(page.locator("#routes-overlay")).toContainText("Three stars if you solve it without a hint.");
+  await expect(page.locator("#route-go")).toBeInViewport({ ratio: 1 });
+});
+
 test("a dead end, stepping back, the arrows walked and hints", async ({ page }) => {
   // Route 6: walk until nothing is left to take, with pieces still on the board.
   const n = 6;

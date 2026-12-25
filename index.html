@@ -708,7 +708,7 @@
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="rush-heading"><img class="heading-icon" src="icons/home/rush.svg" alt="" width="28" height="28"> Capture rush</h2>
       <p>Take as many pieces as you can. Black tries to take yours too, and then your move earns nothing. So look before you take!</p>
-      <h3 id="rush-values-title" class="rush-values-title">Points for each piece you take</h3>
+      <h3 id="rush-values-title" class="pick-title">Points for each piece you take</h3>
       <ul id="rush-values" class="rush-values" aria-labelledby="rush-values-title"></ul>
       <div class="menu-list">
         <button type="button" id="rush-moves" class="menu-item">20 moves<small id="rush-moves-note"></small></button>
@@ -722,8 +722,10 @@
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="routes-heading"><img class="heading-icon" src="icons/home/route.svg" alt="" width="28" height="28"> Capture routes</h2>
-      <p>Clear the board with one piece. Every move has to take something, and the black pieces stay still. There's no clock.</p>
-      <div id="route-list" class="route-list" role="group" aria-label="Routes"></div>
+      <p>Clear the board with one piece. Every move has to take something.</p>
+      <h3 id="route-list-title" class="pick-title">Pick a route. They get harder as you go.</h3>
+      <div id="route-list" class="route-list" role="group" aria-labelledby="route-list-title"></div>
+      <p class="route-stars-note">Three stars if you solve it without a hint.</p>
       <div class="result-actions"><button type="button" id="route-go" class="primary"></button></div>
     </div>
   </div>
