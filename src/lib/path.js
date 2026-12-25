@@ -1,6 +1,7 @@
-// Today's path on Home: three steps a day, a lesson, a puzzle and a game against the "Next up"
-// bot. Once every lesson is done, the lesson step becomes a second puzzle. Any lesson finished,
-// puzzle solved or bot game finished today ticks its step. Saved under "path" for today only.
+// Today's quest on Home (called "path" in the code and in saved data, its first name): three steps a
+// day, a lesson, a puzzle and a game against the "Next up" bot. Once every lesson is done, the lesson
+// step becomes a second puzzle. Any lesson finished, puzzle solved or bot game finished today ticks
+// its step. Saved under "path" for today only.
 import { readJson, writeJson } from "../storage.js";
 import { dateKey } from "./random.js";
 import { setting } from "./settings.js";
@@ -34,7 +35,7 @@ export function pathSteps(path, left = lessonsLeft()) {
 export const pathDone = (path, left = lessonsLeft()) => pathSteps(path, left).every((s) => s.done);
 
 const LEFT = { lesson: "a lesson", puzzle: "a puzzle", game: "a game" };
-/** Coach Knightly's hello on Home: what's left of today's path. */
+/** Coach Knightly's hello on Home: what's left of today's quest. */
 export function helloLine(path = todayPath(), left = lessonsLeft(), shown = setting("todayPath")) {
   const todo = pathSteps(path, left).filter((s) => !s.done).map((s) => s.id);
   if (!shown || path.hidden || !todo.length) return "Welcome back! Ready for some chess?";

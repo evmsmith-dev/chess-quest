@@ -170,6 +170,7 @@ html.is-sliding, html.is-sliding body { overflow-x: clip; }
 /* ---------- Home ---------- */
 .home-header { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 14px; }
 .home-header h1 { margin: 0; font-size: clamp(1.7rem, 7vw, 2.2rem); color: var(--primary-dark); }
+.home-header h1 + .home-tagline { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; line-height: 1.3; text-wrap: balance; }
 .logo { margin-right: 2px; }
 /* Coach Knightly's hello takes the title's place, so nothing below it moves. */
 .home-header { position: relative; }

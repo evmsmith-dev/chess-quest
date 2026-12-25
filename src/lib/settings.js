@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS = {
   characters: "auto", // bots that react in games: "full", "quiet" (faces, no words), "off", or "auto" until chosen (src/ui/characters.js)
   largeText: false,
   learnPath: true, // Learn as a path; off, as a list
-  todayPath: true, // Today's path on Home
+  todayPath: true, // Today's quest on Home
   board: "green", // "green", "blue", "wood", "slate", "evening", "purple", "candy", "contrast", "realwood", "greenmarble", "bluemarble", "rosemarble", "terracotta", "ice", "lagoon" or "sunset"
   pieces: "classic", // "classic", "soft", "bold", "clay", "paper", "shapes", "tokens", "stone", "metal", "skysea", "gold", "porcelain", "moon" or "modern" (STYLE_FILES in src/ui/board.js)
   boardView: "overhead", // "overhead" or "tilted"

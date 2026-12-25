@@ -48,7 +48,11 @@
   <!-- ==================== Home ==================== -->
   <main id="home" class="screen">
     <header class="home-header">
-      <h1><span class="logo" aria-hidden="true">♞</span> Chess Quest</h1>
+      <div>
+        <h1><span class="logo" aria-hidden="true">♞</span> Chess Quest</h1>
+        <!-- Only until the player has finished something (renderHome). -->
+        <p id="home-tagline" class="home-tagline" hidden>Your quest: from first move to checkmate.</p>
+      </div>
       <div id="home-hello" class="home-hello" role="status"></div>
       <button type="button" id="settings-btn" class="icon-button" aria-label="Settings"><img class="settings-icon" src="icons/home/settings.svg" alt="" width="28" height="28"></button>
     </header>
@@ -68,9 +72,9 @@
 
     <section id="path-card" class="path-card" aria-labelledby="path-title" hidden>
       <div id="path-head" class="path-head">
-        <h2 id="path-title">Today's path</h2>
+        <h2 id="path-title">Today's quest</h2>
         <span id="path-count" class="path-count"></span>
-        <button type="button" id="path-hide" class="icon-button small" aria-label="Hide Today's path until tomorrow">✕</button>
+        <button type="button" id="path-hide" class="icon-button small" aria-label="Hide Today's quest until tomorrow">✕</button>
       </div>
       <ol id="path-steps" class="path-steps"></ol>
       <div id="path-done" class="path-done" hidden>
@@ -277,7 +281,7 @@
       </div>
       <div class="toggles larger-text">
         <label class="toggle"><span>Larger text</span><input type="checkbox" role="switch" data-setting="largeText"></label>
-        <label class="toggle"><span>Today's path on Home<small>A lesson, a puzzle and a game each day</small></span><input type="checkbox" role="switch" data-setting="todayPath"></label>
+        <label class="toggle"><span>Today's quest on Home<small>A lesson, a puzzle and a game each day</small></span><input type="checkbox" role="switch" data-setting="todayPath"></label>
       </div>
       <div class="setting-rows">
         <button type="button" id="look-btn" class="setting-row"><span id="look-btn-picture" class="look-btn-picture" aria-hidden="true"></span><span class="fold-text"><strong>Board and pieces</strong><small>Colors, piece style, view</small></span></button>

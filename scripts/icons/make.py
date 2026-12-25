@@ -54,7 +54,7 @@ globe = ('<circle cx="100" cy="98" r="80" fill="url(#r3b9be0)"/>\n'
          '</g>\n<ellipse cx="72" cy="58" rx="22" ry="12" fill="#fff" opacity=".28" transform="rotate(-30 72 58)"/>\n')
 svg("online", "a globe, for Online", ["#3b9be0", "#5cb85c"], shadow + globe)
 
-# The rest of Home: Learn, Challenges, Play a game, the tiles, Settings, and Today's path.
+# The rest of Home: Learn, Challenges, Play a game, the tiles, Settings, and Today's quest.
 out = sys.argv[2]; os.makedirs(out, exist_ok=True)
 home = svg
 y, g, r, b, w, sl, o = '#ffc83d', '#5cb85c', '#e8524a', '#3b9be0', '#eef3f0', '#8fa3b0', '#f08a4b'

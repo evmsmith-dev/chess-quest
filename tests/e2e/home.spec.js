@@ -31,7 +31,7 @@ test("a page that fits the screen can't be scrolled", async ({ page }, info) => 
   expect(await page.evaluate(() => getComputedStyle(document.body).overscrollBehaviorY)).toBe("none");
 });
 
-test("the daily puzzle is on Home once: in Today's path, or on its own card", async ({ page }) => {
+test("the daily puzzle is on Home once: in Today's quest, or on its own card", async ({ page }) => {
   await openApp(page, { storage: PLAYER });
   await expect(page.locator("#daily-card")).toBeHidden();
   await expect(page.locator('[data-path="puzzle"] .path-streak')).toHaveText("2");
@@ -66,6 +66,27 @@ test("each card describes itself until something there is finished", async ({ pa
   await page.reload();
   await expect(page.locator("#learn-summary")).toHaveText(`2 of ${ALL_LESSONS.length} lessons`);
   for (const id of ["learn", "challenge", "play"]) await expect(page.locator(`#${id}-tagline`)).toBeHidden();
+});
+
+test("a new player sees what the quest is, until something is finished", async ({ page }) => {
+  await openApp(page);
+  const tagline = page.locator("#home-tagline");
+  await expect(tagline).toHaveText("Your quest: from first move to checkmate.");
+  await expect(page.locator("#path-title")).toHaveText("Today's quest");
+  for (const size of ["100%", "130%"]) {
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+    await expect(tagline).toBeVisible();
+    expect(await wide(page), `sideways scroll at ${size}`).toBeLessThanOrEqual(0);
+    const [words, button] = [await tagline.boundingBox(), await page.locator("#settings-btn").boundingBox()];
+    expect(words.x + words.width, `beside Settings at ${size}`).toBeLessThanOrEqual(button.x);
+  }
+  // Any one of these is enough: a lesson, a game with a friend, a trainer puzzle.
+  for (const [key, value] of [["lessons", { board: { stars: 3 } }], ["pastGames", PLAYER.pastGames], ["trainer", { rating: 415, tried: 1 }]]) {
+    await page.evaluate(([k, v]) => { for (const old of ["lessons", "pastGames", "trainer"]) localStorage.removeItem(`chessQuest_${old}`); localStorage.setItem(`chessQuest_${k}`, JSON.stringify(v)); }, [key, value]);
+    await page.reload();
+    await expect(page.locator("#path-title")).toBeVisible();
+    await expect(tagline, key).toBeHidden();
+  }
 });
 
 test("a finished path cheers with the coach, or a check mark when he's switched off", async ({ page }) => {

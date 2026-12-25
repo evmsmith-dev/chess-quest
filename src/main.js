@@ -34,7 +34,7 @@ import { startSecondChances, inDays, daysUntil } from "./screens/second.js";
 import { openDuelMenu, homeDuel, setDuelHooks, setDuelInvites, refreshDuelMenu, watchDuels, forgetDuelRecord, isDuelCode, showJoin } from "./screens/onlineduel.js";
 import { liveliness, liveDrawing } from "./ui/characters.js";
 import "./ui/tappictures.js";
-import { homeShown, drawHomeBots, hideHello, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
+import { homeShown, drawHomeBots, hideHello, hasPlayed, hopThen, streakFlame, cheer as cheerBot } from "./ui/homelife.js";
 import { drawLabels, iconLabel } from "./ui/lineicons.js";
 import { watchSigns } from "./ui/signs.js";
 import { gameChooser } from "./ui/gamechooser.js";
@@ -59,9 +59,11 @@ function fillBar(id, percent) {
   if (byId("home").hidden) return;
   requestAnimationFrame(() => { byId(id).style.width = `${percent}%`; });
 }
-let ticked = null; // the steps of Today's path seen as done, so a new one can tick itself
+let ticked = null; // the steps of Today's quest seen as done, so a new one can tick itself
 
 function renderHome() {
+  // What the name means, for someone new. (Online games and trainer puzzles are kept elsewhere.)
+  byId("home-tagline").hidden = hasPlayed() || pastGames().length > 0 || trainerState().tried > 0;
   renderDuelCard();
   drawHomeBots();
   const saved = savedGame();
@@ -116,7 +118,7 @@ function renderHome() {
   byId("learn-summary").innerHTML = `${doneCount} of ${ALL_LESSONS.length}<span class="visually-hidden"> lessons</span>`;
   byId("learn-tagline").hidden = doneCount > 0;
   // Brand-new players: point them at the first lesson.
-  // Today's path leads newcomers to their first lesson, so Learn isn't a second "start here".
+  // Today's quest leads newcomers to their first lesson, so Learn isn't a second "start here".
   const pathShown = !byId("path-card").hidden && Boolean(next);
   byId("start-here").hidden = doneCount > 0 || pathShown;
   // Until they've found their feet, Learn comes before the daily puzzle, which can be a hard one.
@@ -200,7 +202,7 @@ function openSecondHelp() {
 byId("second-step-bot").innerHTML = botFace("pip");
 byId("second-play").addEventListener("click", () => closeTopThen(() => openNewGame()));
 
-// ---------- Today's path (src/lib/path.js) ----------
+// ---------- Today's quest (src/lib/path.js) ----------
 
 // A lesson about a tactic: its puzzle step starts with that theme.
 const LESSON_THEME = Object.fromEntries(Object.entries(TACTIC_LESSON).map(([theme, lesson]) => [lesson, theme]));

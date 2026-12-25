@@ -1,5 +1,5 @@
 // Play from here: a practice game that starts at a moment of a past game. It changes nothing: no
-// rating, record, badge, Today's path or Past games.
+// rating, record, badge, Today's quest or Past games.
 
 /** The number of the move about to be played after `ply` moves: 12 moves played → move 7. */
 export const moveNumber = (ply) => Math.floor(ply / 2) + 1;

@@ -1,4 +1,4 @@
-// Today's path on Home, and the Puzzle trainer.
+// Today's quest on Home, and the Puzzle trainer.
 import { test, expect } from "@playwright/test";
 import { openApp, tapMove, pieceOn } from "./helpers.js";
 
@@ -126,7 +126,7 @@ test("the trainer's record counts the puzzles there are, not a fixed number", as
   expect(await seen()).toBe("2 of 2"); // the new one came next, not a repeat
 });
 
-test("Today's path: three steps tick off, the day is celebrated once, and the badge is earned", async ({ page }) => {
+test("Today's quest: three steps tick off, the day is celebrated once, and the badge is earned", async ({ page }) => {
   await open(page);
   const card = page.locator("#path-card");
   await expect(card).toBeVisible();
