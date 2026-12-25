@@ -253,6 +253,38 @@ test("the list says what the numbers and stars are", async ({ page }) => {
   await expect(page.locator("#route-go")).toBeInViewport({ ratio: 1 });
 });
 
+test("the route that's tapped lights up before it starts, and closing the list stops it", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator("#routes-btn").click();
+  const seven = page.locator('.route-pick[data-route="route-7"]');
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await seven.click();
+  await expect(seven).toHaveClass(/is-chosen/);
+  await expect(page.locator("#route-list .is-passed")).toHaveCount(ROUTES.length - 1);
+  await expect(page.locator("#route-go")).toContainText("Route 7, here we go!");
+  await page.locator('.route-pick[data-route="route-2"]').click({ force: true }); // a second tap changes nothing
+  await expect(page.locator("#route-list .is-chosen")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.clock.resume();
+  await expect(page.locator("#routes-overlay")).toBeHidden();
+  await page.clock.runFor(1500);
+  await expect(page.locator("#play")).toBeHidden();
+  // The big button lights up its route too.
+  await page.locator("#routes-btn").click();
+  await expect(page.locator("#route-list .is-chosen, #route-list .is-passed")).toHaveCount(0);
+  await page.locator("#route-go").click();
+  await expect(page.locator("#play-sub")).toHaveText("Route 1 of 15");
+});
+
+test("with every star earned, no route is marked as the next one", async ({ page }) => {
+  await openApp(page, { storage: { captures: { rush: { moves: 0, timed: 0 }, routes: Object.fromEntries(ROUTES.map((r) => [r.id, 3])) } } });
+  await page.locator("#challenges-btn").click();
+  await page.locator("#routes-btn").click();
+  await expect(page.locator("#route-go")).toHaveText("Play route 1 again");
+  await expect(page.locator("#route-list .is-next")).toHaveCount(0);
+});
+
 test("a dead end, stepping back, the arrows walked and hints", async ({ page }) => {
   // Route 6: walk until nothing is left to take, with pieces still on the board.
   const n = 6;

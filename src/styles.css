@@ -1448,6 +1448,11 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .route-pick svg { width: 26px; height: 26px; }
 .route-pick small { color: var(--primary-dark); font-size: 0.72rem; }
 .route-pick.is-next { border-color: var(--accent); }
+.route-pick { transition: background 0.12s, transform 0.12s, opacity 0.12s; }
+.route-pick:active { transform: scale(0.93); border-color: var(--accent); }
+.route-pick.is-chosen { background: var(--accent); border-color: var(--accent); color: var(--accent-text); transform: scale(1.06); }
+.route-pick.is-chosen small { color: inherit; }
+.route-pick.is-passed { opacity: 0.4; }
 
 .duel-score { display: grid; gap: 4px; padding: 8px 12px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
 .duel-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
