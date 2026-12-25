@@ -111,6 +111,7 @@ test("a Quick game's stop opens it, comes back to Learn, and its picture shows i
   await page.locator("#quick-btn").click();
   await page.locator("#square-btn").click();
   await page.locator("#square-timed").click();
+  await expect(page.locator(".ask-square")).toBeVisible();
   await page.clock.runFor(32000);
   await expect(page.locator("#result-secondary")).toHaveText("Done");
   await page.clock.runFor(1000);
@@ -219,7 +220,7 @@ test.describe("with motion", () => {
   const running = (page, stop) => page.locator(`${stop} .path-picture`).evaluate((svg) => svg.getAnimations({ subtree: true }).length);
 
   test("every stop's picture has an action of its own, and settles again", async ({ page }) => {
-    test.setTimeout(90000); // 21 pictures
+    test.setTimeout(90000); // 23 pictures
     await openLearn(page, { lessons: done(TOPICS(9)), pipHatched: true });
     for (const picture of await page.locator("#unit-list .path-stop").all()) {
       const svg = picture.locator(".path-picture");
@@ -227,8 +228,8 @@ test.describe("with motion", () => {
       const before = await looks();
       const id = await svg.getAttribute("data-picture");
       expect(await picture.locator("summary, .path-extra").first().evaluate((el) => { el.click(); return el.querySelector("svg").getAnimations({ subtree: true }).length; }), id).toBeGreaterThan(0);
-      if (/^bo/.test(id)) { // a game or a challenge opens: come back
-        await expect(page.locator("#newgame-overlay, #tip-overlay").filter({ visible: true })).toBeVisible();
+      if (/^(bo|game-)/.test(id)) { // a game or a challenge opens: come back
+        await expect(page.locator("#newgame-overlay, #tip-overlay, #safe-overlay, #square-overlay").filter({ visible: true })).toBeVisible();
         await page.goBack();
         if (/^boss/.test(id)) { await expect(page.locator("#tip-overlay")).toBeHidden(); await page.goBack(); }
         await expect(page.locator("#learn")).toBeVisible();
