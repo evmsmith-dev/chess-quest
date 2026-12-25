@@ -13,7 +13,7 @@ import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
 import { withKing } from "../ui/board.js";
 import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, endPause, showPath, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
-import { forcedPromotion } from "../lib/promote.js";
+import { forcedPromotion, judgePromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
 import { TACTIC_LESSON } from "../lib/tactics.js";
 import { openOverlay, openScreen, currentScreen, backTo, goBack } from "../ui/overlays.js";
@@ -66,14 +66,14 @@ export function startBoss(id, { friendly = false } = {}) {
   const opening = boss.goal === "opening";
   const advanced = id.startsWith("boss-") && ADVANCED_BOSSES.some((b) => b.id === id);
   const lesson = { id, title: boss.title, unit: { title: friendly ? "Challenge" : opening ? "Opening boss" : advanced ? "Advanced boss" : "Endgame boss" }, tip: boss.tip, tasks: [{ type: "play", goal: boss.goal, moves: boss.moves, fen: boss.fen, text: boss.text, par: boss.par, failText: boss.failText, tellWhenLost: boss.tellWhenLost, clues: boss.clues, method: boss.method, opponent: boss.opponent }] };
-  L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, friendly, onPlayWon: (used) => bossWon(boss, used), onOpeningDone: (game, color) => openingDone(boss, game, color) };
+  L = { lesson, index: -1, task: 0, mistakes: 0, done: [], token: 0, boss, friendly, onPlayWon: (used, note) => bossWon(boss, used, note), onOpeningDone: (game, color) => openingDone(boss, game, color) };
   if (currentScreen() !== "play") openScreen("play", { onLeave: () => { if (L) L.token++; L = null; } });
   useMode(mode);
   setTitle(boss.title, friendly ? "Challenge from Learn" : opening ? "Opening boss · 4 checks" : `${advanced ? "Advanced" : "Endgame"} boss`, drawnIcon(boss.icon));
   showTip(() => startTask(0));
 }
 
-function bossWon(boss, used) {
+function bossWon(boss, used, note = "") {
   const holding = boss.goal === "hold"; // a draw: stars are for doing it without hints
   const stars = bossStars(boss, used, L.hints);
   const { friendly } = L;
@@ -90,7 +90,7 @@ function bossWon(boss, used) {
   window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
   const what = boss.goal === "mate" ? "Checkmate" : holding ? "Saved" : "Promoted";
   const toDo = holding ? "Do it without hints for 3 stars." : `Do it in ${boss.par} or fewer for 3 stars.`;
-  setMessage(`✅ ${what} in ${used} move${used === 1 ? "" : "s"}! ${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}`, "good");
+  setMessage(`✅ ${what} in ${used} move${used === 1 ? "" : "s"}! ${"⭐".repeat(stars)}${"☆".repeat(3 - stars)}${note ? ` ${note}` : ""}`, "good");
   const again = { label: "↺ Try again", onClick: () => startTask(0) };
   setControls([again, friendly ? { label: "Back to Learn", kind: "primary", onClick: () => backTo("learn") } : { label: "🎯 Challenges", kind: "primary", onClick: () => backTo("challenges") }]);
   const token = L.token;
@@ -100,7 +100,7 @@ function bossWon(boss, used) {
       emoji: stars === 3 ? "🏆" : "🎉",
       title: friendly ? "You did it!" : "Boss beaten!",
       stars,
-      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${stars === 3 ? "Perfect!" : toDo}${friendly ? " For a harder defense, try it in Challenges." : ""}`,
+      text: `${what} in ${used} move${used === 1 ? "" : "s"}. ${note ? `${note} ` : ""}${stars === 3 ? "Perfect!" : toDo}${friendly ? " For a harder defense, try it in Challenges." : ""}`,
       stats: holding ? [["Moves", used], ["Hints", L.hints], ["3 stars", "no hints"]] : [["Moves", used], ["Best", Math.min(before?.best ?? Infinity, used)], ["3 stars", `≤ ${boss.par}`]],
       secondary: ["↺ Try again", () => startTask(0)],
       primary: friendly ? ["Back to Learn", () => backTo("learn")] : ["Back to Challenges", () => backTo("challenges")],
@@ -426,7 +426,7 @@ function playTask(task) {
   board.setOrientation(color);
   const used = () => Math.ceil(game.history().length / 2); // the player moves first
   const status = () => `${asks(task)}<span class="task-meta">${task.goal === "hold" ? "Moves held" : task.goal === "opening" ? "Moves played" : "Moves used"}: ${used()} of ${task.moves}${task.par ? ` · ⭐⭐⭐ in ${task.par}` : task.method ? " · ⭐⭐⭐ without hints" : ""}</span>`;
-  const won = (text) => (L.onPlayWon ? L.onPlayWon(used(), text) : succeed(text));
+  const won = (text, note) => (L.onPlayWon ? L.onPlayWon(used(), note) : succeed(text)); // `note`: why it counts, if that isn't plain to see
   const show = (move) => {
     board.setPieces(piecesFromFen(game.fen()), { moves: move ? animationFor(move) : [], animate: Boolean(move) });
     board.setHighlights({ lastMove: move ? [move.from, move.to] : [], check: checkSquare(game) });
@@ -497,9 +497,10 @@ function playTask(task) {
       feelMove(move, game.inCheck());
       const outcome = gameOutcome(game);
       if (task.goal === "promote" && move.promotion) {
-        // Promoted: it counts if the new piece can't simply be taken.
-        if (game.moves({ verbose: true }).some((m) => m.to === move.to)) { fail("Your new queen can be taken! Try again, and promote where it's safe (or protected by your king)."); return; }
-        won(task.success || `Promoted in ${used()} moves!`);
+        // Promoted: it counts if the new piece can't be taken, or taking it still loses.
+        const result = judgePromotion(game, move);
+        if (!result.ok) { fail(result.why); return; }
+        won(`${task.success || `Promoted in ${used()} moves!`}${result.note ? ` ${result.note}` : ""}`, result.note);
         return;
       }
       if (task.goal === "hold") {

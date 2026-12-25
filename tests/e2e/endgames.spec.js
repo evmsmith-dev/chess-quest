@@ -295,3 +295,30 @@ test("Queen vs king on the Learn path is played against Pip, and counts only the
   expect(JSON.parse(saved[0])["boss-queen"].stars).toBeGreaterThan(0);
   expect(saved[1]).toBeNull();
 });
+
+test("Build the bridge: a new queen the king guards wins, and the screen says why", async ({ page }) => {
+  // A bot that plays these moves, so that its rook always ends up aiming at the new queen.
+  await page.addInitScript(() => {
+    const replies = ["d8e7", "a2b2", "b2b1"];
+    window.Worker = class extends EventTarget {
+      postMessage({ id }) { setTimeout(() => this.dispatchEvent(new MessageEvent("message", { data: { id, move: replies.shift() } })), 20); }
+      terminate() {}
+    };
+  });
+  await openApp(page, { clock: false });
+  await page.locator("#challenges-btn").click();
+  await pickChallenge(page, '[data-boss="boss-bridge"]');
+  await page.locator("#tip-overlay .primary").click();
+  for (const [i, [from, to]] of [["c1", "d1"], ["d1", "d4"], ["b8", "c7"]].entries()) {
+    await tapMove(page, from, to);
+    await expect(page.locator("#message")).toContainText(`Moves used: ${i + 1} of 16`);
+    await expect(page.locator("#board")).not.toHaveClass(/thinking/);
+    await page.waitForTimeout(700); // the bot's reply
+  }
+  await tapMove(page, "b7", "b8");
+  await page.locator('[data-promo="q"]').click();
+  await expect(page.locator("#result-title")).toHaveText("Boss beaten!");
+  await expect(page.locator("#result-text")).toContainText("your king takes back, and you still have a rook to win with");
+  const box = await page.locator("#result-primary").boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize().height);
+});

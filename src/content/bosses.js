@@ -3,7 +3,7 @@
 // checked with a deep engine search (each is a win for the side to move with good play).
 // For "promote", `par` can't be lower than the fewest moves against the best defense (a unit test
 // checks it with src/lib/promote.js).
-// goal: "mate" (checkmate the king), "promote" (make a new queen that can't be taken) or "hold"
+// goal: "mate" (checkmate the king), "promote" (make a new queen that can't be taken, or that wins even so) or "hold"
 // (save a draw for `moves` moves, src/lib/hold.js; stars for doing it without hints).
 // `method`: the hints, in words, for endings the bot's engine doesn't know well enough to point at
 // a move. `opponent`: engine settings for the other side, instead of the usual Ember.
