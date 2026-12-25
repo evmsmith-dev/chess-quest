@@ -9,7 +9,7 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import {
-  ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
+  LOST_MS, ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
   piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush,
 } from "../lib/captures.js";
 
@@ -46,7 +46,7 @@ export function openRush() {
   byId("rush-values").innerHTML = ["p", "n", "b", "r", "q"].map((t) => `<li>${pieceSvg(`b${t}`)}<strong>${VALUE[t]}</strong><span class="visually-hidden"> for a ${PIECE_WORD[t]}</span></li>`).join("");
   const { moves, timed } = captureRecord().rush;
   byId("rush-moves-note").textContent = moves ? `No clock · best ${moves}` : "No clock, take your time";
-  byId("rush-timed-note").textContent = timed ? `Beat the clock · best ${timed}` : "Beat the clock";
+  byId("rush-timed-note").textContent = `A lost piece costs ${LOST_MS / 1000} seconds${timed ? ` · best ${timed}` : ""}`;
   chosen = false;
   clearTimeout(starting);
   for (const id of ["rush-moves", "rush-timed"]) byId(id).classList.remove("is-chosen", "is-passed");
@@ -106,7 +106,7 @@ function startClock() {
     R.msLeft = Math.max(0, R.msLeft - Math.min(gone, 1000));
     if (before > 10000 && R.msLeft <= 10000) { play("lowtime"); buzz("low"); }
     drawLeft();
-    if (!R.msLeft) endRush();
+    if (!R.msLeft && !R.taking) endRush(); // Black finishes taking first, so it's clear where the time went
   }, 250);
 }
 
@@ -117,7 +117,7 @@ const leftText = () => {
 };
 function drawLeft() {
   const [n, label] = leftText();
-  byId("rush-left").innerHTML = `<strong>${n}</strong><small>${label}</small>`;
+  byId("rush-left").innerHTML = `<strong>${n}</strong>${R.cost ? `<small class="rush-cost">−${LOST_MS / 1000}</small>` : `<small>${label}</small>`}`;
   byId("rush-left").classList.toggle("is-low", R.timed && R.msLeft <= 10000);
 }
 const FULL = STAR_POINTS[2] + 3; // where the bar ends, a little past the third star
@@ -144,6 +144,7 @@ const rushMode = {
     drawScore();
     if (answer) {
       setMessage(taken ? `You took the ${word(taken)}, but look…` : "Black's turn…", "info");
+      R.taking = true;
       later(500, () => showAnswer(answer, to, taken));
       return;
     }
@@ -174,19 +175,29 @@ function showAnswer(answer, moved, taken) {
   const by = word(R.b[answer.from]);
   const [from, to] = [nameOf(answer.from), nameOf(answer.to)];
   const lost = playAnswer(R, answer);
+  if (R.timed) showCost();
   show(R.b, { moves: [[from, to]] });
   board.setHighlights({ lastMove: [from, to] });
   play("capture");
   buzz("land");
   const why = to !== moved ? `The ${by} was after your ${word(lost)}, and took it`
     : taken ? `The ${by} was guarding that ${word(taken)}` : `The ${by} could reach ${to}`;
-  setMessage(coached(`${why}${taken ? ", so no points this time" : ""}. Your ${word(lost)} starts again.`), "info");
+  setMessage(coached(`${why}${taken ? ", so no points this time" : ""}. ${R.timed ? `That costs ${LOST_MS / 1000} seconds.` : `Your ${word(lost)} starts again.`}`), "info");
   later(600, () => { if (R.over) return; bringBack(R, lost); settle(null); });
+}
+
+/** "−5" under the clock for a moment, in place of "left". */
+function showCost() {
+  R.cost = true;
+  drawLeft();
+  later(1200, () => { R.cost = false; drawLeft(); });
 }
 
 /** Black goes after a piece, new ones arrive, and it's the player's turn, or the end. `said` is what the move earned, or null if Black has just taken something. */
 function settle(said) {
   if (R.over) return;
+  R.taking = false;
+  if (R.timed && !R.msLeft) { show(R.b); endRush(); return; }
   if (R.movesLeft === 0) { show(R.b); later(endPause(), endRush); return; }
   const threat = finishTurn(R, { took: said === null });
   if (threat) {

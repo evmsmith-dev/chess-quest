@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ROUTES, RUSH_MOVES, STAR_POINTS, bringBack, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
+  ROUTES, RUSH_MOVES, LOST_MS, RUSH_MS, STAR_POINTS, bringBack, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
   reach, routeStars, routeTargets, rushStars, safeCaptures, takeBack,
 } from "../../src/lib/captures.js";
 import { seededRandom } from "../../src/lib/random.js";
@@ -74,6 +74,23 @@ test("ignoring a threat costs the move: Black takes the other piece, and it star
   assert.deepEqual({ taken, points, answer }, { taken: "bp", points: 0, answer: { from: indexOf("h3"), to: indexOf("f1") } });
   const at = bringBack(rush, playAnswer(rush, answer));
   assert.ok(!rush.b.some((p, i) => p?.[0] === "b" && reach(rush.b, i).includes(at)));
+});
+
+test("against the clock a lost piece costs 5 seconds, never below zero, and a safe capture costs nothing", () => {
+  const timed = (msLeft = RUSH_MS) => ({ ...newRush(true, 1), b: place({ e1: "wr", c1: "wn", e6: "bb", d7: "bp", d3: "bp" }), msLeft });
+  const lose = (rush) => playAnswer(rush, playRush(rush, indexOf("e1"), indexOf("e6")).answer);
+  const rush = timed();
+  lose(rush);
+  assert.equal(rush.msLeft, RUSH_MS - LOST_MS);
+  const late = timed(3000);
+  lose(late);
+  assert.equal(late.msLeft, 0);
+  const safe = timed();
+  assert.equal(playRush(safe, indexOf("c1"), indexOf("d3")).answer, null);
+  assert.equal(safe.msLeft, RUSH_MS);
+  const calm = { ...newRush(false, 1), b: place({ e1: "wr", e6: "bb", d7: "bp" }) };
+  lose(calm);
+  assert.equal(calm.msLeft, null);
 });
 
 test("a black pawn that takes on the last row is a queen", () => {
