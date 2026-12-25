@@ -156,50 +156,38 @@ async function findGuarded(page) {
 const tapBoth = (page, two) => page.evaluate((squares) => squares.forEach((s) => document.querySelector(`#board .sq[data-square="${s}"]`).click()), two);
 const seconds = async (page) => { const [m, s] = (await page.locator("#rush-left strong").textContent()).split(":").map(Number); return m * 60 + s; };
 
-test("against the clock a lost piece costs 5 seconds, and says so", async ({ page }) => {
+test("a piece that hasn't been taken stays on the board", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.42; });
   await openApp(page);
-  await page.locator("#challenges-btn").click();
-  await page.locator("#quick-btn").click();
-  await page.locator("#rush-btn").click();
-  await expect(page.locator("#rush-overlay")).toBeVisible();
-  await expect(page.locator("#rush-timed-note")).toContainText("A lost piece costs 5 seconds");
-  await page.locator("#rush-timed").click();
-  await expect(page.locator("#rush-score")).toBeVisible();
-  const move = await findGuarded(page);
-  const [before, had] = [await seconds(page), await points(page)];
-  await tapBoth(page, move);
-  await page.clock.runFor(600);
-  await expect(page.locator(".rush-cost")).toHaveText("−5");
-  // All of it can be seen, inside the score bar.
-  const inside = await page.evaluate(() => { const [a, b] = [".rush-cost", "#rush-score"].map((q) => document.querySelector(q).getBoundingClientRect()); return a.top >= b.top && a.bottom <= b.bottom && a.right <= b.right; });
-  expect(inside).toBe(true);
-  await expect(message(page)).toContainText("That costs 5 seconds.");
-  await page.clock.runFor(1500);
-  await expect(page.locator(".rush-cost")).toHaveCount(0);
-  // 5 seconds, and the two or so that went by meanwhile.
-  const spent = before - await seconds(page);
-  expect(spent).toBeGreaterThanOrEqual(6);
-  expect(spent).toBeLessThanOrEqual(10);
-  expect(await points(page)).toBe(had);
-  // The rush goes on.
-  await tapBoth(page, await findGuarded(page));
-  await expect(message(page)).toContainText("but look…");
+  await openRush(page);
+  const black = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#board .piece")].filter((p) => p.dataset.piece[0] === "b" && !p.classList.contains("leaving")).map((p) => [p.dataset.on, p.dataset.piece])));
+  for (let i = 0; i < 15; i++) {
+    const before = await black();
+    await playSafe(page);
+    const after = await black();
+    // One was taken, and one may have moved: nothing else is gone.
+    const gone = Object.keys(before).filter((s) => after[s] !== before[s]);
+    const last = await page.evaluate(() => [...document.querySelectorAll("#board .sq.is-last")].map((s) => s.dataset.square));
+    expect(gone.length).toBeLessThanOrEqual(2);
+    if (gone.length === 2) expect(gone.some((s) => last.includes(s))).toBe(true);
+  }
 });
 
-test("losing a piece with under 5 seconds left shows what happened, then ends", async ({ page }) => {
+test("the clock running out while Black takes back leaves the end message alone, and a lost piece costs no time", async ({ page }) => {
   await openApp(page);
   await openRush(page, "#rush-timed");
-  const move = await findGuarded(page);
-  await page.clock.runFor((await seconds(page) - 3) * 1000);
+  let move = await findGuarded(page);
+  const before = await seconds(page);
   await tapBoth(page, move);
-  await page.clock.runFor(600);
-  await expect(message(page)).toContainText("That costs 5 seconds.");
-  await expect(page.locator("#rush-left strong")).toHaveText("0:00");
-  await page.clock.runFor(2500);
+  await page.clock.runFor(1500);
+  await expect(message(page)).toContainText("starts again.");
+  expect(before - await seconds(page)).toBeLessThanOrEqual(4);
+  move = await findGuarded(page);
+  await page.clock.runFor((await seconds(page) - 1) * 1000);
+  await tapBoth(page, move);
+  await page.clock.runFor(4000);
   await expect(message(page)).toContainText("Time's up!");
   await expect(page.locator("#result-overlay")).toBeVisible();
-  await page.clock.runFor(2000);
-  await expect(message(page)).toContainText("Time's up!");
 });
 
 test("90 seconds: no hints, the clock waits for pop-ups, and it ends by itself", async ({ page }) => {
@@ -217,7 +205,7 @@ test("90 seconds: no hints, the clock waits for pop-ups, and it ends by itself",
   await page.clock.runFor(81000);
   await expect(page.locator("#result-overlay")).toBeVisible();
   await expect(page.locator("#result-title")).toHaveText("0 points");
-  await expect(page.locator("#result-text")).toHaveText("20 more for your first star.");
+  await expect(page.locator("#result-text")).toHaveText("25 more for your first star.");
 });
 
 test("starting again asks first, once there's something to lose", async ({ page }) => {

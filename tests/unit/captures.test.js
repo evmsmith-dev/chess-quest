@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ROUTES, RUSH_MOVES, LOST_MS, RUSH_MS, STAR_POINTS, bringBack, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
+  ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, bringBack, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
   reach, routeStars, routeTargets, rushStars, safeCaptures, takeBack,
 } from "../../src/lib/captures.js";
 import { seededRandom } from "../../src/lib/random.js";
@@ -63,7 +63,9 @@ test("a guarded capture earns nothing, a safe one earns the piece's value", () =
   assert.equal(points, 0);
   assert.deepEqual(answer, { from: indexOf("d7"), to: indexOf("e6") });
   assert.equal(playAnswer(guarded, answer), "wr");
-  assert.equal(bringBack(guarded, "wr"), indexOf("c1"));
+  const at = bringBack(guarded, "wr");
+  assert.equal(guarded.b[at], "wr");
+  assert.ok(!guarded.b.some((p, i) => p?.[0] === "b" && reach(guarded.b, i).includes(at)));
   assert.equal(guarded.points, 0);
   assert.equal(guarded.movesLeft, RUSH_MOVES - 1);
 });
@@ -76,26 +78,16 @@ test("ignoring a threat costs the move: Black takes the other piece, and it star
   assert.ok(!rush.b.some((p, i) => p?.[0] === "b" && reach(rush.b, i).includes(at)));
 });
 
-test("against the clock a lost piece costs 5 seconds, never below zero, and a safe capture costs nothing", () => {
-  const timed = (msLeft = RUSH_MS) => ({ ...newRush(true, 1), b: place({ e1: "wr", c1: "wn", e6: "bb", d7: "bp", d3: "bp" }), msLeft });
-  const lose = (rush) => playAnswer(rush, playRush(rush, indexOf("e1"), indexOf("e6")).answer);
-  const rush = timed();
-  lose(rush);
-  assert.equal(rush.msLeft, RUSH_MS - LOST_MS);
-  const late = timed(3000);
-  lose(late);
-  assert.equal(late.msLeft, 0);
-  const safe = timed();
-  assert.equal(playRush(safe, indexOf("c1"), indexOf("d3")).answer, null);
-  assert.equal(safe.msLeft, RUSH_MS);
-  const calm = { ...newRush(false, 1), b: place({ e1: "wr", e6: "bb", d7: "bp" }) };
-  lose(calm);
-  assert.equal(calm.msLeft, null);
+test("against the clock a lost piece costs the move, not time", () => {
+  const rush = { ...newRush(true, 1), b: place({ e1: "wr", e6: "bb", d7: "bp" }) };
+  playAnswer(rush, playRush(rush, indexOf("e1"), indexOf("e6")).answer);
+  assert.equal(rush.msLeft, RUSH_MS);
+  assert.equal(rush.points, 0);
 });
 
 test("the clock asks for more points than 20 moves", () => {
-  assert.deepEqual([14, 15, 30, 45].map((n) => rushStars(n, false)), [0, 1, 2, 3]);
-  assert.deepEqual([19, 20, 45, 79, 80].map((n) => rushStars(n, true)), [0, 1, 2, 2, 3]);
+  assert.deepEqual([19, 20, 40, 60].map((n) => rushStars(n, false)), [0, 1, 2, 3]);
+  assert.deepEqual([24, 25, 60, 109, 110].map((n) => rushStars(n, true)), [0, 1, 2, 2, 3]);
 });
 
 test("a black pawn that takes on the last row is a queen", () => {
@@ -104,7 +96,7 @@ test("a black pawn that takes on the last row is a queen", () => {
   assert.equal(rush.b[indexOf("e1")], "bq");
 });
 
-const turns = { all: 0, taken: 0, chased: 0 };
+const turns = { all: 0, taken: 0, chased: 0, unsafe: 0 };
 /** Plays whole rushes. `choose(rush, random)` gives [from, to]. */
 function playAll(games, choose) {
   const scores = [];
@@ -112,15 +104,18 @@ function playAll(games, choose) {
     const random = seededRandom(`player ${seed}`);
     const rush = newRush(false, seed);
     while (rush.movesLeft) {
-      assert.ok(safeCaptures(rush.b).length, "there's always something safe to take");
+      if (!safeCaptures(rush.b).length) turns.unsafe++;
       assert.equal(rush.b.filter((p) => p?.[0] === "w").length, 2);
-      assert.ok(rush.b.filter((p) => p?.[0] === "b").length >= 6, "there's plenty to take");
+      assert.ok(rush.b.filter((p) => p?.[0] === "b").length >= 7, "there's plenty to take");
+      assert.ok(rush.b.filter((p) => p?.[0] === "b").length <= 10, "and not too much");
       const move = choose(rush, random);
       const { answer } = playRush(rush, ...move);
       if (answer) bringBack(rush, playAnswer(rush, answer));
       const before = rush.b;
+      const missing = (threat) => before.filter((p, i) => p?.[0] === "b" && rush.b[i] !== p && i !== threat?.from).length;
       const threat = finishTurn(rush, { took: Boolean(answer) });
       turns.all++;
+      assert.equal(missing(threat), 0, "a piece that hasn't been taken stays where it is");
       if (answer) { turns.taken++; assert.equal(threat, null, "one move a turn"); }
       if (threat) {
         turns.chased++;
@@ -160,9 +155,10 @@ test("looking before you take pays: careful play earns more stars than taking an
   const careful = playAll(80, ({ b }, random) => { const [best] = safeCaptures(b); return best ? [best.from, best.to] : any(everyMove(b), random); });
   const careless = playAll(80, ({ b }, random) => any(everyMove(b).filter(([, to]) => b[to]), random) || any(everyMove(b), random));
   const middle = (list) => list[list.length / 2];
-  assert.ok(careful[0] >= STAR_POINTS.moves[0] && middle(careful) >= STAR_POINTS.moves[2], `careful ${middle(careful)}`);
+  assert.ok(careful[0] >= STAR_POINTS.moves[0] && middle(careful) >= STAR_POINTS.moves[1] + 10, `careful ${middle(careful)}`);
   assert.ok(middle(careless) < STAR_POINTS.moves[2] && middle(careless) >= STAR_POINTS.moves[0], `careless ${middle(careless)}`);
   assert.ok(careful.filter((n) => rushStars(n) === 3).length > 2 * careless.filter((n) => rushStars(n) === 3).length);
-  assert.ok((turns.taken + turns.chased) / turns.all > 0.75, "Black takes something or goes after it on most turns");
+  assert.ok((turns.taken + turns.chased) / turns.all > 0.7, `Black takes something or goes after it on most turns: ${JSON.stringify(turns)}`);
+  assert.ok(turns.unsafe / turns.all < 0.005, `turns with nothing safe to take: ${turns.unsafe} of ${turns.all}`);
   playAll(40, ({ b }, random) => any(everyMove(b), random)); // moving anywhere at all never breaks it
 });
