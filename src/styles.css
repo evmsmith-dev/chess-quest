@@ -1429,7 +1429,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .rush-track img { position: absolute; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); }
 .is-dim { filter: grayscale(1) brightness(0.72); }
 :is(#rush-overlay, #routes-overlay) p { margin: 0 0 12px; line-height: 1.4; }
-.rush-values-title { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
+.pick-title { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
 .rush-values { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .rush-values li { background: var(--sq-light); color: #17322a; border-radius: 12px; padding: 4px 0 6px; text-align: center; font-size: 1.1rem; }
 .rush-values svg { display: block; width: 40px; height: 40px; margin: 0 auto; }
@@ -1443,6 +1443,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .star-row { display: flex; gap: 4px; font-size: 1.6rem; margin-bottom: 4px; }
 /* Capture routes: every route, with its piece and its stars. */
 .route-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+#routes-overlay .route-stars-note { margin: 10px 0 2px; text-align: center; color: var(--muted); font-size: 0.95rem; }
 .route-pick { min-width: 0; min-height: 74px; padding: 5px 0; border: 2px solid transparent; border-radius: 14px; background: var(--primary-soft); color: var(--text); display: grid; justify-items: center; align-content: center; line-height: 1.1; }
 .route-pick svg { width: 26px; height: 26px; }
 .route-pick small { color: var(--primary-dark); font-size: 0.72rem; }
