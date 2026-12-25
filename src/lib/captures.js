@@ -11,10 +11,11 @@ import { readJson, writeJson } from "../storage.js";
 import { seededRandom } from "./random.js";
 
 export const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-export const STAR_POINTS = [15, 28, 40];
+export const STAR_POINTS = [15, 30, 45];
 export const RUSH_MOVES = 20;
 export const RUSH_MS = 90000;
 const CROWD = 8; // black pieces on the board at a time
+const RECENT = 6; // how many captures back new pieces keep away from
 
 const LINES = { r: [[0, 1], [0, -1], [1, 0], [-1, 0]], b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], n: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]] };
 LINES.q = [...LINES.r, ...LINES.b];
@@ -73,30 +74,38 @@ const anyOf = (list, random) => list[Math.floor(random() * list.length)];
 /** Does the piece on `i` attack one of the other color? */
 const attacks = (b, i) => reach(b, i).some((j) => b[j] && b[j][0] !== b[i][0]);
 
-/** Brings the black pieces back up to eight. None arrives attacking a white piece, and many guard each other. */
-export function refill(b, random) {
-  const safe = withSafeCapture(arrive(b, random), random);
-  return arrive(safe, random, (next) => safeCaptures(next).length > 0); // making it safe can leave a few too few
+const apart = (i, j) => Math.max(Math.abs((i % 8) - (j % 8)), Math.abs((i >> 3) - (j >> 3)));
+const isCorner = (i) => [0, 1, 6, 7].includes(i % 8) && [0, 1, 6, 7].includes(i >> 3);
+/** How far a square is from the white pieces and the last captures, with a little extra for the corners and end rows, so play moves around the whole board. */
+const freshness = (b, i, recent) => Math.min(5, ...[...side(b, "w"), ...recent].map((j) => apart(i, j))) + (isCorner(i) ? 1 : 0) + (i < 8 || i > 55 ? 1 : 0);
+
+/** Brings the black pieces back up to eight. None arrives attacking a white piece, and many guard each other. `recent`: squares taken on lately. */
+export function refill(b, random, recent = []) {
+  const safe = withSafeCapture(arrive(b, random, recent), random, recent);
+  return arrive(safe, random, recent, (next) => safeCaptures(next).length > 0); // making it safe can leave a few too few
 }
-function arrive(b, random, allowed = () => true) {
+function arrive(b, random, recent, allowed = () => true) {
   let now = b;
   for (let tries = 0; tries < 400 && side(now, "b").length < CROWD; tries++) {
-    const at = 8 + Math.floor(random() * 40); // rows 7 to 3
     const type = pick(random());
-    if (now[at]) continue;
+    // The freshest of a few free squares. A pawn can't be on an end row.
+    const squares = Array.from({ length: 5 }, () => (type === "p" ? 8 + Math.floor(random() * 48) : Math.floor(random() * 64))).filter((i) => !now[i]);
+    if (!squares.length) continue;
+    const at = squares.reduce((best, i) => (freshness(now, i, recent) > freshness(now, best, recent) ? i : best));
     const next = [...now];
     next[at] = `b${type}`;
     if (attacks(next, at)) continue;
     const others = side(next, "b");
-    const guarding = others.some((i) => reach(next, i).includes(at) || reach(next, at).includes(i));
-    if (tries < 250 && tries % 4 && others.length > 2 && !guarding) continue;
+    // Mostly pieces that are guarded when they arrive, so there's a reason to look before taking.
+    const guarding = others.some((i) => reach(next, i).includes(at) || (tries % 4 === 0 && reach(next, at).includes(i)));
+    if (tries < 300 && others.length > 2 && !guarding) continue;
     if (allowed(next)) now = next;
   }
   return now;
 }
 
 /** There must always be something safe to take, so if there isn't, black pieces are swapped until there is. */
-function withSafeCapture(b, random) {
+function withSafeCapture(b, random, recent) {
   let now = b;
   while (!safeCaptures(now).length) {
     const black = side(now, "b");
@@ -104,7 +113,9 @@ function withSafeCapture(b, random) {
     const options = spots.flatMap((i) => ["p", "n", "b"].map((type) => { const next = [...now]; next[i] = `b${type}`; return attacks(next, i) ? null : next; }))
       .filter((next) => next && safeCaptures(next).length);
     if (options.length) {
-      now = [...anyOf(options, random)];
+      const added = (next) => next.findIndex((code, i) => code && !now[i]);
+      const freshest = Math.max(...options.map((next) => freshness(now, added(next), recent)));
+      now = [...anyOf(options.filter((next) => freshness(now, added(next), recent) === freshest), random)];
       // Keep to eight: one goes that isn't needed for the safe capture.
       const spare = side(now, "b").filter((i) => { const next = [...now]; next[i] = null; return safeCaptures(next).length; });
       if (black.length >= CROWD && spare.length) now[anyOf(spare, random)] = null;
@@ -140,7 +151,10 @@ function chase(b, random, settled) {
       (safe.some((c) => c.to === to) ? fine : good).push({ from, to, target: hit.to });
     }
   }
-  return good.length ? anyOf(good, random) : fine.length ? anyOf(fine, random) : null;
+  const best = good.length ? good : fine;
+  // From further off if it can, so the pieces don't all crowd around yours.
+  const far = best.filter(({ to, target }) => apart(to, target) > 2);
+  return far.length ? anyOf(far, random) : best.length ? anyOf(best, random) : null;
 }
 
 const HOMES = [58, 61, 57, 62, 60, 59, 56, 63];
@@ -150,7 +164,7 @@ export function newRush(timed, seed) {
   const b = Array(64).fill(null);
   b[58] = "wn";
   b[61] = "wr";
-  return { b: refill(b, random), random, timed, movesLeft: timed ? null : RUSH_MOVES, msLeft: timed ? RUSH_MS : null, points: 0, taken: 0, safe: 0, moves: 0 };
+  return { b: refill(b, random), random, recent: [], timed, movesLeft: timed ? null : RUSH_MOVES, msLeft: timed ? RUSH_MS : null, points: 0, taken: 0, safe: 0, moves: 0 };
 }
 
 /**
@@ -166,6 +180,7 @@ export function playRush(rush, from, to) {
   const points = taken && !answer ? VALUE[taken[1]] : 0;
   rush.points += points;
   if (taken) rush.taken++;
+  rush.recent = [...rush.recent, to].slice(-RECENT);
   if (points) rush.safe++;
   return { taken, points, answer };
 }
@@ -190,7 +205,7 @@ export function bringBack(rush, lost) {
 /** The end of Black's turn: new pieces arrive and, unless it has just taken something, Black goes after a white piece: { from, to, target } or null. */
 export function finishTurn(rush, { took = false } = {}) {
   const before = rush.b;
-  rush.b = refill(before, rush.random);
+  rush.b = refill(before, rush.random, rush.recent);
   const threat = took ? null : chase(rush.b, rush.random, side(before, "b").filter((i) => rush.b[i] === before[i]));
   if (threat) rush.b = moved(rush.b, threat.from, threat.to);
   return threat;

@@ -60,6 +60,29 @@ test("Capture rush: 20 moves, points for safe captures, stars and the best score
   expect(await page.evaluate(() => ["rating", "trainer", "games", "puzzles", "path"].filter((k) => localStorage.getItem(`chessQuest_${k}`)))).toEqual([]);
 });
 
+test("the kind that's tapped lights up before it starts, and closing the pop-up stops it", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0); // nothing looks picked already
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await page.locator("#rush-timed").click();
+  await expect(page.locator("#rush-timed")).toHaveClass(/is-chosen/);
+  await expect(page.locator("#rush-timed-note")).toContainText("Here we go!");
+  await expect(page.locator("#rush-moves")).toHaveClass(/is-passed/);
+  await page.locator("#rush-moves").click(); // too late to change by accident
+  await page.keyboard.press("Escape");
+  await page.clock.resume();
+  await expect(page.locator("#rush-overlay")).toBeHidden();
+  await page.clock.runFor(1500);
+  await expect(page.locator("#play")).toBeHidden();
+  await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0);
+  await page.locator("#rush-timed").click();
+  await expect(page.locator("#play-sub")).toHaveText("90 seconds");
+  await expect(message(page)).toContainText("90 seconds, go!");
+});
+
 test("a guarded capture earns nothing, says why, and the piece starts again", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.42; }); // the same pieces every time
   await openApp(page);

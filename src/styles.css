@@ -1431,7 +1431,12 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .rush-values { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .rush-values li { background: var(--sq-light); color: #17322a; border-radius: 12px; padding: 4px 0 6px; text-align: center; font-size: 1.1rem; }
 .rush-values svg { display: block; width: 40px; height: 40px; margin: 0 auto; }
-.menu-item.is-main { background: var(--accent); color: var(--accent-text); } .menu-item.is-main small { color: inherit; }
+/* The kind of rush: the one that's tapped lights up and the other steps back before the game starts. */
+#rush-overlay .menu-item { border: 2px solid var(--border); transition: background 0.12s, transform 0.12s; }
+#rush-overlay .menu-item:active { transform: scale(0.97); border-color: var(--accent); }
+#rush-overlay .menu-item.is-chosen { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#rush-overlay .is-chosen small { color: inherit; font-weight: 600; }
+#rush-overlay .is-passed { opacity: 0.4; }
 .star-row { display: flex; gap: 4px; font-size: 1.6rem; margin-bottom: 4px; }
 /* Capture routes: every route, with its piece and its stars. */
 .route-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }

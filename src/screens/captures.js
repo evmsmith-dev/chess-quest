@@ -47,13 +47,30 @@ export function openRush() {
   const { moves, timed } = captureRecord().rush;
   byId("rush-moves-note").textContent = moves ? `No clock · best ${moves}` : "No clock, take your time";
   byId("rush-timed-note").textContent = timed ? `Beat the clock · best ${timed}` : "Beat the clock";
+  chosen = false;
+  clearTimeout(starting);
+  for (const id of ["rush-moves", "rush-timed"]) byId(id).classList.remove("is-chosen", "is-passed");
   openOverlay("rush-overlay", { focus: "#rush-moves" });
 }
 const again = { title: "Start a new Capture rush?", text: "The one you're playing ends here.", ok: "Start" };
 /** From the pop-up: asks first if that would throw away a rush that's under way. */
 const begin = (timed) => closeTopThen(() => { if (R?.moves && !R.over) askStart(again, () => startRush(timed)); else startRush(timed); });
-byId("rush-moves").addEventListener("click", () => begin(false));
-byId("rush-timed").addEventListener("click", () => begin(true));
+let chosen = false;
+let starting = null;
+/** Shows which one was tapped for a moment, so there's no doubt about it, and then starts. */
+function choose(timed) {
+  if (chosen) return; // a second tap
+  chosen = true;
+  const [on, off] = timed ? ["rush-timed", "rush-moves"] : ["rush-moves", "rush-timed"];
+  byId(on).classList.add("is-chosen");
+  byId(off).classList.add("is-passed");
+  byId(`${on}-note`).textContent = "✅ Here we go!";
+  play("tick");
+  buzz("tap");
+  starting = setTimeout(() => { if (chosen && !byId("rush-overlay").hidden) begin(timed); }, 600); // unless it was closed meanwhile
+}
+byId("rush-moves").addEventListener("click", () => choose(false));
+byId("rush-timed").addEventListener("click", () => choose(true));
 
 export function startRush(timed) {
   const rush = { ...newRush(timed, Math.floor(Math.random() * 2 ** 32)), over: false };
@@ -63,7 +80,7 @@ export function startRush(timed) {
   byId("play-rules-btn").setAttribute("aria-label", "How Capture rush works");
   show(R.b, { animate: false });
   board.setMovable("w");
-  setMessage(`${withKing("w", "You're White.")} Take a piece that nothing is guarding.`, "task");
+  setMessage(`${withKing("w", "You're White.")} ${timed ? "90 seconds, go!" : "You have 20 moves."} Take a piece that nothing is guarding.`, "task");
   rushControls();
   drawScore();
   clearInterval(ticker);

@@ -110,6 +110,27 @@ function playAll(games, choose) {
   }
   return scores.sort((a, b) => a - b);
 }
+test("play moves around the whole board", () => {
+  const zone = (i) => (i % 8 < 2 || i % 8 > 5) && (i < 16 || i > 47);
+  let all = 0, corners = 0, near = 0;
+  for (let seed = 1; seed <= 80; seed++) {
+    const random = seededRandom(`where ${seed}`);
+    const rush = newRush(false, seed);
+    const last = [];
+    while (rush.movesLeft) {
+      const { from, to } = any(safeCaptures(rush.b), random);
+      all++;
+      corners += zone(to);
+      near += last.slice(-5).some((i) => Math.abs((i % 8) - (to % 8)) <= 1 && Math.abs((i >> 3) - (to >> 3)) <= 1);
+      last.push(to);
+      playRush(rush, from, to);
+      finishTurn(rush);
+    }
+  }
+  assert.ok(corners / all > 0.25, `in the corners: ${corners / all}`); // a quarter of the squares
+  assert.ok(near / all < 0.42, `next to one of the last five: ${near / all}`); // it was 0.54
+});
+
 const everyMove = (b) => b.flatMap((p, i) => (p?.[0] === "w" ? movesFrom(b, i).map((to) => [i, to]) : []));
 const any = (list, random) => list[Math.floor(random() * list.length)];
 
