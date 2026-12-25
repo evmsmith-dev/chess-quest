@@ -6,6 +6,7 @@ import { LEVELS } from "../content/learn-path.js";
 import { bossById } from "../content/bosses.js";
 import { botById, botWins } from "../content/bots.js";
 import { startLesson, startBoss, lessonProgress, nextLesson, bossProgress, learnWins } from "../screens/lesson.js";
+import { openQuickGame, quickGamePlayed } from "../screens/quick.js";
 import { setting, updateSettings } from "../lib/settings.js";
 import { readJson, writeJson } from "../storage.js";
 import { pieceSvg } from "./board.js";
@@ -79,7 +80,8 @@ const PIP = "pip";
 const pipReady = (progress) => LEVELS[0].stops.filter((s) => typeof s === "string").every((id) => UNITS.find((u) => u.id === id).lessons.every((l) => progress[l.id]))
   || Object.values(readJson("games", {})[PIP] || {}).some((n) => n > 0);
 const pipOut = () => readJson("pipHatched", false) === true;
-const extraDone = (stop) => (stop.bot === PIP ? pipOut() : true);
+const extraDone = (stop) => (stop.game ? quickGamePlayed(stop.game) : stop.bot === PIP ? pipOut() : true);
+const GAMES = { square: "Find the square", safe: "Safe or not?" }; // the Quick games on the path
 
 let hatching = null; // waits for Pip's stop to come into view
 function hatchPip(progress, wait) {
@@ -103,8 +105,12 @@ function hatchPip(progress, wait) {
   hatching.observe(svg.closest(".path-stop").querySelector(".unit-icon"));
 }
 
-/** An extra stop: a game with an easy bot, or a position to win. */
+/** An extra stop: a game with an easy bot, a position to win, or a Quick game. */
 function extraHtml(stop) {
+  if (stop.game) {
+    const played = quickGamePlayed(stop.game);
+    return `<button type="button" class="path-extra unit-title${played ? " is-learned" : ""}" data-path-game="${stop.game}"><span class="unit-icon" aria-hidden="true">${pathPicture(`game-${stop.game}`, played)}</span><span class="unit-name"><strong>${GAMES[stop.game]}</strong></span><small>${played ? `${TICK} Played` : "Quick game · optional"}</small></button>`;
+  }
   const bot = stop.bot && botById(stop.bot);
   const boss = stop.boss && bossById(stop.boss);
   const done = bot ? botWins(readJson("games", {}), bot.id) > 0 : Boolean(learnWins()[boss.id] || bossProgress()[boss.id]);
@@ -279,6 +285,7 @@ function open(target) {
   if (lesson) { lastUnit = button.closest("[data-unit]").dataset.unit; startLesson(lesson); return; }
   if (button?.dataset.pathBot) { openBot(button.dataset.pathBot); return; }
   if (button?.dataset.pathBoss) { startBoss(button.dataset.pathBoss, { friendly: true }); return; }
+  if (button?.dataset.pathGame) { openQuickGame(button.dataset.pathGame, "learn"); return; }
   const unit = target.closest("summary")?.parentElement;
   if (!unit) return;
   unitOpen.set(unit.dataset.unit, !unit.open); // the click is about to flip it

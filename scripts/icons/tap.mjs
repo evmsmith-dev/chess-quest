@@ -36,6 +36,7 @@ export const LAYERS = {
   "home/past": ([back, front]) => g("back", back) + g("front", front),
   "home/puzzle": (s) => g("piece", s),
   "home/again": ([disc, ...arrow]) => disc + g("arrow", arrow),
+  "home/quick": (s) => g("die", s),
   "home/settings": (s) => g("gear", s.slice(0, 9)) + s.slice(9).join(""),
   "home/duel": (s) => g("one", s.slice(0, 2)) + g("two", s.slice(2)),
 };

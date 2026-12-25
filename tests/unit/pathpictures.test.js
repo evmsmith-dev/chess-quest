@@ -15,12 +15,12 @@ test("src/content/path-pictures.js is up to date (node scripts/icons/path.mjs)",
 
 test("every stop on the path has a picture, from its own icon, with an action", () => {
   for (const stop of LEVELS.flatMap((l) => l.stops)) {
-    const id = typeof stop === "string" ? stop : stop.bot ? `bot-${stop.bot}` : stop.boss;
-    const icon = typeof stop === "string" ? UNITS.find((u) => u.id === stop).icon : stop.bot ? `characters/${stop.bot}` : bossById(stop.boss).icon;
+    const id = typeof stop === "string" ? stop : stop.bot ? `bot-${stop.bot}` : stop.game ? `game-${stop.game}` : stop.boss;
+    const icon = typeof stop === "string" ? UNITS.find((u) => u.id === stop).icon : stop.bot ? `characters/${stop.bot}` : stop.game ? `home/${stop.game}` : bossById(stop.boss).icon;
     assert.equal(DRAWINGS[id], icon, id);
     assert.ok(PATH_ACTIONS[id].play.length, id);
     // A finished topic looks different from one that isn't.
-    if (typeof stop === "string") { const { off = {}, on = {} } = PATH_ACTIONS[id]; assert.notDeepEqual(off, on, id); }
+    if (typeof stop === "string" || stop.game) { const { off = {}, on = {} } = PATH_ACTIONS[id]; assert.notDeepEqual(off, on, id); }
   }
 });
 

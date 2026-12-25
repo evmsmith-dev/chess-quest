@@ -28,3 +28,10 @@ test("a level never starts with an extra stop, and challenges exist", () => {
   for (const level of LEVELS) assert.equal(typeof level.stops[0], "string", level.id);
   for (const stop of stops) if (stop.boss) assert.ok(bossById(stop.boss), stop.boss);
 });
+
+test("each Quick game on the path comes right after the topic it practices", () => {
+  const before = (game) => UNITS.find((u) => u.id === stops[stops.findIndex((s) => s.game === game) - 1]).lessons.map((l) => l.title);
+  assert.deepEqual(stops.filter((s) => s.game).map((s) => s.game), ["square", "safe"]);
+  assert.ok(before("square").includes("The board"));
+  assert.ok(before("safe").includes("Keep your pieces safe"));
+});
