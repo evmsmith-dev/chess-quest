@@ -65,6 +65,8 @@ test("the kind that's tapped lights up before it starts, and closing the pop-up 
   await page.locator("#challenges-btn").click();
   await page.locator("#rush-btn").click();
   await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0); // nothing looks picked already
+  await expect(page.locator("#rush-timed")).toBeInViewport({ ratio: 1 }); // without scrolling, in landscape too
+  await expect(page.getByRole("list", { name: "Points for each piece you take" }).getByRole("listitem")).toHaveCount(5);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
   await page.locator("#rush-timed").click();
   await expect(page.locator("#rush-timed")).toHaveClass(/is-chosen/);
@@ -203,7 +205,7 @@ test("90 seconds: no hints, the clock waits for pop-ups, and it ends by itself",
   await page.clock.runFor(81000);
   await expect(page.locator("#result-overlay")).toBeVisible();
   await expect(page.locator("#result-title")).toHaveText("0 points");
-  await expect(page.locator("#result-text")).toHaveText("15 more for your first star.");
+  await expect(page.locator("#result-text")).toHaveText("20 more for your first star.");
 });
 
 test("starting again asks first, once there's something to lose", async ({ page }) => {

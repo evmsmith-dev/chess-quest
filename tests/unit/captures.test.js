@@ -93,6 +93,11 @@ test("against the clock a lost piece costs 5 seconds, never below zero, and a sa
   assert.equal(calm.msLeft, null);
 });
 
+test("the clock asks for more points than 20 moves", () => {
+  assert.deepEqual([14, 15, 30, 45].map((n) => rushStars(n, false)), [0, 1, 2, 3]);
+  assert.deepEqual([19, 20, 45, 79, 80].map((n) => rushStars(n, true)), [0, 1, 2, 2, 3]);
+});
+
 test("a black pawn that takes on the last row is a queen", () => {
   const rush = { ...newRush(false, 1), b: place({ e1: "wr", d2: "bp" }) };
   playAnswer(rush, takeBack(rush.b));
@@ -155,8 +160,8 @@ test("looking before you take pays: careful play earns more stars than taking an
   const careful = playAll(80, ({ b }, random) => { const [best] = safeCaptures(b); return best ? [best.from, best.to] : any(everyMove(b), random); });
   const careless = playAll(80, ({ b }, random) => any(everyMove(b).filter(([, to]) => b[to]), random) || any(everyMove(b), random));
   const middle = (list) => list[list.length / 2];
-  assert.ok(careful[0] >= STAR_POINTS[0] && middle(careful) >= STAR_POINTS[2], `careful ${middle(careful)}`);
-  assert.ok(middle(careless) < STAR_POINTS[2] && middle(careless) >= STAR_POINTS[0], `careless ${middle(careless)}`);
+  assert.ok(careful[0] >= STAR_POINTS.moves[0] && middle(careful) >= STAR_POINTS.moves[2], `careful ${middle(careful)}`);
+  assert.ok(middle(careless) < STAR_POINTS.moves[2] && middle(careless) >= STAR_POINTS.moves[0], `careless ${middle(careless)}`);
   assert.ok(careful.filter((n) => rushStars(n) === 3).length > 2 * careless.filter((n) => rushStars(n) === 3).length);
   assert.ok((turns.taken + turns.chased) / turns.all > 0.75, "Black takes something or goes after it on most turns");
   playAll(40, ({ b }, random) => any(everyMove(b), random)); // moving anywhere at all never breaks it

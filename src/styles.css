@@ -1429,10 +1429,12 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .rush-track img { position: absolute; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); }
 .is-dim { filter: grayscale(1) brightness(0.72); }
 :is(#rush-overlay, #routes-overlay) p { margin: 0 0 12px; line-height: 1.4; }
+.rush-values-title { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
 .rush-values { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .rush-values li { background: var(--sq-light); color: #17322a; border-radius: 12px; padding: 4px 0 6px; text-align: center; font-size: 1.1rem; }
 .rush-values svg { display: block; width: 40px; height: 40px; margin: 0 auto; }
 /* The kind of rush: the one that's tapped lights up and the other steps back before the game starts. */
+@media (orientation: landscape) and (max-height: 500px) { #rush-overlay .menu-list { grid-template-columns: 1fr 1fr; } }
 #rush-overlay .menu-item { border: 2px solid var(--border); transition: background 0.12s, transform 0.12s; }
 #rush-overlay .menu-item:active { transform: scale(0.97); border-color: var(--accent); }
 #rush-overlay .menu-item.is-chosen { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }

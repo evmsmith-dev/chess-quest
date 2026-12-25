@@ -9,8 +9,8 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import {
-  LOST_MS, ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
-  piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush,
+  LOST_MS, ROUTES, RUSH_MOVES, RUSH_MS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
+  piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush, starGoals,
 } from "../lib/captures.js";
 
 const byId = (id) => document.getElementById(id);
@@ -120,12 +120,13 @@ function drawLeft() {
   byId("rush-left").innerHTML = `<strong>${n}</strong>${R.cost ? `<small class="rush-cost">−${LOST_MS / 1000}</small>` : `<small>${label}</small>`}`;
   byId("rush-left").classList.toggle("is-low", R.timed && R.msLeft <= 10000);
 }
-const FULL = STAR_POINTS[2] + 3; // where the bar ends, a little past the third star
 function drawScore() {
+  const goals = starGoals(R.timed);
+  const full = goals[2] * 1.07; // the bar ends a little past the third star
   const el = byId("rush-score");
   el.hidden = false;
   el.innerHTML = `<span class="rush-number"><strong>${R.points}</strong><small>${R.points === 1 ? "point" : "points"}</small></span>
-    <span class="rush-track" role="img" aria-label="${rushStars(R.points)} of 3 stars"><span class="rush-fill" style="width:${Math.min(100, (R.points / FULL) * 100)}%"></span>${STAR_POINTS.map((n) => `<img src="icons/home/star.svg" alt="" class="${R.points >= n ? "" : "is-dim"}" style="left:${(n / FULL) * 100}%">`).join("")}</span>
+    <span class="rush-track" role="img" aria-label="${rushStars(R.points, R.timed)} of 3 stars"><span class="rush-fill" style="width:${Math.min(100, (R.points / full) * 100)}%"></span>${goals.map((n) => `<img src="icons/home/star.svg" alt="" class="${R.points >= n ? "" : "is-dim"}" style="left:${(n / full) * 100}%">`).join("")}</span>
     <span class="rush-number" id="rush-left"></span>`;
   drawLeft();
 }
@@ -134,7 +135,7 @@ const rushMode = {
   getTargets: (from) => (R && !R.locked && !R.over ? movesFrom(R.b, indexOf(from)).map(nameOf) : []),
   onMove(from, to) {
     if (!R || R.locked || R.over) return;
-    const stars = rushStars(R.points);
+    const stars = rushStars(R.points, R.timed);
     const { taken, points, answer } = playRush(R, indexOf(from), indexOf(to));
     lock();
     show(R.b, { moves: [[from, to]] });
@@ -148,7 +149,7 @@ const rushMode = {
       later(500, () => showAnswer(answer, to, taken));
       return;
     }
-    if (rushStars(R.points) > stars) play("star");
+    if (rushStars(R.points, R.timed) > stars) play("star");
     const said = points ? `✅ Safe! The ${word(taken)} is worth ${points}.` : "";
     setMessage(said || "Black's turn…", points ? "good" : "task");
     later(300, () => settle(said));
@@ -228,7 +229,7 @@ function endRush() {
   lock();
   clearInterval(ticker);
   const { points, taken, safe, timed } = R;
-  const stars = rushStars(points);
+  const stars = rushStars(points, timed);
   const before = saveRush(timed, points);
   const best = points > before;
   if (best && before && points) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
@@ -236,7 +237,7 @@ function endRush() {
   buzz("win");
   setMessage(`${timed ? "Time's up!" : "That's 20 moves."} You have <strong>${points}</strong> point${points === 1 ? "" : "s"}.`, "info");
   setControls([{ label: "🎯 Challenges", onClick: () => backTo("challenges") }, { label: "↺ Play again", id: "rush-again", kind: "primary", onClick: () => startRush(timed) }]);
-  const more = stars < 3 ? `${STAR_POINTS[stars] - points} more for ${["your first star", "two stars", "three stars"][stars]}.` : "All three stars!";
+  const more = stars < 3 ? `${starGoals(timed)[stars] - points} more for ${["your first star", "two stars", "three stars"][stars]}.` : "All three stars!";
   showResult({
     stars,
     title: `${points} point${points === 1 ? "" : "s"}`,
