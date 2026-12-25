@@ -11,7 +11,9 @@ import { readJson, writeJson } from "../storage.js";
 import { seededRandom } from "./random.js";
 
 export const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-export const STAR_POINTS = [15, 30, 45];
+/** Points for one, two and three stars. The clock lets a quick player make many more moves than 20, so it asks for more. */
+export const STAR_POINTS = { moves: [15, 30, 45], timed: [20, 45, 80] };
+export const starGoals = (timed) => STAR_POINTS[timed ? "timed" : "moves"];
 export const RUSH_MOVES = 20;
 export const RUSH_MS = 90000;
 export const LOST_MS = 5000; // against the clock, losing a piece costs time too, or tapping fast would beat looking
@@ -213,7 +215,7 @@ export function finishTurn(rush, { took = false } = {}) {
   return threat;
 }
 
-export const rushStars = (points) => STAR_POINTS.filter((n) => points >= n).length;
+export const rushStars = (points, timed) => starGoals(timed).filter((n) => points >= n).length;
 
 // ---------- Capture routes ----------
 
