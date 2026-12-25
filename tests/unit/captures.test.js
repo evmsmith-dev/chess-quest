@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ROUTES, RUSH_MOVES, STAR_POINTS, bringBack, finishRoute, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
-  reach, refill, routeStars, routeTargets, rushStars, safeCaptures, takeBack,
+  ROUTES, RUSH_MOVES, STAR_POINTS, bringBack, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
+  reach, routeStars, routeTargets, rushStars, safeCaptures, takeBack,
 } from "../../src/lib/captures.js";
 import { seededRandom } from "../../src/lib/random.js";
 
@@ -36,6 +36,15 @@ test("every route can be solved, starts with a choice, and has at most one queen
   }
 });
 
+test("later routes don't solve themselves: there are real choices along the way", () => {
+  const luck = (route, path = []) => {
+    if (path.length === Object.keys(route.prey).length) return 1;
+    const next = routeTargets(route, path);
+    return next.reduce((sum, to) => sum + luck(route, [...path, to]), 0) / (next.length || 1);
+  };
+  for (const route of ROUTES.slice(9)) assert.ok(luck(route) <= 0.26, `${route.id} ${luck(route)}`);
+});
+
 test("hints cost a star each, and one always stays", () => {
   assert.deepEqual([0, 1, 2, 9].map(routeStars), [3, 2, 1, 1]);
   assert.equal(nextRoute({}).id, ROUTES[0].id);
@@ -59,12 +68,21 @@ test("a guarded capture earns nothing, a safe one earns the piece's value", () =
   assert.equal(guarded.movesLeft, RUSH_MOVES - 1);
 });
 
+test("ignoring a threat costs the move: Black takes the other piece, and it starts again on a square nothing attacks", () => {
+  const rush = { ...newRush(false, 1), b: place({ c1: "wn", f1: "wr", h3: "bb", b3: "bp" }) };
+  const { taken, points, answer } = playRush(rush, indexOf("c1"), indexOf("b3")); // the bishop is after the rook
+  assert.deepEqual({ taken, points, answer }, { taken: "bp", points: 0, answer: { from: indexOf("h3"), to: indexOf("f1") } });
+  const at = bringBack(rush, playAnswer(rush, answer));
+  assert.ok(!rush.b.some((p, i) => p?.[0] === "b" && reach(rush.b, i).includes(at)));
+});
+
 test("a black pawn that takes on the last row is a queen", () => {
   const rush = { ...newRush(false, 1), b: place({ e1: "wr", d2: "bp" }) };
   playAnswer(rush, takeBack(rush.b));
   assert.equal(rush.b[indexOf("e1")], "bq");
 });
 
+const turns = { all: 0, taken: 0, chased: 0 };
 /** Plays whole rushes. `choose(rush, random)` gives [from, to]. */
 function playAll(games, choose) {
   const scores = [];
@@ -72,13 +90,21 @@ function playAll(games, choose) {
     const random = seededRandom(`player ${seed}`);
     const rush = newRush(false, seed);
     while (rush.movesLeft) {
-      assert.equal(takeBack(rush.b), null, "nothing of yours is attacked when it's your turn");
+      assert.ok(safeCaptures(rush.b).length, "there's always something safe to take");
       assert.equal(rush.b.filter((p) => p?.[0] === "w").length, 2);
       assert.ok(rush.b.filter((p) => p?.[0] === "b").length >= 6, "there's plenty to take");
       const move = choose(rush, random);
       const { answer } = playRush(rush, ...move);
       if (answer) bringBack(rush, playAnswer(rush, answer));
-      rush.b = refill(rush.b, rush.random);
+      const before = rush.b;
+      const threat = finishTurn(rush, { took: Boolean(answer) });
+      turns.all++;
+      if (answer) { turns.taken++; assert.equal(threat, null, "one move a turn"); }
+      if (threat) {
+        turns.chased++;
+        assert.equal(before[threat.from]?.[0], "b", "a new arrival doesn't move yet");
+        assert.ok(reach(rush.b, threat.to).includes(threat.target) && rush.b[threat.target][0] === "w");
+      }
     }
     scores.push(rush.points);
   }
@@ -91,8 +117,9 @@ test("looking before you take pays: careful play earns more stars than taking an
   const careful = playAll(80, ({ b }, random) => { const [best] = safeCaptures(b); return best ? [best.from, best.to] : any(everyMove(b), random); });
   const careless = playAll(80, ({ b }, random) => any(everyMove(b).filter(([, to]) => b[to]), random) || any(everyMove(b), random));
   const middle = (list) => list[list.length / 2];
-  assert.ok(middle(careful) >= STAR_POINTS[2], `careful ${middle(careful)}`);
+  assert.ok(careful[0] >= STAR_POINTS[0] && middle(careful) >= STAR_POINTS[2], `careful ${middle(careful)}`);
   assert.ok(middle(careless) < STAR_POINTS[2] && middle(careless) >= STAR_POINTS[0], `careless ${middle(careless)}`);
   assert.ok(careful.filter((n) => rushStars(n) === 3).length > 2 * careless.filter((n) => rushStars(n) === 3).length);
+  assert.ok((turns.taken + turns.chased) / turns.all > 0.75, "Black takes something or goes after it on most turns");
   playAll(40, ({ b }, random) => any(everyMove(b), random)); // moving anywhere at all never breaks it
 });

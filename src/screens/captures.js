@@ -9,14 +9,15 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import {
-  ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, VALUE, bringBack, captureRecord, finishRoute, indexOf, movesFrom, nameOf, newRush, nextRoute,
-  piecesOf, playAnswer, playRush, refill, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush,
+  ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
+  piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush,
 } from "../lib/captures.js";
 
 const byId = (id) => document.getElementById(id);
 const word = (code) => PIECE_WORD[code[1]];
 const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven"];
 const Count = (n) => COUNT[n][0].toUpperCase() + COUNT[n].slice(1);
+const piecesLeft = (n) => (n === 1 ? "One piece left." : `${Count(n)} pieces left.`);
 const starRow = (n) => `<span class="star-row" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<img src="icons/home/star.svg" alt="" class="bot-img${i <= n ? "" : " is-dim"}">`).join("")}</span>`;
 
 let R = null; // the rush on screen
@@ -124,11 +125,15 @@ const rushMode = {
     play(taken ? "capture" : "move");
     buzz(taken ? "capture" : "land");
     drawScore();
-    if (answer) { later(550, () => showAnswer(answer, to, taken)); return; }
-    if (points) setMessage(`✅ Safe! The ${word(taken)} is worth ${points}.`, "good");
-    else setMessage("Now find a piece that nothing is guarding.", "task");
+    if (answer) {
+      setMessage(taken ? `You took the ${word(taken)}, but look…` : "Black's turn…", "info");
+      later(500, () => showAnswer(answer, to, taken));
+      return;
+    }
     if (rushStars(R.points) > stars) play("star");
-    later(220, settle);
+    const said = points ? `✅ Safe! The ${word(taken)} is worth ${points}.` : "";
+    setMessage(said || "Black's turn…", points ? "good" : "task");
+    later(300, () => settle(said));
   },
   onIllegal(from, to) {
     if (!R || R.locked || R.over) return;
@@ -148,6 +153,7 @@ function lock() { R.locked = true; board.setMovable(null); }
 
 /** Black takes back, says why, and the piece starts again. */
 function showAnswer(answer, moved, taken) {
+  if (R.over) return; // the clock ran out in between
   const by = word(R.b[answer.from]);
   const [from, to] = [nameOf(answer.from), nameOf(answer.to)];
   const lost = playAnswer(R, answer);
@@ -155,30 +161,37 @@ function showAnswer(answer, moved, taken) {
   board.setHighlights({ lastMove: [from, to] });
   play("capture");
   buzz("land");
-  const why = to !== moved ? `That left your ${word(lost)} open to the ${by}`
+  const why = to !== moved ? `The ${by} was after your ${word(lost)}, and took it`
     : taken ? `The ${by} was guarding that ${word(taken)}` : `The ${by} could reach ${to}`;
   setMessage(coached(`${why}${taken ? ", so no points this time" : ""}. Your ${word(lost)} starts again.`), "info");
-  later(500, () => { bringBack(R, lost); show(R.b); settle(); });
+  later(600, () => { if (R.over) return; bringBack(R, lost); settle(null); });
 }
 
-/** New pieces arrive, and it's the player's turn, or the end. */
-function settle() {
-  R.b = refill(R.b, R.random);
-  show(R.b);
+/** Black goes after a piece, new ones arrive, and it's the player's turn, or the end. `said` is what the move earned, or null if Black has just taken something. */
+function settle(said) {
   if (R.over) return;
-  if (R.movesLeft === 0) { later(endPause(), endRush); return; }
+  if (R.movesLeft === 0) { show(R.b); later(endPause(), endRush); return; }
+  const threat = finishTurn(R, { took: said === null });
+  if (threat) {
+    const [from, to] = [nameOf(threat.from), nameOf(threat.to)];
+    show(R.b, { moves: [[from, to]] });
+    board.setHighlights({ lastMove: [from, to] });
+    setMessage(`${said ? `${said} ` : ""}The ${word(R.b[threat.to])} is after your ${word(R.b[threat.target])}!`, said ? "good" : "task");
+  } else {
+    show(R.b);
+    if (said === "") setMessage("Now find a piece that nothing is guarding.", "task");
+  }
   R.locked = false;
   board.setMovable("w");
 }
 
 function rushHint() {
   if (!R || R.locked || R.over) return;
-  const best = safeCaptures(R.b)[0];
+  const best = safeCaptures(R.b)[0]; // there always is one
   board.deselect();
-  if (!best) { setMessage(coached("Nothing is safe to take right now. Move to a square no black piece can reach."), "info"); return; }
   const [from, to] = [nameOf(best.from), nameOf(best.to)];
   board.setHighlights({ hint: [from, to] });
-  setMessage(coached(`Nothing guards the ${word(R.b[best.to])} on ${to}. Take it with your ${word(R.b[best.from])}.`), "info");
+  setMessage(coached(`The ${word(R.b[best.to])} on ${to} is safe to take with your ${word(R.b[best.from])}.`), "info");
 }
 
 function endRush() {
@@ -229,7 +242,7 @@ byId("routes-overlay").addEventListener("click", (e) => {
 export function startRoute(id) {
   const route = ROUTES.find((r) => r.id === id);
   enter(routeMode);
-  G = { route, path: [], hints: 0, solved: false };
+  G = { route, path: [], hints: 0, hinted: new Set(), solved: false };
   setTitle("Capture routes", `Route ${ROUTES.indexOf(route) + 1} of ${ROUTES.length}`, homeIcon("route"));
   byId("play-rules-btn").setAttribute("aria-label", "All routes");
   show(routeState(route).b, { animate: false });
@@ -248,9 +261,13 @@ function drawRoute() {
   board.updateLabels();
   setTaskDots(total, path.length, stops.map((_, i) => i < path.length));
   byId("task-dots").setAttribute("aria-label", `${path.length} of ${total} pieces taken`);
-  const next = ROUTES[ROUTES.indexOf(route) + 1];
+  // After the last one: any that was skipped.
+  const { routes } = captureRecord();
+  const next = ROUTES[ROUTES.indexOf(route) + 1] || ROUTES.find((r) => r !== route && !routes[r.id]);
+  const starsLost = solved && routeStars(G.hints) < 3;
   setControls([
-    { label: "↶ Step back", id: "route-back", disabled: !path.length, onClick: stepBack },
+    starsLost ? { label: "↺ Try again", id: "route-again", onClick: () => startRoute(route.id) }
+      : { label: "↶ Step back", id: "route-back", disabled: !path.length, onClick: stepBack },
     ...(solved ? [next ? { label: "Next route ➜", id: "route-next", kind: "primary", onClick: () => startRoute(next.id) } : { label: "🎯 Challenges", id: "route-next", kind: "primary", onClick: () => backTo("challenges") }]
       : [{ label: "💡 Hint", id: "ctl-hint", onClick: routeHint }]),
   ]);
@@ -270,7 +287,7 @@ const routeMode = {
     drawRoute();
     if (G.solved) solvedRoute();
     else if (!routeTargets(G.route, G.path).length) setMessage(coached("Nothing to take from here. Step back and try another way."), "info");
-    else setMessage(`${left === 1 ? "One piece" : `${Count(left)} pieces`} left. Which one next?`, "task");
+    else setMessage(`${piecesLeft(left)} Which one next?`, "task");
   },
   onIllegal(from, to) {
     if (!G || G.solved) return;
@@ -295,7 +312,7 @@ function stepBack() {
   board.setMovable("w");
   play("move");
   drawRoute();
-  setMessage(`${Count(left)} pieces left. Try another way.`, "task");
+  setMessage(`${piecesLeft(left)} Try another way.`, "task");
 }
 
 function routeHint() {
@@ -303,7 +320,9 @@ function routeHint() {
   const rest = finishRoute(G.route, G.path);
   board.deselect();
   if (!rest) { board.setHighlights(); setMessage(coached("This way won't reach them all. Step back and try another."), "info"); return; }
-  G.hints++;
+  // Asking again at the same spot shows the same thing, so it costs nothing more.
+  const spot = G.path.join();
+  if (!G.hinted.has(spot)) { G.hinted.add(spot); G.hints++; }
   const { b, at } = routeState(G.route, G.path);
   board.setHighlights({ hint: [at, rest[0]] });
   setMessage(coached(`Take the ${word(b[indexOf(rest[0])])} on ${rest[0]} next.`), "info");
@@ -320,5 +339,5 @@ function solvedRoute() {
   if (done && !wasDone) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
   play("win");
   buzz("win");
-  setMessage(`${starRow(stars)}<strong>${done && !wasDone ? "That's every route solved!" : "You found the route!"}</strong> ${Count(n)} moves, ${COUNT[n]} pieces.${stars < 3 ? " Solve it without a hint for three stars." : ""}`, "good");
+  setMessage(`${starRow(stars)}<strong>${done && !wasDone ? "That's every route solved!" : "You found the route!"}</strong> ${Count(n)} moves, ${COUNT[n]} pieces.${stars < 3 ? " Try again without a hint for three stars." : ""}`, "good");
 }

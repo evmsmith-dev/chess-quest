@@ -1,7 +1,8 @@
 // Two games about taking pieces, for one player. No kings, no turns to wait for, and nothing is rated.
 //
 // Capture rush: a knight and a rook take as many black pieces as they can, in 20 moves or 90 seconds.
-// Black only moves to take back, and then the capture earns nothing. New pieces keep arriving.
+// Black has a turn after each move: it takes a white piece if it can, and then the move earned nothing.
+// If it can't, it goes after one. There's always something safe to take. New pieces keep arriving.
 // Capture routes: one piece clears the board, and every move has to take something.
 //
 // Screens: src/screens/captures.js. Positions are plain lists of 64 (square 0 is a8, 63 is h1) with
@@ -68,23 +69,78 @@ export function safeCaptures(b) {
 }
 
 const pick = (n) => (n < 0.46 ? "p" : n < 0.64 ? "n" : n < 0.82 ? "b" : n < 0.94 ? "r" : "q");
-/** Brings the black pieces back up to eight. None arrives where it attacks a white piece, many guard each other, and something is safe to take. */
+const anyOf = (list, random) => list[Math.floor(random() * list.length)];
+/** Does the piece on `i` attack one of the other color? */
+const attacks = (b, i) => reach(b, i).some((j) => b[j] && b[j][0] !== b[i][0]);
+
+/** Brings the black pieces back up to eight. None arrives attacking a white piece, and many guard each other. */
 export function refill(b, random) {
+  const safe = withSafeCapture(arrive(b, random), random);
+  return arrive(safe, random, (next) => safeCaptures(next).length > 0); // making it safe can leave a few too few
+}
+function arrive(b, random, allowed = () => true) {
   let now = b;
   for (let tries = 0; tries < 400 && side(now, "b").length < CROWD; tries++) {
-    const type = pick(random());
     const at = 8 + Math.floor(random() * 40); // rows 7 to 3
+    const type = pick(random());
     if (now[at]) continue;
     const next = [...now];
     next[at] = `b${type}`;
-    if (takeBack(next)) continue;
+    if (attacks(next, at)) continue;
     const others = side(next, "b");
     const guarding = others.some((i) => reach(next, i).includes(at) || reach(next, at).includes(i));
     if (tries < 250 && tries % 4 && others.length > 2 && !guarding) continue;
-    if (tries < 350 && others.length >= CROWD - 1 && !safeCaptures(next).length) continue;
-    now = next;
+    if (allowed(next)) now = next;
   }
   return now;
+}
+
+/** There must always be something safe to take, so if there isn't, black pieces are swapped until there is. */
+function withSafeCapture(b, random) {
+  let now = b;
+  while (!safeCaptures(now).length) {
+    const black = side(now, "b");
+    const spots = side(now, "w").flatMap((from) => movesFrom(now, from)).filter((i) => !now[i] && i > 7 && i < 56);
+    const options = spots.flatMap((i) => ["p", "n", "b"].map((type) => { const next = [...now]; next[i] = `b${type}`; return attacks(next, i) ? null : next; }))
+      .filter((next) => next && safeCaptures(next).length);
+    if (options.length) {
+      now = [...anyOf(options, random)];
+      // Keep to eight: one goes that isn't needed for the safe capture.
+      const spare = side(now, "b").filter((i) => { const next = [...now]; next[i] = null; return safeCaptures(next).length; });
+      if (black.length >= CROWD && spare.length) now[anyOf(spare, random)] = null;
+      return now;
+    }
+    // Two threats at once can't both be answered, so one of the pieces behind them goes.
+    const behind = black.filter((i) => attacks(now, i));
+    now = [...now];
+    now[anyOf(behind.length ? behind : black, random)] = null;
+  }
+  return now;
+}
+
+/** Black's moves that don't take anything. Pawns go one step. */
+function quietMoves(b, i) {
+  if (b[i][1] === "p") return i + 8 < 64 && !b[i + 8] ? [i + 8] : [];
+  return reach(b, i).filter((j) => !b[j]);
+}
+/**
+ * Black goes after a white piece: { from, to, target }, or null. It always leaves something safe to
+ * take, so the threat can be answered, and prefers a square where it can't just be taken. Only the
+ * pieces on `settled` squares, so nothing arrives and attacks in one go.
+ */
+function chase(b, random, settled) {
+  const good = [], fine = [];
+  for (const from of settled.filter((i) => b[i]?.[0] === "b")) {
+    for (const to of quietMoves(b, from)) {
+      const next = moved(b, from, to);
+      const hit = takeBack(next);
+      if (hit?.from !== to) continue;
+      const safe = safeCaptures(next);
+      if (!safe.length) continue;
+      (safe.some((c) => c.to === to) ? fine : good).push({ from, to, target: hit.to });
+    }
+  }
+  return good.length ? anyOf(good, random) : fine.length ? anyOf(fine, random) : null;
 }
 
 const HOMES = [58, 61, 57, 62, 60, 59, 56, 63];
@@ -122,15 +178,22 @@ export function playAnswer(rush, { from, to }) {
 }
 /** A lost piece starts again on a safe square, near the bottom if it can. */
 export function bringBack(rush, lost) {
-  // Taking back can open a line to the other piece. It isn't Black's turn again, so whatever attacks it goes.
-  for (let next = takeBack(rush.b); next; next = takeBack(rush.b)) { rush.b = [...rush.b]; rush.b[next.from] = null; }
   const free = (i) => !rush.b[i];
-  const safe = (i) => { const b = [...rush.b]; b[i] = lost; return !takeBack(b); };
+  const safe = (i) => { const b = [...rush.b]; b[i] = lost; return !side(b, "b").some((from) => reach(b, from).includes(i)); };
   const all = [...HOMES, ...Array.from({ length: 56 }, (_, i) => 55 - i)].filter(free);
   const at = all.find(safe) ?? all[0];
   rush.b = [...rush.b];
   rush.b[at] = lost;
   return at;
+}
+
+/** The end of Black's turn: new pieces arrive and, unless it has just taken something, Black goes after a white piece: { from, to, target } or null. */
+export function finishTurn(rush, { took = false } = {}) {
+  const before = rush.b;
+  rush.b = refill(before, rush.random);
+  const threat = took ? null : chase(rush.b, rush.random, side(before, "b").filter((i) => rush.b[i] === before[i]));
+  if (threat) rush.b = moved(rush.b, threat.from, threat.to);
+  return threat;
 }
 
 export const rushStars = (points) => STAR_POINTS.filter((n) => points >= n).length;
@@ -147,14 +210,14 @@ export const ROUTES = [
   { id: "route-5", piece: "r", at: "c5", prey: { b5: "p", f5: "r", g5: "p", b4: "r" } },
   { id: "route-6", piece: "n", at: "a4", prey: { b6: "p", d5: "b", c4: "r", b2: "p" } },
   { id: "route-7", piece: "b", at: "d4", prey: { b6: "p", c5: "p", g5: "n", e3: "p" } },
-  { id: "route-8", piece: "r", at: "g3", prey: { g5: "p", g4: "p", h4: "r", f3: "b", h3: "p" } },
+  { id: "route-8", piece: "r", at: "a3", prey: { c5: "p", h5: "r", a4: "p", c4: "p", c3: "b" } },
   { id: "route-9", piece: "n", at: "g3", prey: { e4: "p", f4: "n", c3: "r", e2: "n", g2: "p" } },
-  { id: "route-10", piece: "q", at: "a5", prey: { c7: "p", f7: "b", c3: "r", d3: "r", a2: "n" } },
+  { id: "route-10", piece: "q", at: "b4", prey: { a6: "n", c5: "q", a3: "r", f3: "p", f2: "b" } },
   { id: "route-11", piece: "b", at: "g4", prey: { f7: "p", e6: "n", h5: "r", c4: "p", h3: "p" } },
   { id: "route-12", piece: "r", at: "b3", prey: { b6: "b", c6: "p", e6: "n", f6: "n", c3: "q", b2: "r" } },
-  { id: "route-13", piece: "n", at: "b7", prey: { a5: "p", c5: "q", c4: "p", a3: "r", b3: "p", c2: "b" } },
+  { id: "route-13", piece: "n", at: "a8", prey: { c7: "n", b6: "r", d5: "p", a4: "p", c4: "r", c3: "p" } },
   { id: "route-14", piece: "q", at: "c3", prey: { a7: "r", b5: "n", d5: "p", d4: "p", a3: "n", g3: "p", d2: "p" } },
-  { id: "route-15", piece: "n", at: "d6", prey: { f7: "b", f6: "r", h6: "p", d5: "q", f5: "p", h5: "p", g3: "n" } },
+  { id: "route-15", piece: "n", at: "a1", prey: { e6: "p", c5: "n", d4: "b", b3: "b", e3: "p", c2: "n", g2: "p" } },
 ];
 
 /** The board after `path` (squares taken, in order): { b, at, left } */
