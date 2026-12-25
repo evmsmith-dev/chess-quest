@@ -19,7 +19,7 @@ test("the path opens at the topic to work on, with Start in view", async ({ page
   await expect(page.locator('[data-path-bot="bramble"]')).toContainText("Optional");
   // A line from every stop to the next: green as far as the player has come.
   await expect(page.locator(".path-road path")).toHaveCount(await page.locator(".path-stop").count() - 1);
-  await expect(page.locator(".path-road .is-walked")).toHaveCount(6);
+  await expect(page.locator(".path-road .is-walked")).toHaveCount(8);
   await page.locator(".path-start").click();
   await expect(page.locator("#play-title, .play-title h2").first()).toHaveText("Forks");
 });
@@ -88,6 +88,34 @@ test("a game's stop opens the picker with that bot chosen", async ({ page }) => 
   await expect(page.locator("#learn")).toBeVisible();
   // No stronger bot is on the path.
   expect(await page.locator("[data-path-bot]").evaluateAll((all) => all.map((b) => b.dataset.pathBot))).toEqual(["pip", "bramble", "beginner"]);
+});
+
+test("a Quick game's stop opens it, comes back to Learn, and its picture shows it's been played", async ({ page }) => {
+  await openLearn(page, { lessons: done(2) });
+  const stop = (game) => page.locator(`[data-path-game="${game}"]`);
+  await expect(stop("safe")).toContainText("optional");
+  await expect(page.locator('[data-picture="game-safe"] [data-part="tick"]')).toHaveCSS("opacity", "0");
+  await stop("safe").click();
+  await page.locator("#safe-start").click();
+  for (let i = 0; i < 10; i++) { await page.locator("#safe-yes").click(); await page.locator("#safe-next").click(); }
+  await expect(page.locator("#result-secondary")).toHaveText("Back to Learn");
+  await page.clock.runFor(1000);
+  await page.locator("#result-secondary").click();
+  await expect(page.locator("#learn")).toBeVisible();
+  await expect(stop("safe")).toContainText("Played");
+  await expect(page.locator('[data-picture="game-safe"] [data-part="tick"]')).toHaveCSS("opacity", "1");
+  await expect(stop("square")).toContainText("optional");
+  // From Challenges it goes back to Challenges.
+  await page.goBack();
+  await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
+  await page.locator("#square-btn").click();
+  await page.locator("#square-timed").click();
+  await page.clock.runFor(32000);
+  await expect(page.locator("#result-secondary")).toHaveText("Done");
+  await page.clock.runFor(1000);
+  await page.locator("#result-secondary").click();
+  await expect(page.locator("#challenges")).toBeVisible();
 });
 
 test("winning the path's challenge ticks it, and leaves Challenges and its badges alone", async ({ page }) => {

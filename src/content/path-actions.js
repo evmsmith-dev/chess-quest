@@ -132,6 +132,19 @@ export const PATH_ACTIONS = {
     ms: 1100, turn: { arm: "126px 114px", tail: "126px 172px", eyes: "0px 48px" },
     play: [move("arm", ...[[0.16, -135], [0.3, -95], [0.44, -140], [0.58, -95], [0.72, -135]].map(([t, a]) => [t, `translateX(6px) rotate(${a}deg) scale(1.25,2.1)`])), move("tail", [0.2, "rotate(-10deg)"], [0.4, "rotate(8deg)"], [0.6, "rotate(-10deg)"], [0.8, "rotate(6deg)"]), move("eyes", [0.44, "none"], [0.49, "scaleY(.1)"], [0.54, "none"])],
   },
+  // The light jumps from square to square until it finds the one. Finished: it stays there.
+  "game-square": {
+    ms: 1500, turn: { lit: "100px 98px", ring: "100px 98px" }, off: { lit: HIDDEN, ring: HIDDEN }, on: { ring: HIDDEN },
+    play: [fade("lit", [0.02, 0], [0.06, 1], [0.92, 1]), move("lit", [0.02, "translate(-52px,-52px)"], [0.18, "translate(-52px,-52px)"], [0.27, "translate(0px,-66px) scale(1.12)"], [0.34, "translate(52px,-52px)"], [0.44, "translate(52px,-52px)"], [0.52, "translate(64px,0px) scale(1.12)"], [0.58, "translate(52px,52px)"], [0.66, "translate(52px,52px)"], [0.74, "translate(20px,6px) scale(1.25)"], [0.8, "scale(.86)"], [0.88, "none"]),
+      fade("ring", [0.02, 0], [0.78, 0], [0.81, 1], [0.97, 0]), move("ring", [0.78, "scale(.6)"], [0.97, "scale(1.7)"])],
+  },
+  // A pawn runs into the shield and bounces off, and the tick draws itself. Finished: it's ticked.
+  "game-safe": {
+    ms: 1400, turn: { shield: "100px 176px", pawn: "168px 165px" }, off: { tick: HIDDEN, pawn: HIDDEN }, on: { pawn: HIDDEN },
+    play: [fade("pawn", [0.02, 0], [0.08, 1], [0.44, 1], [0.54, 0]), move("pawn", [0.02, "translate(60px,0px)"], [0.12, "translate(48px,-10px)"], [0.24, "translate(4px,0px) rotate(-10deg)"], [0.34, "translate(34px,-26px) rotate(18deg)"], [0.5, "translate(66px,0px) rotate(34deg)"]),
+      move("shield", [0.22, "none"], [0.28, "translateX(-9px) rotate(-6deg)"], [0.38, "translateX(3px) rotate(3deg)"], [0.46, "none"], [0.72, "none"], [0.82, "scale(1.1)"], [0.92, "none"]),
+      fade("tick", [0.02, 0], [0.48, 0], [0.5, 1], [0.94, 1]), ["tick", "strokeDashoffset", [0, 100], [0.5, 100], [0.76, 0], [1, 0]]],
+  },
   // The queen glides and her crown bounces.
   "boss-queen": {
     ms: 1000, turn: { all: "100px 182px", ball1: "40px 50px", ball2: "77px 30px", ball3: "123px 30px", ball4: "160px 50px" },

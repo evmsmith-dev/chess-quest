@@ -31,11 +31,13 @@ function later(ms, fn) {
   const [s, f] = [S, F];
   setTimeout(() => { if (S === s && F === f && (s || f)) fn(); }, ms);
 }
-const toList = () => backTo("challenges");
+let from = "challenges"; // where the game was opened, to go back to: Challenges, or Learn's path
+const goBackThere = () => backTo(from);
 
 // ---------- The pop-up ----------
 
 export function openQuick() {
+  from = "challenges";
   const { rush, routes } = captureRecord();
   const best = quickRecord();
   const rushBest = Math.max(rush.moves, rush.timed);
@@ -51,6 +53,14 @@ export function openQuick() {
 for (const [id, open] of [["safe-btn", openSafe], ["square-btn", openSquares], ["rush-btn", openRush], ["routes-btn", openRoutes]]) {
   byId(id).addEventListener("click", () => pick(byId("quick-overlay"), byId(id), open, { ms: 250 }));
 }
+
+/** From a stop on the Learn path. */
+export function openQuickGame(game, origin) {
+  from = origin;
+  if (game === "safe") openSafe(); else openSquares();
+}
+/** Has it been played to the end, with something right? */
+export const quickGamePlayed = (game) => { const best = quickRecord(); return game === "safe" ? best.safe > 0 : best.squares > 0 || best.squaresTimed > 0; };
 
 export const inQuick = () => Boolean(S || F);
 /** "?" at the top of the board. */
@@ -264,14 +274,14 @@ function finish(game, n, { again: restart, name, stats = [] }) {
   buzz("win");
   const title = game === "squaresTimed" ? `${n} square${n === 1 ? "" : "s"} found` : `${n}${outOf} right`;
   setMessage(`${game === "squaresTimed" ? "Time's up! " : ""}<strong>${title}.</strong>`, "info");
-  setControls([{ label: "🎯 Challenges", onClick: toList }, { label: "↺ Play again", id: "quick-again", kind: "primary", onClick: restart }]);
+  setControls([from === "learn" ? { label: "Back to Learn", onClick: goBackThere } : { label: "🎯 Challenges", onClick: goBackThere }, { label: "↺ Play again", id: "quick-again", kind: "primary", onClick: restart }]);
   const more = stars < 3 ? `${QUICK_GOALS[game][stars] - n} more for ${["your first star", "two stars", "three stars"][stars]}.` : "All three stars!";
   showResult({
     stars,
     title,
     text: `${best && before ? `A new best! It was ${before}. ` : ""}${more}`,
     stats: [...stats, ["Best", `${Math.max(before, n)}${outOf}`]],
-    secondary: ["Done", toList],
+    secondary: [from === "learn" ? "Back to Learn" : "Done", goBackThere],
     primary: ["Play again", restart, { title: `Another ${name.replace("?", "")}?`, text: "With new questions." }],
   });
 }

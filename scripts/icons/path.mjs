@@ -21,7 +21,7 @@ const smallPawn = (x, y, size) => `<g transform="translate(${x} ${y}) scale(${si
 const DOOR = "M80 178 V138 Q80 118 100 118 Q120 118 120 138 V178 Z";
 const CRACK = "M38 112 L54 126 L70 110 L86 128 L101 112 L116 128 L131 110 L147 126 L162 112";
 
-/** By stop: a topic's id, or "bot-…" and "boss-…". */
+/** By stop: a topic's id, or "bot-…", "boss-…" and "game-…". */
 const PICTURES = {
   pieces: () => pawn[0] + part("friends", smallPawn(-17, 88, 0.5), smallPawn(117, 88, 0.5)) + part("all", pawn.slice(1)),
   capturing: ([shadow, post, base, beam, , left, right, knob]) => {
@@ -63,6 +63,8 @@ const PICTURES = {
     return shadow + part("all", all) + part("ball", `<polygon points="${spikes(1)}" fill="url(#r7b4f32)"/><polygon points="${spikes(0.6)}" fill="#a8754d" opacity=".75"/>`);
   },
   "bot-beginner": (s) => s[0] + part("tail", s[1]) + s.slice(2, 10).join("") + part("eyes", s.slice(10, 14)) + s.slice(14, 18).join("") + part("arm", s[18]),
+  "game-square": ([shadow, frame, squares, lit]) => shadow + frame + squares + part("ring", '<circle cx="100" cy="98" r="44" fill="none" stroke="#fff3b8" stroke-width="10"/>') + part("lit", lit),
+  "game-safe": ([shadow, shield, tick]) => shadow + part("pawn", `<g style="filter:brightness(.42)">${smallPawn(118, 74, 0.5)}</g>`) + part("shield", shield, part("tick", tick.replace("<path", '<path pathLength="100" stroke-dasharray="100"'))),
   "boss-queen": (s) => s[0] + part("all", s.slice(1, 4), s.slice(4, 8).map((ball, i) => part(`ball${i + 1}`, ball)), s[8]),
 };
 /** Which drawing each one is made from. */
@@ -71,7 +73,7 @@ export const DRAWINGS = {
   plans: "badges/compass", openings: "badges/rocket", "opening-plans": "badges/map", "more-openings": "badges/book", patterns: "home/challenges",
   tactics: "badges/fork", endgames: "badges/pawn-up", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
   "attacking-king": "badges/storm", "endgames-three": "badges/summit",
-  "bot-pip": "characters/pip", "bot-bramble": "characters/bramble", "bot-beginner": "characters/beginner", "boss-queen": "badges/queen",
+  "bot-pip": "characters/pip", "bot-bramble": "characters/bramble", "bot-beginner": "characters/beginner", "boss-queen": "badges/queen", "game-square": "home/square", "game-safe": "home/safe",
 };
 
 export function build() {
