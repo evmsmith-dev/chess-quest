@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a die, for the Quick games. Original drawing. -->
+<defs><radialGradient id="r8a63c9" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#bfa9e1"/><stop offset=".5" stop-color="#8a63c9"/><stop offset="1" stop-color="#634791"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="28" y="26" width="144" height="144" rx="34" fill="url(#r8a63c9)"/><circle cx="66" cy="64" r="14" fill="#fff"/><circle cx="134" cy="64" r="14" fill="#fff"/><circle cx="100" cy="98" r="14" fill="#fff"/><circle cx="66" cy="132" r="14" fill="#fff"/><circle cx="134" cy="132" r="14" fill="#fff"/>
+</svg>

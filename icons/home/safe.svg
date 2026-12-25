@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a shield with a tick, for Safe or not?. Original drawing. -->
+<defs><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M100 16 L166 40 V94 C166 134 138 164 100 182 C62 164 34 134 34 94 V40 Z" fill="url(#r3b9be0)"/><path d="M68 98 L92 122 L134 74" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

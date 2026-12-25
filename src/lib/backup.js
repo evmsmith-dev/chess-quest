@@ -163,6 +163,11 @@ const PARTS = {
     },
     merge: (a, b) => (a && b ? { rush: mergeMaps(a.rush, b.rush, larger), routes: mergeMaps(a.routes, b.routes, larger) } : a ?? b),
   },
+  // Safe or not? and Find the square: the best of each.
+  quick: {
+    clean: (v) => (isObject(v) ? { safe: count(v.safe, 10) ?? 0, squares: count(v.squares, 10) ?? 0, squaresTimed: count(v.squaresTimed, 200) ?? 0 } : null),
+    merge: (a, b) => (a && b ? mergeMaps(a, b, larger) : a ?? b),
+  },
   bosses: {
     clean: (v) => cleanMap(v, (b) => { const stars = cleanStars(b); const best = count(b?.best, 1000); return stars && best !== null ? { stars, best } : null; }),
     merge: (a, b) => mergeMaps(a, b, bestBoss),

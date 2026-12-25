@@ -253,19 +253,34 @@ function endRush() {
 export function openRoutes() {
   const { routes } = captureRecord();
   const next = G && !G.solved ? G.route : nextRoute(routes);
+  const finished = ROUTES.every((r) => routes[r.id] === 3) && next !== G?.route; // nothing left to point at
   byId("route-list").innerHTML = ROUTES.map((r, i) => {
     const stars = routes[r.id] || 0;
-    return `<button type="button" class="route-pick${stars ? " is-done" : ""}${r === next ? " is-next" : ""}" data-route="${r.id}" aria-label="Route ${i + 1}, ${PIECE_WORD[r.piece]}${stars ? `, ${stars} of 3 stars` : ""}">${pieceSvg(`w${r.piece}`)}<strong>${i + 1}</strong><small aria-hidden="true">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</small></button>`;
+    return `<button type="button" class="route-pick${stars ? " is-done" : ""}${r === next && !finished ? " is-next" : ""}" data-route="${r.id}" aria-label="Route ${i + 1}, ${PIECE_WORD[r.piece]}${stars ? `, ${stars} of 3 stars` : ""}">${pieceSvg(`w${r.piece}`)}<strong>${i + 1}</strong><small aria-hidden="true">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</small></button>`;
   }).join("");
   const n = ROUTES.indexOf(next) + 1;
-  byId("route-go").textContent = G && !G.solved ? `Back to route ${n}` : `Play route ${n}`;
+  byId("route-go").textContent = G && !G.solved ? `Back to route ${n}` : `Play route ${n}${finished ? " again" : ""}`;
   byId("route-go").dataset.route = next.id;
+  chosen = false;
+  clearTimeout(starting);
   openOverlay("routes-overlay", { focus: "#route-go" });
 }
 byId("routes-overlay").addEventListener("click", (e) => {
   const id = e.target.closest("[data-route]")?.dataset.route;
-  // The one on screen goes on where it was.
-  if (id) closeTopThen(() => { if (G?.route.id !== id || G.solved) startRoute(id); });
+  if (!id || chosen) return;
+  // As in Capture rush: the one that's tapped lights up for a moment before it starts.
+  chosen = true;
+  for (const el of byId("route-list").children) {
+    el.classList.remove("is-next");
+    el.classList.add(el.dataset.route === id ? "is-chosen" : "is-passed");
+  }
+  byId("route-go").textContent = `✅ Route ${ROUTES.findIndex((r) => r.id === id) + 1}, here we go!`;
+  play("tick");
+  buzz("tap");
+  starting = setTimeout(() => {
+    if (!chosen || byId("routes-overlay").hidden) return; // it was closed meanwhile
+    closeTopThen(() => { if (G?.route.id !== id || G.solved) startRoute(id); }); // the one on screen goes on where it was
+  }, 600);
 });
 
 export function startRoute(id) {

@@ -32,6 +32,7 @@ const PLAYER = {
   games: { beginner: { w: 3, l: 2, d: 1 } },
   miniGames: { "race:pip": { w: 2, l: 1, d: 0 } },
   captures: { rush: { moves: 31, timed: 0 }, routes: { "route-1": 3, "route-2": 1 } },
+  quick: { safe: 8, squares: 10, squaresTimed: 12 },
   learnWins: { "boss-queen": { stars: 2, best: 12 } },
   bosses: { "boss-queen": { stars: 2, best: 9 } },
   milestones: { bestStreak: 8, reviews: 2 },

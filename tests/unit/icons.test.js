@@ -37,7 +37,7 @@ test("no button under the board has an emoji without a drawing", () => {
 });
 
 test("Settings, the game menu and the other pop-up buttons have drawings for their signs", () => {
-  const buttons = [...read("index.html").matchAll(/<button[^>]*class="(?:install-setting-btn|menu-item)[^>]*>(.*?)<\/button>/g)].map((m) => m[1]).filter((label) => /^[^\w]/.test(label));
+  const buttons = [...read("index.html").matchAll(/<button[^>]*class="(?:install-setting-btn|menu-item)[^>]*>(.*?)<\/button>/g)].map((m) => m[1]).filter((label) => /^[^\w<]/.test(label)); // one that starts with a picture has its own
   assert.ok(buttons.length >= 12);
   for (const label of buttons) assert.match(iconLabel(label), /^<svg/, label);
 });

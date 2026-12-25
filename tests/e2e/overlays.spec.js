@@ -25,12 +25,28 @@ const OPENERS = {
     await page.locator("#trainer-btn").click();
     await page.locator("#trainer-level-btn").click();
   },
+  "quick-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#quick-btn").click();
+  },
+  "safe-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#quick-btn").click();
+    await page.locator("#safe-btn").click();
+  },
+  "square-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#quick-btn").click();
+    await page.locator("#square-btn").click();
+  },
   "rush-overlay": async (page) => {
     await page.locator("#challenges-btn").click();
+    await page.locator("#quick-btn").click();
     await page.locator("#rush-btn").click();
   },
   "routes-overlay": async (page) => {
     await page.locator("#challenges-btn").click();
+    await page.locator("#quick-btn").click();
     await page.locator("#routes-btn").click();
   },
   "duel-overlay": async (page) => {
