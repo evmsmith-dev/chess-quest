@@ -57,7 +57,7 @@ test.describe("with motion", () => {
     }
   });
 
-  test("Today's path: the bot you'll play is glad, and the game opens", async ({ page }) => {
+  test("Today's quest: the bot you'll play is glad, and the game opens", async ({ page }) => {
     await openApp(page, { clock: false, storage: PLAYER });
     await page.locator('[data-path="game"]').click();
     await expect(page.locator("#newgame-overlay")).toBeVisible();

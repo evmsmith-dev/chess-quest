@@ -637,7 +637,7 @@ test("without a share sheet, the link is copied", async ({ page }) => {
   expect(await page.evaluate(() => window.__copied)).toBe(new URL("./", page.url()).href);
 });
 
-test("with Today's path, newcomers get one starting point, not two", async ({ page }) => {
+test("with Today's quest, newcomers get one starting point, not two", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("#path-card")).toBeVisible();
   await expect(page.locator('[data-path="lesson"]')).toContainText("Lesson:");

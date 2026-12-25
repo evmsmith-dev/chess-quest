@@ -134,12 +134,13 @@ export function hideHello() {
   byId("home-hello").classList.remove("is-on");
   document.querySelector(".home-header").classList.remove("has-hello", "is-quiet");
 }
+/** False until something is finished: a lesson, a puzzle or a game. */
+export const hasPlayed = () => ["lessons", "puzzles", "games", "daily"].some((key) => Object.keys(readJson(key, {})).length);
 /** Once a day, in the title's place. If something is in the way (a pop-up, a badge), it waits for the next time Home shows. */
 function hello() {
   if (liveliness() === "off" || !setting("coach") || !inView() || !byId("badge-banner").hidden) return;
   if (readJson("helloDay", null) === dateKey()) return;
-  const played = ["lessons", "puzzles", "games", "daily"].some((key) => Object.keys(readJson(key, {})).length);
-  if (!played) return; // "Welcome back" isn't for someone new
+  if (!hasPlayed()) return; // "Welcome back" isn't for someone new
   writeJson("helloDay", dateKey());
   const quiet = liveliness() === "quiet";
   const el = byId("home-hello");

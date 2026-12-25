@@ -1,4 +1,4 @@
-// Coach Knightly's hello on Home: only what's really left of today's path.
+// Coach Knightly's hello on Home: only what's really left of today's quest.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 

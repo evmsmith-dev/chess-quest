@@ -61,7 +61,7 @@ function snapshot(setSizes) {
 export const BADGES = [
   // Learn
   { id: "first-lesson", group: "Learn", icon: "home/learn", title: "First step", hint: "Finish your first lesson.", earned: (s) => s.lessonsDone >= 1 },
-  { id: "first-path", group: "Learn", icon: "badges/map", title: "On the path", hint: "Finish all three steps of Today's path on Home.", earned: (s) => (s.m.paths || 0) >= 1 },
+  { id: "first-path", group: "Learn", icon: "badges/map", title: "On the path", hint: "Finish all three steps of Today's quest on Home.", earned: (s) => (s.m.paths || 0) >= 1 },
   { id: "trainer-streak", group: "Puzzles", icon: "badges/zone", title: "In the zone", hint: "Solve 10 Puzzle trainer puzzles in a row on the first try.", earned: (s) => (readJson("trainer", null)?.best || 0) >= 10 },
   { id: "first-unit", group: "Learn", icon: "badges/book", title: "Unit complete", hint: "Finish every lesson in one Learn unit.", earned: (s) => s.unitsDone >= 1 },
   { id: "five-units", group: "Learn", icon: "badges/books", title: "Bookworm", hint: "Finish five Learn units.", earned: (s) => s.unitsDone >= 5 },

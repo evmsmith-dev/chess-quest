@@ -112,7 +112,7 @@ test.describe("with motion", () => {
     await expect(page.locator(".cap.is-flying")).toHaveCount(0);
   });
 
-  test("a finished step of Today's path ticks itself when you come back Home", async ({ page }) => {
+  test("a finished step of Today's quest ticks itself when you come back Home", async ({ page }) => {
     await openApp(page, { clock: false });
     await expect(page.locator(".path-icon.is-fresh")).toHaveCount(0);
     await page.locator('[data-path="puzzle"]').click();
