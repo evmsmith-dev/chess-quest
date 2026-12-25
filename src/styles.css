@@ -481,8 +481,8 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 /* The four kinds of practice at the top of Challenges; a "?" sits in the tile's corner. */
 .practice-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 2px; }
 .practice-tile { position: relative; display: grid; }
-.practice-tile .home-tile { min-height: 104px; }
-.practice-tile .tile-icon { width: 44px; height: 44px; }
+.practice-tile .home-tile { min-height: 84px; padding: 4px; } /* three rows and six sections fit 384 x 740 */
+.practice-tile .tile-icon { width: 36px; height: 36px; }
 .practice-tile strong { font-size: 1.05rem; }
 .practice-tile .second-help { top: 0; right: 0; margin: 0; }
 .set-count .bot-img, #drill-list .bot-img { width: 1.25em; height: 1.25em; vertical-align: -0.25em; }
@@ -1295,7 +1295,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .play-card, .home-tiles { grid-column: 1 / -1; }
   .play-choice { min-height: 72px; flex-direction: row; gap: 10px; font-size: 1.05rem; }
   .lesson-path { grid-template-columns: repeat(2, 1fr); }
-  .practice-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .practice-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .set-cards { grid-template-columns: repeat(2, 1fr); }
   .tier-title { grid-column: 1 / -1; }
   .board-screen { max-width: 860px; }
@@ -1415,6 +1415,31 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 /* ---------- Puzzle duel ---------- */
 #duel-resume { width: 100%; }
 .duel-player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 14px 0; }
+/* Capture rush: the points, how close the stars are, and what's left. */
+.rush-score { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+.rush-score[hidden] { display: none; }
+.rush-number { flex: none; min-width: 3.4em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.rush-number:last-child { text-align: right; }
+.rush-number strong { display: block; font-size: 1.45rem; }
+.rush-number small { display: block; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.rush-number.is-low strong { color: var(--danger); }
+.rush-track { position: relative; flex: 1; min-width: 60px; height: 10px; margin-right: 8px; border-radius: 5px; background: var(--border); }
+.rush-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--primary); transition: width 0.25s; }
+.rush-track img { position: absolute; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); }
+.is-dim { filter: grayscale(1) brightness(0.72); }
+:is(#rush-overlay, #routes-overlay) p { margin: 0 0 12px; line-height: 1.4; }
+.rush-values { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.rush-values li { background: var(--sq-light); color: #17322a; border-radius: 12px; padding: 4px 0 6px; text-align: center; font-size: 1.1rem; }
+.rush-values svg { display: block; width: 40px; height: 40px; margin: 0 auto; }
+.menu-item.is-main { background: var(--accent); color: var(--accent-text); } .menu-item.is-main small { color: inherit; }
+.star-row { display: flex; gap: 4px; font-size: 1.6rem; margin-bottom: 4px; }
+/* Capture routes: every route, with its piece and its stars. */
+.route-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.route-pick { min-width: 0; min-height: 74px; padding: 5px 0; border: 2px solid transparent; border-radius: 14px; background: var(--primary-soft); color: var(--text); display: grid; justify-items: center; align-content: center; line-height: 1.1; }
+.route-pick svg { width: 26px; height: 26px; }
+.route-pick small { color: var(--primary-dark); font-size: 0.72rem; }
+.route-pick.is-next { border-color: var(--accent); }
+
 .duel-score { display: grid; gap: 4px; padding: 8px 12px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
 .duel-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .duel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

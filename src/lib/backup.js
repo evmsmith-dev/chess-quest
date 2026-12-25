@@ -9,6 +9,7 @@
 // A file can come from anywhere, and some of what's saved ends up in the page. So nothing in it is
 // trusted: every value is checked and rebuilt here, and anything unexpected is left out.
 import { isMini } from "./minigames.js";
+import { ROUTES } from "./captures.js";
 import { Chess } from "../chess/rules.js";
 import { readJson, writeJson } from "../storage.js";
 import { BOT_START, botById } from "../content/bots.js";
@@ -150,6 +151,17 @@ const PARTS = {
   miniGames: {
     clean: (v) => cleanMap(v, (r, id) => { const [mini, bot] = id.split(":"); return isMini(mini) && botById(bot) && isObject(r) ? { w: count(r.w) ?? 0, l: count(r.l) ?? 0, d: count(r.d) ?? 0 } : null; }, /^[a-z]{1,20}:[a-z]{1,20}$/),
     merge: (a, b) => mergeMaps(a, b, (x, y) => ({ w: Math.max(x.w, y.w), l: Math.max(x.l, y.l), d: Math.max(x.d, y.d) })),
+  },
+  // Capture rush: the best points in each kind. Capture routes: stars.
+  captures: {
+    clean: (v) => {
+      if (!isObject(v)) return null;
+      return {
+        rush: { moves: count(v.rush?.moves, 1000) ?? 0, timed: count(v.rush?.timed, 1000) ?? 0 },
+        routes: cleanMap(v.routes, (stars, id) => (ROUTES.some((r) => r.id === id) && [1, 2, 3].includes(stars) ? stars : null)),
+      };
+    },
+    merge: (a, b) => (a && b ? { rush: mergeMaps(a.rush, b.rush, larger), routes: mergeMaps(a.routes, b.routes, larger) } : a ?? b),
   },
   bosses: {
     clean: (v) => cleanMap(v, (b) => { const stars = cleanStars(b); const best = count(b?.best, 1000); return stars && best !== null ? { stars, best } : null; }),
