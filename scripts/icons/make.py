@@ -112,6 +112,12 @@ route_dot = lambda cx, cy, c: f'<circle cx="{cx}" cy="{cy}" r="27" fill="{F(c)}"
 home('route', 'a line through three stops, for Capture routes', [y, "#f4f1e6"], shadow +
  f'<path d="M36 152 L84 56 L122 134 L166 42" stroke="{b}" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
  f'{route_dot(36, 152, "#f4f1e6")}{route_dot(84, 56, y)}{route_dot(122, 134, y)}{route_dot(166, 42, y)}\n')
+home('quick', 'a die, for the Quick games', ['#8a63c9'], shadow +
+ f'<rect x="28" y="26" width="144" height="144" rx="34" fill="{F("#8a63c9")}"/>' + ''.join(f'<circle cx="{cx}" cy="{cy}" r="14" fill="#fff"/>' for cx, cy in ((66, 64), (134, 64), (100, 98), (66, 132), (134, 132))) + '\n')
+home('safe', 'a shield with a tick, for Safe or not?', [b], shadow +
+ f'<path d="M100 16 L166 40 V94 C166 134 138 164 100 182 C62 164 34 134 34 94 V40 Z" fill="{F(b)}"/><path d="M68 98 L92 122 L134 74" stroke="#fff" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/>\n')
+home('square', 'a board with one square lit, for Find the square', [y, '#4fb477'], shadow +
+ f'<rect x="22" y="20" width="156" height="156" rx="22" fill="#cfe3c4" stroke="#3b8a5c" stroke-width="10"/><path d="M74 20 H126 V72 H178 V124 H126 V176 H74 V124 H22 V72 H74 Z" fill="{F("#4fb477")}"/><rect x="74" y="72" width="52" height="52" fill="{F(y)}" stroke="#7a5200" stroke-width="6"/>\n')
 home('star', 'a star, for a bot won against', [y],
  f'<path d="M100 18 L125 71 L183 79 L141 120 L151 178 L100 150 L49 178 L59 120 L17 79 L75 71 Z" fill="{F(y)}" stroke="{y}" stroke-width="16" stroke-linejoin="round"/>\n')
 

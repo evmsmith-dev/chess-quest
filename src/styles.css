@@ -484,6 +484,10 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .practice-tile .home-tile { min-height: 84px; padding: 4px; } /* three rows and six sections fit 384 x 740 */
 .practice-tile .tile-icon { width: 36px; height: 36px; }
 .practice-tile strong { font-size: 1.05rem; }
+.practice-tile.is-wide { grid-column: 1 / -1; }
+.is-wide .home-tile { min-height: 64px; padding: 6px 14px; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
+.is-wide strong, .is-wide small { display: block; }
+.quick-icons { margin-left: auto; display: flex; gap: 8px; }
 .practice-tile .second-help { top: 0; right: 0; margin: 0; }
 .set-count .bot-img, #drill-list .bot-img { width: 1.25em; height: 1.25em; vertical-align: -0.25em; }
 .set-card {
@@ -1295,7 +1299,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .play-card, .home-tiles { grid-column: 1 / -1; }
   .play-choice { min-height: 72px; flex-direction: row; gap: 10px; font-size: 1.05rem; }
   .lesson-path { grid-template-columns: repeat(2, 1fr); }
-  .practice-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .practice-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .set-cards { grid-template-columns: repeat(2, 1fr); }
   .tier-title { grid-column: 1 / -1; }
   .board-screen { max-width: 860px; }
@@ -1428,19 +1432,24 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .rush-fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--primary); transition: width 0.25s; }
 .rush-track img { position: absolute; top: 50%; width: 26px; height: 26px; transform: translate(-50%, -50%); }
 .is-dim { filter: grayscale(1) brightness(0.72); }
-:is(#rush-overlay, #routes-overlay) p { margin: 0 0 12px; line-height: 1.4; }
+.pick-overlay p { margin: 0 0 12px; line-height: 1.4; }
 .pick-title { margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
 .rush-values { list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .rush-values li { background: var(--sq-light); color: #17322a; border-radius: 12px; padding: 4px 0 6px; text-align: center; font-size: 1.1rem; }
 .rush-values svg { display: block; width: 40px; height: 40px; margin: 0 auto; }
-/* The kind of rush: the one that's tapped lights up and the other steps back before the game starts. */
-@media (orientation: landscape) and (max-height: 500px) { #rush-overlay .menu-list { grid-template-columns: 1fr 1fr; } }
-#rush-overlay .menu-item { border: 2px solid var(--border); transition: background 0.12s, transform 0.12s; }
-#rush-overlay .menu-item:active { transform: scale(0.97); border-color: var(--accent); }
-#rush-overlay .menu-item.is-chosen { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-#rush-overlay .is-chosen small { color: inherit; font-weight: 600; }
-#rush-overlay .is-passed { opacity: 0.4; }
+/* What to play: the one that's tapped lights up and the other steps back before the game starts. */
+@media (orientation: landscape) and (max-height: 500px) { .pick-overlay .menu-list { grid-template-columns: 1fr 1fr; } }
+.pick-overlay .menu-item { border: 2px solid var(--border); transition: background 0.12s, transform 0.12s; }
+.pick-overlay .menu-item > .bot-img { width: 32px; height: 32px; }
+.pick-overlay .menu-item:active { transform: scale(0.97); border-color: var(--accent); }
+.pick-overlay .menu-item.is-chosen { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.pick-overlay .is-chosen small { color: inherit; font-weight: 600; }
+.pick-overlay .is-passed { opacity: 0.4; }
 .star-row { display: flex; gap: 4px; font-size: 1.6rem; margin-bottom: 4px; }
+/* Find the square: the name, as big as it fits. */
+.ask { display: flex; align-items: center; gap: 14px; }
+.ask-square { flex: none; min-width: 1.35em; font-size: 2.4rem; line-height: 1; font-weight: 700; color: var(--primary-dark); }
+html.big-coords .coord { font-size: 1rem; font-weight: 700; } /* nothing else is on the board */
 /* Capture routes: every route, with its piece and its stars. */
 .route-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 #routes-overlay .route-stars-note { margin: 10px 0 2px; text-align: center; color: var(--muted); font-size: 0.95rem; }

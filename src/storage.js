@@ -33,7 +33,7 @@ export function writeJson(key, value) {
 }
 
 // Progress worth protecting: saving any of these asks the browser to keep the app's data.
-const PROGRESS = new Set(["lessons", "puzzles", "puzzlesClean", "stats", "daily", "drillBest", "rating", "secondChances", "trainer", "miniGames", "captures", "learnWins", "pastGames", "duel", "onlineDuels"]);
+const PROGRESS = new Set(["lessons", "puzzles", "puzzlesClean", "stats", "daily", "drillBest", "rating", "secondChances", "trainer", "miniGames", "captures", "quick", "learnWins", "pastGames", "duel", "onlineDuels"]);
 // Saving any of these may earn a badge: the app listens for "chessquest:progress" and checks.
 const BADGE_SOURCES = new Set(["lessons", "puzzles", "puzzlesClean", "daily", "drillBest", "games", "bosses", "milestones", "friendRecords", "trainer"]);
 const ASK_AGAIN_MS = 24 * 60 * 60 * 1000;

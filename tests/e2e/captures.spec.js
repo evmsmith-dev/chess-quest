@@ -7,13 +7,17 @@ const message = (page) => page.locator("#message");
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_captures")));
 async function openRush(page, button = "#rush-moves") {
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay")).toBeVisible();
   await page.locator(button).click();
   await expect(page.locator("#rush-score")).toBeVisible();
 }
 async function openRoute(page, n) {
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
   await page.locator(`[data-route="route-${n}"]`).first().click();
   await expect(page.locator("#play-sub")).toHaveText(`Route ${n} of ${ROUTES.length}`);
 }
@@ -55,6 +59,7 @@ test("Capture rush: 20 moves, points for safe captures, stars and the best score
   await page.clock.runFor(1000);
   await page.locator("#result-secondary").click();
   await expect(page.locator("#challenges")).toBeVisible();
+  await page.locator("#quick-btn").click();
   await expect(page.locator("#rush-btn")).toContainText(`best ${total}`);
   // Nothing else changes: it's practice.
   expect(await page.evaluate(() => ["rating", "trainer", "games", "puzzles", "path"].filter((k) => localStorage.getItem(`chessQuest_${k}`)))).toEqual([]);
@@ -63,7 +68,9 @@ test("Capture rush: 20 moves, points for safe captures, stars and the best score
 test("the kind that's tapped lights up before it starts, and closing the pop-up stops it", async ({ page }) => {
   await openApp(page);
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay")).toBeVisible();
   await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0); // nothing looks picked already
   await expect(page.locator("#rush-timed")).toBeInViewport({ ratio: 1 }); // without scrolling, in landscape too
   await expect(page.getByRole("list", { name: "Points for each piece you take" }).getByRole("listitem")).toHaveCount(5);
@@ -78,7 +85,9 @@ test("the kind that's tapped lights up before it starts, and closing the pop-up 
   await expect(page.locator("#rush-overlay")).toBeHidden();
   await page.clock.runFor(1500);
   await expect(page.locator("#play")).toBeHidden();
+  await page.locator("#quick-btn").click();
   await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay")).toBeVisible();
   await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0);
   await page.locator("#rush-timed").click();
   await expect(page.locator("#play-sub")).toHaveText("90 seconds");
@@ -107,6 +116,7 @@ test("a guarded capture earns nothing, says why, and the piece starts again", as
 });
 
 test("Black has a turn too: it goes after a white piece on most turns, and a safe capture answers it", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.42; }); // the same pieces every time: on a random board it can be unlucky
   await openApp(page);
   await openRush(page);
   const pieces = () => page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => !p.classList.contains("leaving")).map((p) => p.dataset.piece + p.dataset.on));
@@ -149,7 +159,9 @@ const seconds = async (page) => { const [m, s] = (await page.locator("#rush-left
 test("against the clock a lost piece costs 5 seconds, and says so", async ({ page }) => {
   await openApp(page);
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay")).toBeVisible();
   await expect(page.locator("#rush-timed-note")).toContainText("A lost piece costs 5 seconds");
   await page.locator("#rush-timed").click();
   await expect(page.locator("#rush-score")).toBeVisible();
@@ -240,6 +252,7 @@ test("every route can be played to the end on the board", async ({ page }) => {
     await page.locator("#route-next").click();
   }
   await expect(page.locator("#challenges")).toBeVisible();
+  await page.locator("#quick-btn").click();
   await expect(page.locator("#routes-btn")).toContainText("15 of 15");
   expect(Object.values((await saved(page)).routes)).toEqual(ROUTES.map(() => 3));
 });
@@ -247,7 +260,9 @@ test("every route can be played to the end on the board", async ({ page }) => {
 test("the list says what the numbers and stars are", async ({ page }) => {
   await openApp(page);
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
   await expect(page.getByRole("group", { name: "Pick a route. They get harder as you go." }).getByRole("button")).toHaveCount(ROUTES.length);
   await expect(page.locator("#routes-overlay")).toContainText("Three stars if you solve it without a hint.");
   await expect(page.locator("#route-go")).toBeInViewport({ ratio: 1 });
@@ -256,7 +271,9 @@ test("the list says what the numbers and stars are", async ({ page }) => {
 test("the route that's tapped lights up before it starts, and closing the list stops it", async ({ page }) => {
   await openApp(page);
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
   const seven = page.locator('.route-pick[data-route="route-7"]');
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
   await seven.click();
@@ -271,7 +288,9 @@ test("the route that's tapped lights up before it starts, and closing the list s
   await page.clock.runFor(1500);
   await expect(page.locator("#play")).toBeHidden();
   // The big button lights up its route too.
+  await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
   await expect(page.locator("#route-list .is-chosen, #route-list .is-passed")).toHaveCount(0);
   await page.locator("#route-go").click();
   await expect(page.locator("#play-sub")).toHaveText("Route 1 of 15");
@@ -280,7 +299,9 @@ test("the route that's tapped lights up before it starts, and closing the list s
 test("with every star earned, no route is marked as the next one", async ({ page }) => {
   await openApp(page, { storage: { captures: { rush: { moves: 0, timed: 0 }, routes: Object.fromEntries(ROUTES.map((r) => [r.id, 3])) } } });
   await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
   await expect(page.locator("#route-go")).toHaveText("Play route 1 again");
   await expect(page.locator("#route-list .is-next")).toHaveCount(0);
 });
@@ -364,7 +385,9 @@ test("nothing scrolls, overflows or gets cut off, and the score isn't left behin
   await playSafe(page);
   await fits("rush, after a capture");
   await page.goBack();
+  await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
   await page.locator("#route-go").click();
   await expect(page.locator("#rush-score")).toBeHidden();
   await fits("route");
@@ -375,7 +398,9 @@ test("nothing scrolls, overflows or gets cut off, and the score isn't left behin
   const sideways = () => page.evaluate(() => [...document.querySelectorAll("#rush-score, #controls, #message, #controls button")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id));
   expect(await sideways()).toEqual([]);
   await page.goBack();
+  await page.locator("#quick-btn").click();
   await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay")).toBeVisible();
   await page.locator("#rush-timed").click();
   expect(await sideways()).toEqual([]);
 });
