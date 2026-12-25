@@ -60,13 +60,36 @@ test("Capture rush: 20 moves, points for safe captures, stars and the best score
   expect(await page.evaluate(() => ["rating", "trainer", "games", "puzzles", "path"].filter((k) => localStorage.getItem(`chessQuest_${k}`)))).toEqual([]);
 });
 
+test("the kind that's tapped lights up before it starts, and closing the pop-up stops it", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0); // nothing looks picked already
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await page.locator("#rush-timed").click();
+  await expect(page.locator("#rush-timed")).toHaveClass(/is-chosen/);
+  await expect(page.locator("#rush-timed-note")).toContainText("Here we go!");
+  await expect(page.locator("#rush-moves")).toHaveClass(/is-passed/);
+  await page.locator("#rush-moves").click(); // too late to change by accident
+  await page.keyboard.press("Escape");
+  await page.clock.resume();
+  await expect(page.locator("#rush-overlay")).toBeHidden();
+  await page.clock.runFor(1500);
+  await expect(page.locator("#play")).toBeHidden();
+  await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-overlay .is-chosen")).toHaveCount(0);
+  await page.locator("#rush-timed").click();
+  await expect(page.locator("#play-sub")).toHaveText("90 seconds");
+  await expect(message(page)).toContainText("90 seconds, go!");
+});
+
 test("a guarded capture earns nothing, says why, and the piece starts again", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.42; }); // the same pieces every time
   await openApp(page);
   await openRush(page);
   // Go as far up the board as each piece can, until something takes back.
   let said = "";
-  for (let i = 0; i < 14 && !/guarding that|open to|could reach/.test(said); i++) {
+  for (let i = 0; i < 14 && !/guarding that|was after|could reach/.test(said); i++) {
     const white = await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => p.dataset.piece[0] === "w" && !p.classList.contains("leaving")).map((p) => p.dataset.on));
     const from = white[i % white.length];
     await square(page, from).click();
@@ -79,6 +102,58 @@ test("a guarded capture earns nothing, says why, and the piece starts again", as
   }
   expect(said).toMatch(/Your (knight|rook) starts again\./);
   expect(await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => p.dataset.piece[0] === "w" && !p.classList.contains("leaving")).length)).toBe(2);
+});
+
+test("Black has a turn too: it goes after a white piece on most turns, and a safe capture answers it", async ({ page }) => {
+  await openApp(page);
+  await openRush(page);
+  const pieces = () => page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => !p.classList.contains("leaving")).map((p) => p.dataset.piece + p.dataset.on));
+  let seen = 0;
+  for (let i = 0; i < 10; i++) {
+    const before = await pieces();
+    await playSafe(page);
+    const text = await message(page).textContent();
+    if (!/is after your (knight|rook)!/.test(text)) continue;
+    seen++;
+    // The highlighted move is Black's: one square is empty now, the other has a black piece.
+    const now = await pieces();
+    const last = await page.evaluate(() => [...document.querySelectorAll("#board .sq.is-last")].map((s) => s.dataset.square));
+    expect(last.map((s) => now.find((p) => p.endsWith(s))?.[0] || "").filter((c) => c !== "").includes("b")).toBe(true);
+    expect(await pieces()).not.toEqual(before);
+  }
+  expect(seen).toBeGreaterThan(4);
+  // Every capture was a safe one, so nothing was lost in spite of the threats.
+  expect(await points(page)).toBeGreaterThanOrEqual(10);
+});
+
+test("the clock running out while Black takes back leaves the end message alone", async ({ page }) => {
+  await openApp(page);
+  await openRush(page, "#rush-timed");
+  // Find a guarded piece to take, playing on until there is one.
+  const { safeCaptures, movesFrom, takeBack, indexOf, nameOf } = await import("../../src/lib/captures.js");
+  let found = null;
+  for (let i = 0; i < 30 && !found; i++) {
+    const b = Array(64).fill(null);
+    for (const p of await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((q) => !q.classList.contains("leaving")).map((q) => q.dataset.piece + q.dataset.on))) b[indexOf(p.slice(2))] = p.slice(0, 2);
+    const all = b.flatMap((p, f) => (p?.[0] === "w" ? movesFrom(b, f).filter((t) => b[t]).map((t) => [f, t]) : []));
+    found = all.find(([f, t]) => { const n = [...b]; n[t] = n[f]; n[f] = null; return takeBack(n); }) || null;
+    const [f, t] = found || [safeCaptures(b)[0].from, safeCaptures(b)[0].to];
+    if (found) {
+      const left = await page.locator("#rush-left strong").textContent();
+      const [m, s] = left.split(":").map(Number);
+      await page.clock.runFor((m * 60 + s) * 1000 - 1000);
+      while ((await page.locator("#rush-left strong").textContent()) !== "0:01") await page.clock.runFor(100);
+      await page.clock.runFor(400);
+    }
+    // Both taps at once: the clock may have only moments left.
+    await page.evaluate((two) => two.forEach((s) => document.querySelector(`#board .sq[data-square="${s}"]`).click()), [nameOf(f), nameOf(t)]);
+    if (!found) await page.clock.runFor(1500);
+  }
+  expect(found).toBeTruthy();
+  await expect(message(page)).toContainText(/but look…|Time's up!/);
+  await page.clock.runFor(3000);
+  await expect(message(page)).toContainText("Time's up!");
+  await expect(page.locator("#result-overlay")).toBeVisible();
 });
 
 test("90 seconds: no hints, the clock waits for pop-ups, and it ends by itself", async ({ page }) => {
@@ -161,13 +236,32 @@ test("a dead end, stepping back, the arrows walked and hints", async ({ page }) 
   const way = finishRoute(route);
   await page.locator("#ctl-hint").click();
   expect((await hinted(page)).sort()).toEqual([route.at, way[0]].sort());
+  await page.locator("#ctl-hint").click(); // the same hint again costs nothing more
   let from = route.at;
   for (const to of way) { await tapMove(page, from, to); from = to; }
   await expect(message(page).locator(".star-row")).toHaveAttribute("aria-label", "2 of 3 stars");
   expect((await saved(page)).routes).toEqual({ [route.id]: 2 });
+  // With a star missing, it can be tried again from the start.
+  await page.locator("#route-again").click();
+  await expect(page.locator("#route-back")).toBeDisabled();
+  await expect.poll(() => pieceOn(page, route.at)).toBe(`w${route.piece}`);
   // The list opens from the "?", with the stars.
   await page.locator("#play-rules-btn").click();
   await expect(page.locator(`.route-pick[data-route="${route.id}"]`)).toHaveAttribute("aria-label", new RegExp("2 of 3 stars"));
+});
+
+test("stepping back from a solved route, and the last route leads to one that was skipped", async ({ page }) => {
+  await openApp(page);
+  await openRoute(page, 15);
+  const route = ROUTES[14];
+  let from = route.at;
+  for (const to of finishRoute(route)) { await tapMove(page, from, to); from = to; }
+  await page.locator("#route-back").click();
+  await expect(message(page)).toHaveText("One piece left. Try another way.");
+  await tapMove(page, finishRoute(route).at(-2), from);
+  await expect(message(page).locator(".star-row")).toHaveAttribute("aria-label", "3 of 3 stars");
+  await page.locator("#route-next").click();
+  await expect(page.locator("#play-sub")).toHaveText("Route 1 of 15");
 });
 
 test("both can be played with the keyboard", async ({ page }) => {
