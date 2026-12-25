@@ -2,7 +2,8 @@
 //
 // Capture rush: a knight and a rook take as many black pieces as they can, in 20 moves or 90 seconds.
 // Black has a turn after each move: it takes a white piece if it can, and then the move earned nothing.
-// If it can't, it goes after one. There's always something safe to take. New pieces keep arriving.
+// If it can't, it goes after one. There's nearly always something safe to take. New pieces keep arriving,
+// and what's on the board stays until it's taken.
 // Capture routes: one piece clears the board, and every move has to take something.
 //
 // Screens: src/screens/captures.js. Positions are plain lists of 64 (square 0 is a8, 63 is h1) with
@@ -12,11 +13,10 @@ import { seededRandom } from "./random.js";
 
 export const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 /** Points for one, two and three stars. The clock lets a quick player make many more moves than 20, so it asks for more. */
-export const STAR_POINTS = { moves: [15, 30, 45], timed: [20, 45, 80] };
+export const STAR_POINTS = { moves: [20, 40, 60], timed: [25, 60, 110] };
 export const starGoals = (timed) => STAR_POINTS[timed ? "timed" : "moves"];
 export const RUSH_MOVES = 20;
 export const RUSH_MS = 90000;
-export const LOST_MS = 5000; // against the clock, losing a piece costs time too, or tapping fast would beat looking
 const CROWD = 8; // black pieces on the board at a time
 const RECENT = 6; // how many captures back new pieces keep away from
 
@@ -82,12 +82,18 @@ const isCorner = (i) => [0, 1, 6, 7].includes(i % 8) && [0, 1, 6, 7].includes(i 
 /** How far a square is from the white pieces and the last captures, with a little extra for the corners and end rows, so play moves around the whole board. */
 const freshness = (b, i, recent) => Math.min(5, ...[...side(b, "w"), ...recent].map((j) => apart(i, j))) + (isCorner(i) ? 1 : 0) + (i < 8 || i > 55 ? 1 : 0);
 
-/** Brings the black pieces back up to eight. None arrives attacking a white piece, and many guard each other. `recent`: squares taken on lately. */
-export function refill(b, random, recent = []) {
-  const safe = withSafeCapture(arrive(b, random, recent), random, recent);
-  return arrive(safe, random, recent, (next) => safeCaptures(next).length > 0); // making it safe can leave a few too few
+/**
+ * New black pieces arrive until there are eight. **What's on the board stays:** a piece only goes when
+ * it's taken (the owner's rule). None arrives attacking a white piece, many guard each other, and there
+ * has to be something safe to take, if need be with a ninth or tenth piece. `recent`: squares taken on lately.
+ * `threat`: Black's move just now, which a new piece mustn't get in the way of.
+ */
+export function refill(b, random, recent = [], threat = null) {
+  const kept = (next) => !threat || reach(next, threat.to).includes(threat.target);
+  const now = withSafeCapture(b, random, recent, kept);
+  return arrive(now, random, recent, (next) => kept(next) && (safeCaptures(next).length > 0 || !safeCaptures(now).length));
 }
-function arrive(b, random, recent, allowed = () => true) {
+function arrive(b, random, recent, allowed) {
   let now = b;
   for (let tries = 0; tries < 400 && side(now, "b").length < CROWD; tries++) {
     const type = pick(random());
@@ -107,29 +113,22 @@ function arrive(b, random, recent, allowed = () => true) {
   return now;
 }
 
-/** There must always be something safe to take, so if there isn't, black pieces are swapped until there is. */
-function withSafeCapture(b, random, recent) {
-  let now = b;
-  while (!safeCaptures(now).length) {
-    const black = side(now, "b");
-    const spots = side(now, "w").flatMap((from) => movesFrom(now, from)).filter((i) => !now[i] && i > 7 && i < 56);
-    const options = spots.flatMap((i) => ["p", "n", "b"].map((type) => { const next = [...now]; next[i] = `b${type}`; return attacks(next, i) ? null : next; }))
-      .filter((next) => next && safeCaptures(next).length);
-    if (options.length) {
-      const added = (next) => next.findIndex((code, i) => code && !now[i]);
-      const freshest = Math.max(...options.map((next) => freshness(now, added(next), recent)));
-      now = [...anyOf(options.filter((next) => freshness(now, added(next), recent) === freshest), random)];
-      // Keep to eight: one goes that isn't needed for the safe capture.
-      const spare = side(now, "b").filter((i) => { const next = [...now]; next[i] = null; return safeCaptures(next).length; });
-      if (black.length >= CROWD && spare.length) now[anyOf(spare, random)] = null;
-      return now;
+const MOST = 10; // black pieces, if that's what it takes
+/** If nothing is safe to take, a piece arrives that makes something so: one that can be taken, or one that gets in an attacker's way. */
+function withSafeCapture(b, random, recent, kept = () => true) {
+  if (safeCaptures(b).length || side(b, "b").length >= MOST) return b;
+  const options = [];
+  for (let at = 0; at < 64; at++) {
+    if (b[at]) continue;
+    for (const type of at < 8 || at > 55 ? ["n", "b", "r"] : ["p", "n", "b", "r"]) {
+      const next = [...b];
+      next[at] = `b${type}`;
+      if (!attacks(next, at) && kept(next) && safeCaptures(next).length) options.push({ next, fresh: freshness(b, at, recent) });
     }
-    // Two threats at once can't both be answered, so one of the pieces behind them goes.
-    const behind = black.filter((i) => attacks(now, i));
-    now = [...now];
-    now[anyOf(behind.length ? behind : black, random)] = null;
   }
-  return now;
+  if (!options.length) return b;
+  const freshest = Math.max(...options.map((o) => o.fresh));
+  return anyOf(options.filter((o) => o.fresh === freshest), random).next;
 }
 
 /** Black's moves that don't take anything. Pawns go one step. */
@@ -138,23 +137,27 @@ function quietMoves(b, i) {
   return reach(b, i).filter((j) => !b[j]);
 }
 /**
- * Black goes after a white piece: { from, to, target }, or null. It always leaves something safe to
- * take, so the threat can be answered, and prefers a square where it can't just be taken. Only the
- * pieces on `settled` squares, so nothing arrives and attacks in one go.
+ * Black goes after a white piece: { from, to, target }, or null. It leaves something safe to take, or
+ * room for a new piece that is, so the threat can be answered, and prefers a square where it can't just be taken.
  */
-function chase(b, random, settled) {
-  const good = [], fine = [];
-  for (const from of settled.filter((i) => b[i]?.[0] === "b")) {
+function chase(b, random, recent) {
+  const good = [], fine = [], tight = [];
+  for (const from of side(b, "b")) {
     for (const to of quietMoves(b, from)) {
       const next = moved(b, from, to);
       const hit = takeBack(next);
       if (hit?.from !== to) continue;
       const safe = safeCaptures(next);
-      if (!safe.length) continue;
+      if (!safe.length) { tight.push({ from, to, target: hit.to }); continue; }
       (safe.some((c) => c.to === to) ? fine : good).push({ from, to, target: hit.to });
     }
   }
-  const best = good.length ? good : fine;
+  let best = good.length ? good : fine;
+  for (let tries = 0; !best.length && tight.length && tries < 4; tries++) { // a few, since looking for the new piece takes time
+    const [threat] = tight.splice(Math.floor(random() * tight.length), 1);
+    const next = withSafeCapture(moved(b, threat.from, threat.to), random, recent, (n) => reach(n, threat.to).includes(threat.target));
+    if (safeCaptures(next).length) best = [threat];
+  }
   // From further off if it can, so the pieces don't all crowd around yours.
   const far = best.filter(({ to, target }) => apart(to, target) > 2);
   return far.length ? anyOf(far, random) : best.length ? anyOf(best, random) : null;
@@ -188,30 +191,27 @@ export function playRush(rush, from, to) {
   return { taken, points, answer };
 }
 
-/** Black takes back, which costs 5 seconds against the clock. Returns the white piece lost, which bringBack() puts on the board again. */
+/** Black takes back. Returns the white piece lost, which bringBack() puts on the board again. */
 export function playAnswer(rush, { from, to }) {
   const lost = rush.b[to];
   rush.b = moved(rush.b, from, to);
-  if (rush.timed) rush.msLeft = Math.max(0, rush.msLeft - LOST_MS);
   return lost;
 }
-/** A lost piece starts again on a safe square, near the bottom if it can. */
+/** A lost piece starts again on a square nothing attacks, near the bottom if it can, and where something can then be taken safely. */
 export function bringBack(rush, lost) {
-  const free = (i) => !rush.b[i];
-  const safe = (i) => { const b = [...rush.b]; b[i] = lost; return !side(b, "b").some((from) => reach(b, from).includes(i)); };
-  const all = [...HOMES, ...Array.from({ length: 56 }, (_, i) => 55 - i)].filter(free);
-  const at = all.find(safe) ?? all[0];
-  rush.b = [...rush.b];
-  rush.b[at] = lost;
+  const back = (i) => { const b = [...rush.b]; b[i] = lost; return b; };
+  const free = [...HOMES, ...Array.from({ length: 56 }, (_, i) => 55 - i)].filter((i) => !rush.b[i]);
+  const quiet = free.filter((i) => { const b = back(i); return !side(b, "b").some((from) => reach(b, from).includes(i)); });
+  const at = quiet.find((i) => safeCaptures(back(i)).length) ?? quiet.find((i) => safeCaptures(withSafeCapture(back(i), rush.random, rush.recent)).length) ?? quiet[0] ?? free[0];
+  rush.b = back(at);
   return at;
 }
 
-/** The end of Black's turn: new pieces arrive and, unless it has just taken something, Black goes after a white piece: { from, to, target } or null. */
+/** The end of Black's turn: unless it has just taken something it goes after a white piece, and then new ones arrive: { from, to, target } or null. */
 export function finishTurn(rush, { took = false } = {}) {
-  const before = rush.b;
-  rush.b = refill(before, rush.random, rush.recent);
-  const threat = took ? null : chase(rush.b, rush.random, side(before, "b").filter((i) => rush.b[i] === before[i]));
+  const threat = took ? null : chase(rush.b, rush.random, rush.recent);
   if (threat) rush.b = moved(rush.b, threat.from, threat.to);
+  rush.b = refill(rush.b, rush.random, rush.recent, threat);
   return threat;
 }
 

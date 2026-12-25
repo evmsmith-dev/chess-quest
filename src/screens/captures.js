@@ -9,7 +9,7 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import {
-  LOST_MS, ROUTES, RUSH_MOVES, RUSH_MS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
+  ROUTES, RUSH_MOVES, RUSH_MS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
   piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush, starGoals,
 } from "../lib/captures.js";
 
@@ -46,7 +46,7 @@ export function openRush() {
   byId("rush-values").innerHTML = ["p", "n", "b", "r", "q"].map((t) => `<li>${pieceSvg(`b${t}`)}<strong>${VALUE[t]}</strong><span class="visually-hidden"> for a ${PIECE_WORD[t]}</span></li>`).join("");
   const { moves, timed } = captureRecord().rush;
   byId("rush-moves-note").textContent = moves ? `No clock · best ${moves}` : "No clock, take your time";
-  byId("rush-timed-note").textContent = `A lost piece costs ${LOST_MS / 1000} seconds${timed ? ` · best ${timed}` : ""}`;
+  byId("rush-timed-note").textContent = `Beat the clock${timed ? ` · best ${timed}` : ""}`;
   chosen = false;
   clearTimeout(starting);
   for (const id of ["rush-moves", "rush-timed"]) byId(id).classList.remove("is-chosen", "is-passed");
@@ -106,7 +106,7 @@ function startClock() {
     R.msLeft = Math.max(0, R.msLeft - Math.min(gone, 1000));
     if (before > 10000 && R.msLeft <= 10000) { play("lowtime"); buzz("low"); }
     drawLeft();
-    if (!R.msLeft && !R.taking) endRush(); // Black finishes taking first, so it's clear where the time went
+    if (!R.msLeft && !R.taking) endRush(); // Black finishes taking first
   }, 250);
 }
 
@@ -117,7 +117,7 @@ const leftText = () => {
 };
 function drawLeft() {
   const [n, label] = leftText();
-  byId("rush-left").innerHTML = `<strong>${n}</strong>${R.cost ? `<small class="rush-cost">−${LOST_MS / 1000}</small>` : `<small>${label}</small>`}`;
+  byId("rush-left").innerHTML = `<strong>${n}</strong><small>${label}</small>`;
   byId("rush-left").classList.toggle("is-low", R.timed && R.msLeft <= 10000);
 }
 function drawScore() {
@@ -176,22 +176,14 @@ function showAnswer(answer, moved, taken) {
   const by = word(R.b[answer.from]);
   const [from, to] = [nameOf(answer.from), nameOf(answer.to)];
   const lost = playAnswer(R, answer);
-  if (R.timed) showCost();
   show(R.b, { moves: [[from, to]] });
   board.setHighlights({ lastMove: [from, to] });
   play("capture");
   buzz("land");
   const why = to !== moved ? `The ${by} was after your ${word(lost)}, and took it`
     : taken ? `The ${by} was guarding that ${word(taken)}` : `The ${by} could reach ${to}`;
-  setMessage(coached(`${why}${taken ? ", so no points this time" : ""}. ${R.timed ? `That costs ${LOST_MS / 1000} seconds.` : `Your ${word(lost)} starts again.`}`), "info");
+  setMessage(coached(`${why}${taken ? ", so no points this time" : ""}. Your ${word(lost)} starts again.`), "info");
   later(600, () => { if (R.over) return; bringBack(R, lost); settle(null); });
-}
-
-/** "−5" under the clock for a moment, in place of "left". */
-function showCost() {
-  R.cost = true;
-  drawLeft();
-  later(1200, () => { R.cost = false; drawLeft(); });
 }
 
 /** Black goes after a piece, new ones arrive, and it's the player's turn, or the end. `said` is what the move earned, or null if Black has just taken something. */
@@ -216,8 +208,9 @@ function settle(said) {
 
 function rushHint() {
   if (!R || R.locked || R.over) return;
-  const best = safeCaptures(R.b)[0]; // there always is one
+  const best = safeCaptures(R.b)[0];
   board.deselect();
+  if (!best) { board.setHighlights(); setMessage(coached("Nothing is safe to take right now. Move to a square no black piece can reach."), "info"); return; } // about 1 turn in 1,000
   const [from, to] = [nameOf(best.from), nameOf(best.to)];
   board.setHighlights({ hint: [from, to] });
   setMessage(coached(`The ${word(R.b[best.to])} on ${to} is safe to take with your ${word(R.b[best.from])}.`), "info");
