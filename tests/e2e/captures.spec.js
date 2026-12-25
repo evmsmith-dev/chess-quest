@@ -1,7 +1,7 @@
 // Capture rush and Capture routes, from their tiles on Challenges.
 import { test, expect } from "@playwright/test";
 import { openApp, tapMove, square, pieceOn } from "./helpers.js";
-import { ROUTES, finishRoute, routeTargets } from "../../src/lib/captures.js";
+import { ROUTES, finishRoute, indexOf, movesFrom, nameOf, routeTargets, safeCaptures, takeBack } from "../../src/lib/captures.js";
 
 const message = (page) => page.locator("#message");
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_captures")));
@@ -126,34 +126,66 @@ test("Black has a turn too: it goes after a white piece on most turns, and a saf
   expect(await points(page)).toBeGreaterThanOrEqual(10);
 });
 
-test("the clock running out while Black takes back leaves the end message alone", async ({ page }) => {
-  await openApp(page);
-  await openRush(page, "#rush-timed");
-  // Find a guarded piece to take, playing on until there is one.
-  const { safeCaptures, movesFrom, takeBack, indexOf, nameOf } = await import("../../src/lib/captures.js");
-  let found = null;
-  for (let i = 0; i < 30 && !found; i++) {
+/** Plays safe captures until a guarded piece can be taken. Returns that move, not played yet: [from, to]. */
+async function findGuarded(page) {
+  for (let i = 0; i < 30; i++) {
     const b = Array(64).fill(null);
     for (const p of await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((q) => !q.classList.contains("leaving")).map((q) => q.dataset.piece + q.dataset.on))) b[indexOf(p.slice(2))] = p.slice(0, 2);
     const all = b.flatMap((p, f) => (p?.[0] === "w" ? movesFrom(b, f).filter((t) => b[t]).map((t) => [f, t]) : []));
-    found = all.find(([f, t]) => { const n = [...b]; n[t] = n[f]; n[f] = null; return takeBack(n); }) || null;
-    const [f, t] = found || [safeCaptures(b)[0].from, safeCaptures(b)[0].to];
-    if (found) {
-      const left = await page.locator("#rush-left strong").textContent();
-      const [m, s] = left.split(":").map(Number);
-      await page.clock.runFor((m * 60 + s) * 1000 - 1000);
-      while ((await page.locator("#rush-left strong").textContent()) !== "0:01") await page.clock.runFor(100);
-      await page.clock.runFor(400);
-    }
-    // Both taps at once: the clock may have only moments left.
-    await page.evaluate((two) => two.forEach((s) => document.querySelector(`#board .sq[data-square="${s}"]`).click()), [nameOf(f), nameOf(t)]);
-    if (!found) await page.clock.runFor(1500);
+    const found = all.find(([f, t]) => { const n = [...b]; n[t] = n[f]; n[f] = null; return takeBack(n); });
+    if (found) return found.map(nameOf);
+    const [best] = safeCaptures(b);
+    await tapBoth(page, [nameOf(best.from), nameOf(best.to)]);
+    await page.clock.runFor(1500);
   }
-  expect(found).toBeTruthy();
-  await expect(message(page)).toContainText(/but look…|Time's up!/);
-  await page.clock.runFor(3000);
+  throw new Error("nothing guarded to take");
+}
+/** Both taps at once: the clock may have only moments left. */
+const tapBoth = (page, two) => page.evaluate((squares) => squares.forEach((s) => document.querySelector(`#board .sq[data-square="${s}"]`).click()), two);
+const seconds = async (page) => { const [m, s] = (await page.locator("#rush-left strong").textContent()).split(":").map(Number); return m * 60 + s; };
+
+test("against the clock a lost piece costs 5 seconds, and says so", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator("#rush-btn").click();
+  await expect(page.locator("#rush-timed-note")).toContainText("A lost piece costs 5 seconds");
+  await page.locator("#rush-timed").click();
+  await expect(page.locator("#rush-score")).toBeVisible();
+  const move = await findGuarded(page);
+  const [before, had] = [await seconds(page), await points(page)];
+  await tapBoth(page, move);
+  await page.clock.runFor(600);
+  await expect(page.locator(".rush-cost")).toHaveText("−5");
+  // All of it can be seen, inside the score bar.
+  const inside = await page.evaluate(() => { const [a, b] = [".rush-cost", "#rush-score"].map((q) => document.querySelector(q).getBoundingClientRect()); return a.top >= b.top && a.bottom <= b.bottom && a.right <= b.right; });
+  expect(inside).toBe(true);
+  await expect(message(page)).toContainText("That costs 5 seconds.");
+  await page.clock.runFor(1500);
+  await expect(page.locator(".rush-cost")).toHaveCount(0);
+  // 5 seconds, and the two or so that went by meanwhile.
+  const spent = before - await seconds(page);
+  expect(spent).toBeGreaterThanOrEqual(6);
+  expect(spent).toBeLessThanOrEqual(10);
+  expect(await points(page)).toBe(had);
+  // The rush goes on.
+  await tapBoth(page, await findGuarded(page));
+  await expect(message(page)).toContainText("but look…");
+});
+
+test("losing a piece with under 5 seconds left shows what happened, then ends", async ({ page }) => {
+  await openApp(page);
+  await openRush(page, "#rush-timed");
+  const move = await findGuarded(page);
+  await page.clock.runFor((await seconds(page) - 3) * 1000);
+  await tapBoth(page, move);
+  await page.clock.runFor(600);
+  await expect(message(page)).toContainText("That costs 5 seconds.");
+  await expect(page.locator("#rush-left strong")).toHaveText("0:00");
+  await page.clock.runFor(2500);
   await expect(message(page)).toContainText("Time's up!");
   await expect(page.locator("#result-overlay")).toBeVisible();
+  await page.clock.runFor(2000);
+  await expect(message(page)).toContainText("Time's up!");
 });
 
 test("90 seconds: no hints, the clock waits for pop-ups, and it ends by itself", async ({ page }) => {

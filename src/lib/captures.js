@@ -14,6 +14,7 @@ export const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 export const STAR_POINTS = [15, 30, 45];
 export const RUSH_MOVES = 20;
 export const RUSH_MS = 90000;
+export const LOST_MS = 5000; // against the clock, losing a piece costs time too, or tapping fast would beat looking
 const CROWD = 8; // black pieces on the board at a time
 const RECENT = 6; // how many captures back new pieces keep away from
 
@@ -185,10 +186,11 @@ export function playRush(rush, from, to) {
   return { taken, points, answer };
 }
 
-/** Black takes back. Returns the white piece lost, which bringBack() puts on the board again. */
+/** Black takes back, which costs 5 seconds against the clock. Returns the white piece lost, which bringBack() puts on the board again. */
 export function playAnswer(rush, { from, to }) {
   const lost = rush.b[to];
   rush.b = moved(rush.b, from, to);
+  if (rush.timed) rush.msLeft = Math.max(0, rush.msLeft - LOST_MS);
   return lost;
 }
 /** A lost piece starts again on a safe square, near the bottom if it can. */
