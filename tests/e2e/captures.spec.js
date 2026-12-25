@@ -1,0 +1,212 @@
+// Capture rush and Capture routes, from their tiles on Challenges.
+import { test, expect } from "@playwright/test";
+import { openApp, tapMove, square, pieceOn } from "./helpers.js";
+import { ROUTES, finishRoute, routeTargets } from "../../src/lib/captures.js";
+
+const message = (page) => page.locator("#message");
+const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("chessQuest_captures")));
+async function openRush(page, button = "#rush-moves") {
+  await page.locator("#challenges-btn").click();
+  await page.locator("#rush-btn").click();
+  await page.locator(button).click();
+  await expect(page.locator("#rush-score")).toBeVisible();
+}
+async function openRoute(page, n) {
+  await page.locator("#challenges-btn").click();
+  await page.locator("#routes-btn").click();
+  await page.locator(`[data-route="route-${n}"]`).first().click();
+  await expect(page.locator("#play-sub")).toHaveText(`Route ${n} of ${ROUTES.length}`);
+}
+const points = async (page) => Number(await page.locator("#rush-score .rush-number strong").first().textContent());
+const movesLeft = async (page) => Number(await page.locator("#rush-left strong").textContent());
+const hinted = (page) => page.evaluate(() => [...document.querySelectorAll("#board .sq.is-hint")].map((s) => s.dataset.square));
+
+/** A hinted safe capture, or any move if there's none. */
+async function playSafe(page) {
+  const before = await movesLeft(page);
+  await page.locator("#ctl-hint").click();
+  const squares = await hinted(page);
+  const white = await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => p.dataset.piece[0] === "w" && !p.classList.contains("leaving")).map((p) => p.dataset.on));
+  const from = squares.find((s) => white.includes(s)) || white[0];
+  await square(page, from).click();
+  const to = squares.find((s) => s !== from) || await page.locator("#board .sq.is-target").first().getAttribute("data-square");
+  await square(page, to).click();
+  await expect.poll(() => movesLeft(page)).toBe(before - 1);
+  await page.clock.runFor(1500);
+}
+
+test("Capture rush: 20 moves, points for safe captures, stars and the best score", async ({ page }) => {
+  await openApp(page);
+  await openRush(page);
+  await expect(message(page)).toContainText("You're White.");
+  expect(await pieceOn(page, "c1")).toBe("wn");
+  expect(await pieceOn(page, "f1")).toBe("wr");
+  await expect(page.locator("#rush-left")).toHaveText("20moves left");
+  await playSafe(page);
+  await expect(message(page)).toContainText("Safe!");
+  const first = await points(page);
+  expect(first).toBeGreaterThan(0);
+  for (let i = 0; i < 19; i++) await playSafe(page);
+  await expect(page.locator("#result-overlay")).toBeVisible();
+  const total = await points(page);
+  await expect(page.locator("#result-title")).toHaveText(`${total} points`);
+  expect(total).toBeGreaterThan(20);
+  expect(await saved(page)).toEqual({ rush: { moves: total, timed: 0 }, routes: {} });
+  await page.clock.runFor(1000);
+  await page.locator("#result-secondary").click();
+  await expect(page.locator("#challenges")).toBeVisible();
+  await expect(page.locator("#rush-btn")).toContainText(`best ${total}`);
+  // Nothing else changes: it's practice.
+  expect(await page.evaluate(() => ["rating", "trainer", "games", "puzzles", "path"].filter((k) => localStorage.getItem(`chessQuest_${k}`)))).toEqual([]);
+});
+
+test("a guarded capture earns nothing, says why, and the piece starts again", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.42; }); // the same pieces every time
+  await openApp(page);
+  await openRush(page);
+  // Go as far up the board as each piece can, until something takes back.
+  let said = "";
+  for (let i = 0; i < 14 && !/guarding that|open to|could reach/.test(said); i++) {
+    const white = await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => p.dataset.piece[0] === "w" && !p.classList.contains("leaving")).map((p) => p.dataset.on));
+    const from = white[i % white.length];
+    await square(page, from).click();
+    const goals = await page.locator("#board .sq.is-capture, #board .sq.is-target").evaluateAll((all) => all.map((s) => s.dataset.square));
+    const before = await points(page);
+    await square(page, goals.sort((a, b) => b[1] - a[1])[0]).click(); // as far up the board as it goes
+    await page.clock.runFor(1500);
+    said = await message(page).textContent();
+    if (/no points|starts again/.test(said)) expect(await points(page)).toBe(before);
+  }
+  expect(said).toMatch(/Your (knight|rook) starts again\./);
+  expect(await page.evaluate(() => [...document.querySelectorAll("#board .piece")].filter((p) => p.dataset.piece[0] === "w" && !p.classList.contains("leaving")).length)).toBe(2);
+});
+
+test("90 seconds: no hints, the clock waits for pop-ups, and it ends by itself", async ({ page }) => {
+  await openApp(page);
+  await openRush(page, "#rush-timed");
+  await expect(page.locator("#ctl-hint")).toHaveCount(0);
+  await page.clock.runFor(10000);
+  await expect(page.locator("#rush-left strong")).toHaveText("1:20");
+  await page.locator("#play-rules-btn").click();
+  await expect(page.locator("#rush-overlay")).toBeVisible();
+  await page.clock.runFor(30000);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#rush-overlay")).toBeHidden();
+  await expect(page.locator("#rush-left strong")).toHaveText("1:20");
+  await page.clock.runFor(81000);
+  await expect(page.locator("#result-overlay")).toBeVisible();
+  await expect(page.locator("#result-title")).toHaveText("0 points");
+  await expect(page.locator("#result-text")).toHaveText("15 more for your first star.");
+});
+
+test("starting again asks first, once there's something to lose", async ({ page }) => {
+  await openApp(page);
+  await openRush(page);
+  await page.locator("#rush-again").click();
+  await expect(page.locator("#confirm-overlay")).toBeHidden();
+  await playSafe(page);
+  await page.locator("#rush-again").click();
+  await expect(page.locator("#confirm-title")).toHaveText("Start a new Capture rush?");
+  await page.clock.runFor(1000);
+  await page.locator("#confirm-no").click();
+  await expect(page.locator("#confirm-overlay")).toBeHidden();
+  expect(await movesLeft(page)).toBe(19);
+  await page.locator("#rush-again").click();
+  await page.clock.runFor(1000);
+  await page.locator("#confirm-ok").click();
+  await expect(page.locator("#rush-left strong")).toHaveText("20");
+  await expect(page.locator("#rush-score .rush-number strong").first()).toHaveText("0");
+});
+
+test("every route can be played to the end on the board", async ({ page }) => {
+  test.slow();
+  await openApp(page);
+  await openRoute(page, 1);
+  for (const [i, route] of ROUTES.entries()) {
+    await expect(page.locator("#play-sub")).toHaveText(`Route ${i + 1} of ${ROUTES.length}`);
+    let from = route.at;
+    for (const to of finishRoute(route)) { await tapMove(page, from, to); from = to; }
+    await expect(message(page)).toContainText(i < ROUTES.length - 1 ? "You found the route!" : "That's every route solved!");
+    await expect(message(page).locator(".star-row")).toHaveAttribute("aria-label", "3 of 3 stars");
+    await page.locator("#route-next").click();
+  }
+  await expect(page.locator("#challenges")).toBeVisible();
+  await expect(page.locator("#routes-btn")).toContainText("15 of 15");
+  expect(Object.values((await saved(page)).routes)).toEqual(ROUTES.map(() => 3));
+});
+
+test("a dead end, stepping back, the arrows walked and hints", async ({ page }) => {
+  // Route 6: walk until nothing is left to take, with pieces still on the board.
+  const n = 6;
+  const route = ROUTES[n - 1];
+  const stuck = (path) => { const next = routeTargets(route, path); if (!next.length) return path.length < Object.keys(route.prey).length ? path : null; return next.map((to) => stuck([...path, to])).find(Boolean); };
+  const dead = stuck([]);
+  await openApp(page);
+  await openRoute(page, n);
+  await expect(page.locator("#route-back")).toBeDisabled();
+  // Only captures count as moves.
+  const empty = ["a1", "h1", "h8", "a8"].find((s) => s !== route.at);
+  await tapMove(page, route.at, empty);
+  await expect(message(page)).toHaveText("Every move has to take a piece.");
+  let at = route.at;
+  for (const to of dead) { await tapMove(page, at, to); at = to; }
+  await expect(message(page)).toContainText("Nothing to take from here.");
+  await page.locator("#ctl-hint").click(); // says so, and costs nothing
+  await expect(message(page)).toContainText("This way won't reach them all.");
+  await expect(page.locator("#board .ink .ink-line.ink-fill")).toHaveCount(dead.length);
+  for (let i = 0; i < dead.length; i++) await page.locator("#route-back").click();
+  await expect(page.locator("#board .ink .ink-line")).toHaveCount(0);
+  for (const to of dead) await expect.poll(() => pieceOn(page, to)).toBe(`b${route.prey[to]}`);
+  // One hint: two stars.
+  const way = finishRoute(route);
+  await page.locator("#ctl-hint").click();
+  expect((await hinted(page)).sort()).toEqual([route.at, way[0]].sort());
+  let from = route.at;
+  for (const to of way) { await tapMove(page, from, to); from = to; }
+  await expect(message(page).locator(".star-row")).toHaveAttribute("aria-label", "2 of 3 stars");
+  expect((await saved(page)).routes).toEqual({ [route.id]: 2 });
+  // The list opens from the "?", with the stars.
+  await page.locator("#play-rules-btn").click();
+  await expect(page.locator(`.route-pick[data-route="${route.id}"]`)).toHaveAttribute("aria-label", new RegExp("2 of 3 stars"));
+});
+
+test("both can be played with the keyboard", async ({ page }) => {
+  await openApp(page);
+  await openRoute(page, 1);
+  const [to] = finishRoute(ROUTES[0]);
+  await square(page, ROUTES[0].at).focus();
+  await page.keyboard.press("Enter");
+  await square(page, to).focus();
+  await page.keyboard.press("Enter");
+  await expect(message(page)).toContainText("Two pieces left.");
+});
+
+test("nothing scrolls, overflows or gets cut off, and the score isn't left behind", async ({ page }) => {
+  await openApp(page);
+  const fits = async (where) => {
+    const over = await page.evaluate(() => {
+      const side = document.querySelector(".side-col");
+      return { side: Math.max(0, side.scrollHeight - side.clientHeight - 1), page: Math.max(0, document.documentElement.scrollWidth - innerWidth), wide: [...document.querySelectorAll("#play button:not(.sq), #rush-score, .rush-number")].filter((b) => b.offsetParent && b.scrollWidth > b.clientWidth + 1).map((b) => b.id || b.className), low: document.getElementById("controls").getBoundingClientRect().bottom > innerHeight };
+    });
+    expect(over, where).toEqual({ side: 0, page: 0, wide: [], low: false });
+  };
+  await openRush(page);
+  await fits("rush");
+  await playSafe(page);
+  await fits("rush, after a capture");
+  await page.goBack();
+  await page.locator("#routes-btn").click();
+  await page.locator("#route-go").click();
+  await expect(page.locator("#rush-score")).toBeHidden();
+  await fits("route");
+  let from = ROUTES[0].at;
+  for (const to of finishRoute(ROUTES[0])) { await tapMove(page, from, to); from = to; }
+  await fits("route solved");
+  await page.addStyleTag({ content: "html { font-size: 130% !important; }" });
+  const sideways = () => page.evaluate(() => [...document.querySelectorAll("#rush-score, #controls, #message, #controls button")].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.id));
+  expect(await sideways()).toEqual([]);
+  await page.goBack();
+  await page.locator("#rush-btn").click();
+  await page.locator("#rush-timed").click();
+  expect(await sideways()).toEqual([]);
+});

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a line through three stops, for Capture routes. Original drawing. -->
+<defs><radialGradient id="rffc83d" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#ffe194"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8902c"/></radialGradient><radialGradient id="rf4f1e6" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#f9f7f1"/><stop offset=".5" stop-color="#f4f1e6"/><stop offset="1" stop-color="#b0aea6"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M36 152 L84 56 L122 134 L166 42" stroke="#3b9be0" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="152" r="27" fill="url(#rf4f1e6)"/><circle cx="84" cy="56" r="27" fill="url(#rffc83d)"/><circle cx="122" cy="134" r="27" fill="url(#rffc83d)"/><circle cx="166" cy="42" r="27" fill="url(#rffc83d)"/>
+</svg>

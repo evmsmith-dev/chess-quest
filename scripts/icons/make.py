@@ -105,6 +105,13 @@ home('speaker', 'a speaker, for Sound and vibration', [b, y], shadow +
 duel_star = lambda cx, cy: f'<path d="M{cx} {cy-30} L{cx+9} {cy-11} L{cx+30} {cy-8} L{cx+15} {cy+7} L{cx+18} {cy+28} L{cx} {cy+18} L{cx-18} {cy+28} L{cx-15} {cy+7} L{cx-30} {cy-8} L{cx-9} {cy-11} Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>'
 home('duel', 'two score circles, for a Puzzle duel', ["#4fb477", y], shadow +
  f'<circle cx="68" cy="68" r="54" fill="{F("#4fb477")}"/>{duel_star(66, 66)}\n<circle cx="130" cy="126" r="58" fill="{F(y)}" stroke="#fff" stroke-width="6"/>{duel_star(130, 126)}\n')
+home('rush', 'a pawn in a target, for Capture rush', [o, pw], shadow +
+ f'<circle cx="100" cy="98" r="80" fill="{F(o)}"/><circle cx="100" cy="98" r="59" fill="#fff3e2"/>'
+ f'<g transform="translate(49 42) scale(.51)" fill="#35415a"><path d="M74 92 H126 C126 124 136 138 150 154 H50 C64 138 74 124 74 92 Z"/><rect x="38" y="148" width="124" height="34" rx="15"/><rect x="62" y="80" width="76" height="18" rx="9"/><circle cx="100" cy="50" r="36"/></g>\n')
+route_dot = lambda cx, cy, c: f'<circle cx="{cx}" cy="{cy}" r="27" fill="{F(c)}"/>'
+home('route', 'a line through three stops, for Capture routes', [y, "#f4f1e6"], shadow +
+ f'<path d="M36 152 L84 56 L122 134 L166 42" stroke="{b}" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+ f'{route_dot(36, 152, "#f4f1e6")}{route_dot(84, 56, y)}{route_dot(122, 134, y)}{route_dot(166, 42, y)}\n')
 home('star', 'a star, for a bot won against', [y],
  f'<path d="M100 18 L125 71 L183 79 L141 120 L151 178 L100 150 L49 178 L59 120 L17 79 L75 71 Z" fill="{F(y)}" stroke="{y}" stroke-width="16" stroke-linejoin="round"/>\n')
 

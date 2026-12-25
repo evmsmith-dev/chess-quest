@@ -25,6 +25,14 @@ const OPENERS = {
     await page.locator("#trainer-btn").click();
     await page.locator("#trainer-level-btn").click();
   },
+  "rush-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#rush-btn").click();
+  },
+  "routes-overlay": async (page) => {
+    await page.locator("#challenges-btn").click();
+    await page.locator("#routes-btn").click();
+  },
   "duel-overlay": async (page) => {
     await page.locator("#challenges-btn").click();
     await page.locator("#duel-btn").click();

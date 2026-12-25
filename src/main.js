@@ -44,6 +44,8 @@ import { pastGames } from "./lib/pastgames.js";
 import { secondStatus } from "./lib/second.js";
 import { SETS, loadPuzzles, puzzleList, solvedPuzzles, setStatus, drillBests, startPractice, startRetry, startDrill, startSet, startPuzzle, dailyPuzzle, dailyRecord, dailyStreak, setPuzzleHooks, startTrainer, openTrainerHelp, openTrainerRecord, inTrainer, THEME_NAME } from "./screens/puzzle.js";
 import { trainerState, trainerLevel } from "./lib/trainer.js";
+import { openRush, openRoutes, inCaptures, openCaptureHelp } from "./screens/captures.js";
+import { ROUTES, captureRecord } from "./lib/captures.js";
 import { todayPath, pathSteps, pathDone, markPath, setPathFlag } from "./lib/path.js";
 import { TACTIC_LESSON } from "./lib/tactics.js";
 
@@ -160,11 +162,15 @@ function renderHome() {
 const practiceNotes = () => {
   const { total, due, next } = secondStatus();
   const best = Math.max(0, ...Object.values(drillBests()));
+  const { rush, routes } = captureRecord();
+  const rushBest = Math.max(rush.moves, rush.timed);
   return {
     trainer: `level ${trainerLevel(trainerState().rating).level}`,
     second: due ? `${due} ready` : total ? `next ${inDays(daysUntil(next))}` : "none yet",
     drill: best ? `best ${best}` : "3 minutes",
     duel: "here or online",
+    rush: rushBest ? `best ${rushBest}` : "take safely",
+    routes: `${ROUTES.filter((r) => routes[r.id]).length} of ${ROUTES.length}`,
   };
 };
 
@@ -302,7 +308,7 @@ function section(name, icon, count, done, cards) {
 const TIER_ICON = { Beginner: "badges/pawn-up", Intermediate: "badges/knight", Advanced: "badges/crown" };
 
 function renderChallenges() {
-  // Four tiles, in the same order as Home's practice tiles. Second chances is last until there's a
+  // Six tiles. The first ones are in the same order as Home's practice tiles, and the two capture games are last. Second chances is last until there's a
   // first mistake to fix; with nothing ready it explains itself, and otherwise its "?" does.
   const notes = practiceNotes();
   const { due, started } = secondStatus();
@@ -312,6 +318,7 @@ function renderChallenges() {
   const trainer = tile("trainer-btn", "puzzle", "Puzzle trainer", notes.trainer, ask("trainer-help", "the Puzzle trainer"));
   const second = due ? tile("second-btn", "again", "Second chances", notes.second, ask("second-help", "Second chances")) : tile("second-card", "again", "Second chances", notes.second);
   const others = tile("drill-btn", "drill", "Speed drill", notes.drill) + tile("duel-btn", "duel", "Puzzle duel", notes.duel);
+  const captures = tile("rush-btn", "rush", "Capture rush", notes.rush) + tile("routes-btn", "route", "Capture routes", notes.routes);
 
   const tiers = Object.keys(TIER_ICON).map((tier) => {
     const sets = SETS.filter((s) => s.tier === tier).map((set) => ({ set, status: setStatus(set.id) }));
@@ -329,7 +336,7 @@ function renderChallenges() {
     const sum = (key) => sets.reduce((n, { status }) => n + status[key], 0);
     return section(tier, TIER_ICON[tier], sum("total") ? `${sum("solved")} of ${sum("total")}` : "", sets.every(({ status }) => status.complete), cards);
   });
-  byId("set-list").innerHTML = `<div class="practice-tiles" role="group" aria-label="Practice">${trainer}${started ? second + others : others + second}</div>${tiers.join("")}${renderBosses()}`;
+  byId("set-list").innerHTML = `<div class="practice-tiles" role="group" aria-label="Practice">${trainer}${started ? second + others : others + second}${captures}</div>${tiers.join("")}${renderBosses()}`;
 }
 
 function renderBosses() {
@@ -364,6 +371,8 @@ byId("set-list").addEventListener("click", (e) => {
   if (e.target.closest("#second-btn")) { startSecondChances(); return; }
   if (e.target.closest("#drill-btn")) { openDrillPicker(); return; }
   if (e.target.closest("#duel-btn")) { openDuelMenu(); return; }
+  if (e.target.closest("#rush-btn")) { openRush(); return; }
+  if (e.target.closest("#routes-btn")) { openRoutes(); return; }
   if (e.target.closest("#trainer-btn")) { startTrainer(); return; }
   const boss = e.target.closest("[data-boss]")?.dataset.boss;
   if (boss) { startBoss(boss); return; }
@@ -1049,7 +1058,7 @@ byId("new-game-btn").addEventListener("click", () => hopThen(() => openNewGame("
 byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
-byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else openRules(); });
+byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else if (inCaptures()) openCaptureHelp(); else openRules(); });
 byId("play-sub").addEventListener("click", (e) => { if (e.target.closest("#trainer-level-btn")) openTrainerRecord(); });
 byId("trainer-rules").addEventListener("click", () => closeTopThen(openRules));
 byId("daily-btn").addEventListener("click", () => {
