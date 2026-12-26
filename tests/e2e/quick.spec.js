@@ -63,24 +63,27 @@ test("Safe or not?: ten questions, answers explained, stars and the best saved",
   await page.locator("#result-secondary").click();
   await expect(page.locator("#challenges")).toBeVisible();
   await page.locator("#quick-btn").click();
-  await expect(page.locator("#safe-btn")).toContainText("Best 9 of 10");
+  await expect(page.locator("#safe-btn")).toContainText("Level 2 is open: Is it worth it?");
+  await page.locator("#safe-btn").click();
+  await expect(page.locator("#safe-start")).toContainText("best 9");
 });
 
 const DONE = { safe: 10, squares: 10, blind: 10 }; // every level open
 
-test("three stars open the next level, and the end screen goes straight to it", async ({ page }) => {
-  await openApp(page, { storage: { quick: { safe: 9 } } });
+test("two stars open the next level, and the end screen goes straight to it", async ({ page }) => {
+  await openApp(page, { storage: { quick: { safe: 7 } } });
   await page.locator("#challenges-btn").click();
   await page.locator("#quick-btn").click();
   await page.locator("#safe-btn").click();
   await expect(page.locator("#worth-start")).toBeDisabled();
-  await expect(page.locator("#worth-start")).toContainText("Get three stars on level 1 to open it");
+  await expect(page.locator("#worth-start")).toContainText("Get two stars on level 1 to open it");
   await page.locator("#safe-start").click();
   for (let i = 0; i < 10; i++) {
     await expect(page.locator("#safe-yes")).toBeVisible();
-    await page.locator(await rightAnswer(page) ? "#safe-yes" : "#safe-no").click();
+    await page.locator(await rightAnswer(page) === i > 1 ? "#safe-yes" : "#safe-no").click(); // two mistakes: 8 of 10
     await page.locator("#safe-next").click();
   }
+  await expect(page.locator("#result-stars")).toHaveAttribute("aria-label", "2 of 3 stars");
   await expect(page.locator("#result-text")).toContainText("Level 2 is open: Is it worth it?");
   await expect(page.locator("#result-primary")).toHaveText("Play level 2");
   await page.clock.runFor(1000);
