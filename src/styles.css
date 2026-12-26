@@ -1449,6 +1449,13 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 /* Find the square: the name, as big as it fits. */
 .ask { display: flex; align-items: center; gap: 14px; }
 .ask-square { flex: none; min-width: 1.35em; font-size: 2.4rem; line-height: 1; font-weight: 700; color: var(--primary-dark); }
+.quick-levels { margin: 4px 0 8px; }
+.quick-levels button { min-width: 0; }
+.quick-levels button small { display: block; }
+.quick-levels .line-icon, .level-name .line-icon { display: inline-block; width: 1em; height: 1em; vertical-align: -0.12em; }
+.quick-levels button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.pick-overlay .menu-item:disabled { opacity: 0.6; border-style: dashed; }
+#worth-values { margin-bottom: 14px; }
 html.big-coords .coord { font-size: 1rem; font-weight: 700; } /* nothing else is on the board */
 /* Capture routes: every route, with its piece and its stars. */
 .route-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }

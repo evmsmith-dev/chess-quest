@@ -722,9 +722,15 @@
     <div class="overlay-card">
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="safe-heading"><img class="heading-icon" src="icons/home/safe.svg" alt="" width="28" height="28"> Safe or not?</h2>
-      <p>One of your pieces lights up. Can a black piece take it? Look along the rows, columns and diagonals, and watch for knights.</p>
+      <p id="safe-how"><strong>Level 1:</strong> one of your pieces lights up. Can a black piece take it? Look along the rows, columns and diagonals, and watch for knights.</p>
+      <div id="worth-how" hidden>
+        <p><strong>Level 2:</strong> you can take a piece, but Black may take back. Do you win more points than you lose?</p>
+        <h3 id="worth-values-title" class="pick-title">What each piece is worth</h3>
+        <ul id="worth-values" class="rush-values" aria-labelledby="worth-values-title"></ul>
+      </div>
       <div class="menu-list">
-        <button type="button" id="safe-start" class="menu-item">Start<small></small></button>
+        <button type="button" id="safe-start" class="menu-item"><span class="level-name"></span><small></small></button>
+        <button type="button" id="worth-start" class="menu-item"><span class="level-name"></span><small></small></button>
       </div>
     </div>
   </div>
@@ -735,6 +741,9 @@
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="square-heading"><img class="heading-icon" src="icons/home/square.svg" alt="" width="28" height="28"> Find the square</h2>
       <p>Every square has a name: its letter first, then its number. Find <strong>e4</strong> by going up column e to row 4.</p>
+      <h3 id="square-level-title" class="pick-title">Level</h3>
+      <div id="square-levels" class="segmented quick-levels" role="group" aria-labelledby="square-level-title"></div>
+      <p id="square-level-note" class="overlay-note"></p>
       <div class="menu-list">
         <button type="button" id="square-calm" class="menu-item">10 squares<small></small></button>
         <button type="button" id="square-timed" class="menu-item">30 seconds<small></small></button>

@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { ROUND, nearMiss, nextSquare, quickStars, safePlan, safeQuestion, takersOf } from "../../src/lib/quick.js";
-import { indexOf, nameOf } from "../../src/lib/captures.js";
+import { QUICK_GOALS, ROUND, SAFE_LEVELS, SQUARE_LEVELS, levelsOpen, nearMiss, nextSquare, quickStars, safePlan, safeQuestion, takersOf, worthPlan, worthQuestion } from "../../src/lib/quick.js";
+import { VALUE, indexOf, nameOf } from "../../src/lib/captures.js";
 import { seededRandom } from "../../src/lib/random.js";
 
 /** chess.js's own answer to "which black pieces attack this square?" */
@@ -41,6 +41,65 @@ test("Safe or not? agrees with chess.js, and what it explains is there", () => {
   assert.ok(seen.yes > 600 && seen.no > 600);
   assert.ok(seen.blocked > 100 && seen.pawn > 40, JSON.stringify(seen));
   assert.equal(seen.types.size, 5, "every kind of piece takes something");
+});
+
+/** The points `color` can win, played out with chess.js's attackers and nothing from the app. */
+function played(b, color) {
+  const chess = new Chess();
+  chess.clear();
+  b.forEach((code, i) => { if (code) chess.put({ type: code[1], color: code[0] }, nameOf(i)); });
+  let best = 0;
+  b.forEach((code, to) => {
+    if (!code || code[0] === color) return;
+    for (const from of chess.attackers(nameOf(to), color)) {
+      const next = [...b];
+      next[to] = next[indexOf(from)];
+      next[indexOf(from)] = null;
+      best = Math.max(best, VALUE[code[1]] - played(next, color === "w" ? "b" : "w"));
+    }
+  });
+  return best;
+}
+
+test("Is it worth it? has the right answer, played out on the whole board, and the reason given is true", () => {
+  const seen = {};
+  for (let seed = 1; seed <= 40; seed++) {
+    const random = seededRandom(`worth ${seed}`);
+    worthPlan(random).forEach((kind, n) => {
+      const { b, from, target, guard, helper, near, worth } = worthQuestion(random, n, kind);
+      seen[kind] = (seen[kind] || 0) + 1;
+      assert.equal(b[from][0], "w");
+      assert.equal(b[target][0], "b");
+      const after = [...b];
+      after[target] = b[from];
+      after[from] = null;
+      const gain = VALUE[b[target][1]] - played(after, "b");
+      assert.ok(worth ? gain > 0 : gain < 0, `${kind}: ${gain}`);
+      assert.deepEqual(attackers(after, target), guard === null ? [] : [nameOf(guard)]);
+      assert.equal(guard === null, kind === "free");
+      assert.equal(Boolean(near), kind === "free");
+      // The sum in the explanation comes out the same way.
+      const back = helper === null ? 0 : VALUE[b[guard][1]];
+      const sum = VALUE[b[target][1]] + back - (guard === null ? 0 : VALUE[b[from][1]]);
+      assert.equal(sum > 0, worth, kind);
+      assert.notEqual(sum, 0);
+      b.forEach((code, i) => assert.ok(code !== "wp" && (code !== "bp" || (i > 7 && i < 56))));
+      assert.ok(!b.some((code, i) => code?.[0] === "w" && attackers(b, i).length), "nothing of yours is in danger already");
+    });
+  }
+  assert.ok(Object.keys(seen).length === 5 && Object.values(seen).every((n) => n > 30), JSON.stringify(seen));
+});
+
+test("three stars open the next level, in either kind of game, and never skip one", () => {
+  const none = Object.fromEntries(Object.keys(QUICK_GOALS).map((g) => [g, 0]));
+  assert.equal(levelsOpen(SAFE_LEVELS, none), 1);
+  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 9 }), 1);
+  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 10 }), 2);
+  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 10, worth: 10 }), 2);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squares: 10 }), 2);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squaresTimed: 15 }), 2);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squaresTimed: 15, blindTimed: 12 }), 3);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, blind: 10 }), 1);
 });
 
 test("a round has 4 to 6 that can be taken, in no fixed order", () => {

@@ -1,7 +1,7 @@
 // The Quick games pop-up on Challenges, Safe or not? and Find the square.
 import { test, expect } from "@playwright/test";
 import { openApp, square } from "./helpers.js";
-import { takersOf } from "../../src/lib/quick.js";
+import { takersOf, worthOf } from "../../src/lib/quick.js";
 import { indexOf } from "../../src/lib/captures.js";
 
 const message = (page) => page.locator("#message");
@@ -57,13 +57,106 @@ test("Safe or not?: ten questions, answers explained, stars and the best saved",
   await expect(page.locator("#result-title")).toHaveText("9 of 10 right");
   await expect(page.locator("#result-stars")).toHaveAttribute("aria-label", "2 of 3 stars");
   await expect(page.locator("#result-stats")).toContainText("Longest streak6");
-  expect(await saved(page)).toEqual({ safe: 9, squares: 0, squaresTimed: 0 });
+  expect(await saved(page)).toMatchObject({ safe: 9, squares: 0, squaresTimed: 0 });
   expect(await page.evaluate(() => ["rating", "trainer", "games", "puzzles", "path"].filter((k) => localStorage.getItem(`chessQuest_${k}`)))).toEqual([]);
   await page.clock.runFor(1000);
   await page.locator("#result-secondary").click();
   await expect(page.locator("#challenges")).toBeVisible();
   await page.locator("#quick-btn").click();
-  await expect(page.locator("#safe-btn")).toContainText("best 9 of 10");
+  await expect(page.locator("#safe-btn")).toContainText("Best 9 of 10");
+});
+
+const DONE = { safe: 10, squares: 10, blind: 10 }; // every level open
+
+test("three stars open the next level, and the end screen goes straight to it", async ({ page }) => {
+  await openApp(page, { storage: { quick: { safe: 9 } } });
+  await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
+  await page.locator("#safe-btn").click();
+  await expect(page.locator("#worth-start")).toBeDisabled();
+  await expect(page.locator("#worth-start")).toContainText("Get three stars on level 1 to open it");
+  await page.locator("#safe-start").click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.locator("#safe-yes")).toBeVisible();
+    await page.locator(await rightAnswer(page) ? "#safe-yes" : "#safe-no").click();
+    await page.locator("#safe-next").click();
+  }
+  await expect(page.locator("#result-text")).toContainText("Level 2 is open: Is it worth it?");
+  await expect(page.locator("#result-primary")).toHaveText("Play level 2");
+  await page.clock.runFor(1000);
+  await page.locator("#result-primary").click();
+  await page.locator("#confirm-ok").click();
+  await expect(page.locator("#play-sub")).toHaveText("Level 2 · Is it worth it?");
+});
+
+test("Is it worth it?: ten questions, with the points in every explanation", async ({ page }) => {
+  await openApp(page, { storage: { quick: DONE } });
+  await openGame(page, "#safe-btn", "#worth-start");
+  for (let i = 0; i < 10; i++) {
+    await expect(message(page)).toContainText(/Your \w+ can take the \w+ on [a-h][1-8]\. Is it worth it\?/);
+    const { pieces, lit } = await page.evaluate(() => ({
+      pieces: [...document.querySelectorAll("#board .piece:not(.leaving)")].map((p) => [p.dataset.on, p.dataset.piece]),
+      lit: [...document.querySelectorAll("#board .sq.is-hint")].map((s) => s.dataset.square),
+    }));
+    const b = Array(64).fill(null);
+    for (const [on, code] of pieces) b[indexOf(on)] = code;
+    const [from, to] = lit.map(indexOf).sort((x) => (b[x][0] === "w" ? -1 : 1));
+    const worth = worthOf(b, from, to) > 0;
+    const wrong = i === 5;
+    await page.locator(worth !== wrong ? "#safe-yes" : "#safe-no").click();
+    await expect(message(page)).toContainText(wrong ? "Look again." : "Right!");
+    await expect(message(page)).toContainText(worth ? /Nothing can take back|lose only \d/ : /but lose \d/);
+    const over = await page.evaluate(() => { const s = document.querySelector(".side-col"); return s.scrollHeight - s.clientHeight; });
+    expect(over).toBeLessThanOrEqual(1);
+    if (i === 0) { // the ? explains this level, with what the pieces are worth
+      await page.locator("#play-rules-btn").click();
+      await expect(page.locator("#worth-values li")).toHaveCount(5);
+      await expect(page.locator("#safe-start")).toBeHidden();
+      await page.locator("#worth-start").click();
+      await expect(page.locator("#safe-overlay")).toBeHidden();
+    }
+    await page.locator("#safe-next").click();
+  }
+  await expect(page.locator("#result-title")).toHaveText("9 of 10 right");
+  expect(await saved(page)).toMatchObject({ safe: 10, worth: 9 });
+});
+
+test("Find the square, levels 2 and 3: no labels until a miss, and then the board turned around", async ({ page }) => {
+  await openApp(page, { storage: { quick: DONE } });
+  await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
+  await page.locator("#square-btn").click();
+  await page.locator('[data-square-level="1"]').click(); // picking a level doesn't start it
+  await expect(page.locator("#play")).toBeHidden();
+  await expect(page.locator('[data-square-level="1"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#square-calm")).toContainText("best 10");
+  await page.locator("#square-calm").click();
+  await expect(page.locator("#play-sub")).toHaveText("Level 2 · 10 squares");
+  const coord = page.locator("#board .coord").first();
+  await expect(coord).toBeHidden();
+  const name = await toFind(page);
+  await square(page, name === "a1" ? "b2" : "a1").click();
+  await expect(coord).toBeVisible(); // help, until it's found
+  await square(page, name).click();
+  await page.clock.runFor(700);
+  await expect(coord).toBeHidden();
+  await page.goBack();
+  await page.locator("#quick-btn").click();
+  await page.locator("#square-btn").click();
+  await expect(page.locator('[data-square-level="2"]')).toHaveAttribute("aria-pressed", "true"); // the last one that's open
+  await page.locator("#square-timed").click();
+  await expect(page.locator("#play-sub")).toHaveText("Level 3 · 30 seconds");
+  const [a1, h8] = [await square(page, "a1").boundingBox(), await square(page, "h8").boundingBox()];
+  expect(a1.x > h8.x && a1.y < h8.y).toBe(true);
+  for (let i = 0; i < 3; i++) { await square(page, await toFind(page)).click(); await page.clock.runFor(300); }
+  await expect(coord).toBeHidden();
+  await page.clock.runFor(31000);
+  await expect(page.locator("#result-stars")).toHaveAttribute("aria-label", "1 of 3 stars");
+  expect((await saved(page)).flipTimed).toBe(3);
+  await page.clock.runFor(1000);
+  await page.locator("#result-secondary").click();
+  await expect(page.locator("#challenges")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.classList.contains("no-coords"))).toBe(false); // the player's setting is back
 });
 
 test("the ? keeps the round going", async ({ page }) => {
@@ -92,7 +185,7 @@ test("Find the square: ten squares, a miss gets help and doesn't count", async (
     await page.clock.runFor(700);
   }
   await expect(page.locator("#result-title")).toHaveText("9 of 10 right");
-  expect(await saved(page)).toEqual({ safe: 0, squares: 9, squaresTimed: 0 });
+  expect(await saved(page)).toMatchObject({ safe: 0, squares: 9, squaresTimed: 0 });
   await page.clock.runFor(1000);
   await page.locator("#result-secondary").click();
   await expect(page.locator("#challenges")).toBeVisible();

@@ -1,13 +1,32 @@
 // Two quick games: "Safe or not?" (can Black take the piece that's lit up?) and "Find the square".
 // Screens: src/screens/quick.js. Positions are lists of 64 without kings, as in captures.js.
 import { readJson, writeJson } from "../storage.js";
-import { nameOf, reach } from "./captures.js";
+import { VALUE, nameOf, reach } from "./captures.js";
 
 export const ROUND = 10; // questions, or squares to find
 export const SQUARES_MS = 30000;
 /** Right answers for one, two and three stars. Guessing at Safe or not? gets about five. */
-export const QUICK_GOALS = { safe: [6, 8, 10], squares: [5, 8, 10], squaresTimed: [5, 10, 15] };
+export const QUICK_GOALS = {
+  safe: [6, 8, 10], worth: [6, 8, 10],
+  squares: [5, 8, 10], squaresTimed: [5, 10, 15],
+  blind: [5, 8, 10], blindTimed: [4, 8, 12],
+  flip: [5, 8, 10], flipTimed: [3, 6, 10],
+};
 export const quickStars = (game, n) => QUICK_GOALS[game].filter((goal) => n >= goal).length;
+
+/** The levels of each game, and what each one is saved under. Three stars on one, in any of its kinds, opens the next. */
+export const SAFE_LEVELS = [{ name: "Can it be taken?", games: ["safe"] }, { name: "Is it worth it?", games: ["worth"] }];
+export const SQUARE_LEVELS = [
+  { name: "With labels", games: ["squares", "squaresTimed"] },
+  { name: "No labels", games: ["blind", "blindTimed"] },
+  { name: "Black's side", games: ["flip", "flipTimed"] },
+];
+/** How many of the levels are open: always the first. */
+export function levelsOpen(levels, record = quickRecord()) {
+  let open = 1;
+  while (open < levels.length && levels[open - 1].games.some((game) => quickStars(game, record[game]) === 3)) open++;
+  return open;
+}
 
 const anyOf = (list, random) => list[Math.floor(random() * list.length)];
 const PIECES = ["p", "p", "n", "n", "b", "b", "r", "r", "q"];
@@ -67,6 +86,76 @@ export function safePlan(random) {
   return plan;
 }
 
+// ---------- Level 2: Is it worth it? ----------
+
+const without = (b, from, to) => { const next = [...b]; next[to] = next[from]; next[from] = null; return next; };
+const attackersOf = (b, color, target) => b.flatMap((code, i) => (code?.[0] === color && reach(b, i).includes(target) ? [i] : []));
+/** What `color` can gain by taking pieces, anywhere on the board, when both sides stop as soon as that's better for them. */
+export function bestTaking(b, color) {
+  let best = 0;
+  for (const [from, code] of b.entries()) {
+    if (code?.[0] !== color) continue;
+    for (const to of reach(b, from)) {
+      if (b[to] && b[to][0] !== color) best = Math.max(best, VALUE[b[to][1]] - bestTaking(without(b, from, to), color === "w" ? "b" : "w"));
+    }
+  }
+  return best;
+}
+/** What white comes out with, in points, if it takes: above 0 is ahead. */
+export const worthOf = (b, from, to) => VALUE[b[to][1]] - bestTaking(without(b, from, to), "b");
+
+/**
+ * Why taking is good or bad:
+ * free: nothing guards it, though something looks as if it does. gain: it's taken back, for less than was won.
+ * backed: a second white piece makes it work. loses: it's taken back, for more. costly: even a second piece doesn't help.
+ */
+const WORTH = { free: true, gain: true, backed: true, loses: false, costly: false };
+/** Ten questions: four to six are worth it, and no kind can be guessed from "is it guarded?" alone. */
+export function worthPlan(random) {
+  const good = ["free", "gain", "backed"], bad = ["loses", "costly"];
+  return safePlan(random).map((yes) => (yes ? anyOf(good, random) : anyOf(bad, random)));
+}
+/** One question: { b, from, target, guard, helper, near, kind, worth }. Every white piece's only capture is on `target`. */
+export function worthQuestion(random, n, kind) {
+  for (;;) {
+    const b = Array(64).fill(null);
+    const target = 8 + Math.floor(random() * 48); // a pawn taking back on an end row would be a new queen
+    b[target] = `b${anyOf(PIECES, random)}`;
+    const white = ["n", "b", "r", "q"]; // no white pawns: they'd take the other way up the board
+    const from = Math.floor(random() * 64);
+    if (from === target) continue;
+    b[from] = `w${anyOf(white, random)}`;
+    if (!reach(b, from).includes(target)) continue;
+    const others = [...(kind === "free" ? ["b"] : ["b", ...(n > 4 ? ["b"] : [])]), ...(kind === "backed" || kind === "costly" ? ["w"] : []), ...(n > 6 ? ["b"] : [])];
+    for (const color of others) {
+      const piece = color === "w" ? anyOf(["n", "b", "r"], random) : anyOf(PIECES, random);
+      const at = place(piece, random);
+      if (!b[at]) b[at] = `${color}${piece}`;
+    }
+    if (b.filter(Boolean).length !== others.length + 2 || b.filter((c) => c === "bq").length > 1) continue;
+    const [won, lost] = [VALUE[b[target][1]], VALUE[b[from][1]]];
+    const taken = without(b, from, target);
+    const guards = attackersOf(taken, "b", target);
+    if (guards.length !== (kind === "free" ? 0 : 1)) continue;
+    const guard = guards[0] ?? null;
+    const helpers = guard === null ? [] : attackersOf(without(taken, guard, target), "w", target);
+    if (helpers.length !== (kind === "backed" || kind === "costly" ? 1 : 0)) continue;
+    const helper = helpers[0] ?? null;
+    const near = kind === "free" ? nearMiss(taken, target) : null;
+    if (kind === "free" ? !near || won >= lost : kind === "gain" ? won <= lost : won >= lost) continue;
+    // One thing to look at: nothing else can be taken, by either side, now or after white takes.
+    const whites = b.flatMap((code, i) => (code?.[0] === "w" ? [i] : []));
+    if (whites.some((i) => reach(b, i).some((to) => b[to]?.[0] === "b" && to !== target) || attackersOf(b, "b", i).length)) continue;
+    if (whites.some((i) => i !== from && attackersOf(taken, "b", i).length)) continue;
+    // The points as they're explained, and the whole board played out, have to agree.
+    const back = helper === null || guard === null ? 0 : VALUE[b[guard][1]];
+    const sum = won - (guard === null ? 0 : lost - back);
+    const real = worthOf(b, from, target);
+    if (!sum || !real || sum > 0 !== WORTH[kind] || real > 0 !== WORTH[kind]) continue;
+    return { b, from, target, guard, helper, near, kind, worth: WORTH[kind] };
+  }
+}
+
 /** A square to find, never in the same column or row as the last one. */
 export function nextSquare(random, last = null) {
   for (;;) {
@@ -77,7 +166,7 @@ export function nextSquare(random, last = null) {
 
 // ---------- What's saved: the best of each ----------
 
-const EMPTY = { safe: 0, squares: 0, squaresTimed: 0 };
+const EMPTY = Object.fromEntries(Object.keys(QUICK_GOALS).map((game) => [game, 0]));
 export const quickRecord = () => ({ ...EMPTY, ...readJson("quick", null) });
 /** Keeps the best. Returns the best before this one. */
 export function saveQuick(game, n) {
