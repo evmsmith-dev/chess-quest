@@ -1,6 +1,7 @@
 // Capture rush and Capture routes: every route can be solved, and the rush is fair and never gets stuck.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { SURPRISES, routeLuck, surpriseRoute } from "../../src/lib/surprise.js";
 import {
   ROUTES, RUSH_MOVES, RUSH_MS, STAR_POINTS, bringBack, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute, playAnswer, playRush,
   reach, routeStars, routeTargets, rushStars, safeCaptures, takeBack,
@@ -43,6 +44,30 @@ test("later routes don't solve themselves: there are real choices along the way"
     return next.reduce((sum, to) => sum + luck(route, [...path, to]), 0) / (next.length || 1);
   };
   for (const route of ROUTES.slice(9)) assert.ok(luck(route) <= 0.26, `${route.id} ${luck(route)}`);
+});
+
+test("a Surprise route can always be solved, isn't solved by luck, gets harder, and is never the same twice", () => {
+  const random = seededRandom(11);
+  const average = {};
+  for (const kind of Object.keys(SURPRISES)) {
+    const seen = new Set();
+    let last = null, luck = 0;
+    for (let i = 0; i < 150; i++) {
+      const route = surpriseRoute(kind, random, last);
+      const squares = Object.keys(route.prey);
+      assert.ok(SURPRISES[kind].pieces.includes(squares.length), `${kind}: ${squares.length} pieces, as the button says`);
+      assert.notEqual(route.piece, last);
+      assert.deepEqual([...finishRoute(route)].sort(), squares.sort());
+      assert.ok(routeTargets(route).length >= 2 && !squares.includes(route.at));
+      for (const [square, piece] of Object.entries(route.prey)) assert.ok(piece !== "p" || !"18".includes(square[1]));
+      last = route.piece;
+      luck += routeLuck(route) / 150;
+      seen.add(JSON.stringify(route));
+    }
+    assert.ok(seen.size > 145, `${kind}: ${seen.size} different ones`);
+    average[kind] = luck;
+  }
+  assert.ok(average.easy <= 0.5 && average.medium < average.easy * 0.6 && average.hard < average.medium * 0.7, JSON.stringify(average));
 });
 
 test("hints cost a star each, and one always stays", () => {

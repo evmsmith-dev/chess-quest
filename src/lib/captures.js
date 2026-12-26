@@ -4,7 +4,8 @@
 // Black has a turn after each move: it takes a white piece if it can, and then the move earned nothing.
 // If it can't, it goes after one. There's nearly always something safe to take. New pieces keep arriving,
 // and what's on the board stays until it's taken.
-// Capture routes: one piece clears the board, and every move has to take something.
+// Capture routes: one piece clears the board, and every move has to take something. 15 fixed ones, and
+// Surprise routes, a new one each time (src/lib/surprise.js).
 //
 // Screens: src/screens/captures.js. Positions are plain lists of 64 (square 0 is a8, 63 is h1) with
 // "wn" or null, because chess.js can't hold a board without kings.
@@ -265,10 +266,10 @@ export const routeStars = (hints) => Math.max(1, 3 - hints);
 
 // ---------- What's saved ----------
 
-/** { rush: { moves: best points, timed: best points }, routes: { id: stars } } */
+/** { rush: { moves: best points, timed: best points }, routes: { id: stars }, surprise: { kind: how many solved } } */
 export function captureRecord() {
   const saved = readJson("captures", null) || {};
-  return { rush: { moves: 0, timed: 0, ...saved.rush }, routes: { ...saved.routes } };
+  return { rush: { moves: 0, timed: 0, ...saved.rush }, routes: { ...saved.routes }, surprise: { easy: 0, medium: 0, hard: 0, ...saved.surprise } };
 }
 /** Keeps the best. Returns the best before this one. */
 export function saveRush(timed, points) {
@@ -282,6 +283,14 @@ export function saveRoute(id, stars) {
   const record = captureRecord();
   if (stars > (record.routes[id] || 0)) writeJson("captures", { ...record, routes: { ...record.routes, [id]: stars } });
 }
+/** One more Surprise route solved. Returns how many that makes, of every kind together. */
+export function saveSurprise(kind) {
+  const record = captureRecord();
+  const surprise = { ...record.surprise, [kind]: record.surprise[kind] + 1 };
+  writeJson("captures", { ...record, surprise });
+  return surprisesSolved(surprise);
+}
+export const surprisesSolved = ({ easy, medium, hard } = captureRecord().surprise) => easy + medium + hard;
 /** The first route not solved yet, or the first one with a star left to earn, or the first. */
 export function nextRoute(routes = captureRecord().routes) {
   return ROUTES.find((r) => !routes[r.id]) || ROUTES.find((r) => routes[r.id] < 3) || ROUTES[0];

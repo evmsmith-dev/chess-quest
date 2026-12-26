@@ -55,7 +55,7 @@ test("Capture rush: 20 moves, points for safe captures, stars and the best score
   const total = await points(page);
   await expect(page.locator("#result-title")).toHaveText(`${total} points`);
   expect(total).toBeGreaterThan(20);
-  expect(await saved(page)).toEqual({ rush: { moves: total, timed: 0 }, routes: {} });
+  expect(await saved(page)).toEqual({ rush: { moves: total, timed: 0 }, routes: {}, surprise: { easy: 0, medium: 0, hard: 0 } });
   await page.clock.runFor(1000);
   await page.locator("#result-secondary").click();
   await expect(page.locator("#challenges")).toBeVisible();
@@ -237,8 +237,13 @@ test("every route can be played to the end on the board", async ({ page }) => {
     for (const to of finishRoute(route)) { await tapMove(page, from, to); from = to; }
     await expect(message(page)).toContainText(i < ROUTES.length - 1 ? "You found the route!" : "That's every route solved!");
     await expect(message(page).locator(".star-row")).toHaveAttribute("aria-label", "3 of 3 stars");
-    await page.locator("#route-next").click();
+    if (i < ROUTES.length - 1) await page.locator("#route-next").click();
   }
+  // Then there's always something new.
+  await expect(page.locator("#route-next")).toHaveText("Surprise route ➜");
+  await page.locator("#route-next").click();
+  await expect(page.locator("#play-sub")).toHaveText("Surprise · Medium");
+  await page.goBack();
   await expect(page.locator("#challenges")).toBeVisible();
   await page.locator("#quick-btn").click();
   await expect(page.locator("#routes-btn")).toContainText("15 of 15");
@@ -284,14 +289,70 @@ test("the route that's tapped lights up before it starts, and closing the list s
   await expect(page.locator("#play-sub")).toHaveText("Route 1 of 15");
 });
 
-test("with every star earned, no route is marked as the next one", async ({ page }) => {
+test("with every star earned, no route is marked as the next one, and the big button is a surprise", async ({ page }) => {
   await openApp(page, { storage: { captures: { rush: { moves: 0, timed: 0 }, routes: Object.fromEntries(ROUTES.map((r) => [r.id, 3])) } } });
   await page.locator("#challenges-btn").click();
   await page.locator("#quick-btn").click();
   await page.locator("#routes-btn").click();
   await expect(page.locator("#routes-overlay")).toBeVisible();
-  await expect(page.locator("#route-go")).toHaveText("Play route 1 again");
+  await expect(page.locator("#route-go")).toHaveText("Surprise route: Medium");
   await expect(page.locator("#route-list .is-next")).toHaveCount(0);
+  await page.locator("#route-go").click();
+  await expect(page.locator("#play-sub")).toHaveText("Surprise · Medium");
+});
+
+const layout = (page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#board .piece:not(.leaving)")].map((p) => [p.dataset.on, p.dataset.piece])));
+/** The route on the board, read from its pieces. */
+async function onBoard(page) {
+  const pieces = Object.entries(await layout(page));
+  const [at, white] = pieces.find(([, p]) => p[0] === "w");
+  return { piece: white[1], at, prey: Object.fromEntries(pieces.filter(([, p]) => p[0] === "b").map(([s, p]) => [s, p[1]])) };
+}
+async function solve(page) {
+  const route = await onBoard(page);
+  let from = route.at;
+  for (const to of finishRoute(route)) { await tapMove(page, from, to); from = to; }
+  await expect(message(page)).toContainText("You found the route!");
+  return route;
+}
+
+test("Surprise route: the kind that's tapped lights up, each one is new, and solving it counts once", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#challenges-btn").click();
+  await page.locator("#quick-btn").click();
+  await page.locator("#routes-btn").click();
+  await expect(page.locator("#routes-overlay")).toBeVisible();
+  await expect(page.locator("#surprise-note")).toBeHidden();
+  const hard = page.locator('.route-pick[data-surprise="hard"]');
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await hard.click();
+  await expect(hard).toHaveClass(/is-chosen/);
+  await expect(page.locator("#routes-overlay .is-passed")).toHaveCount(ROUTES.length + 2);
+  await expect(page.locator("#route-go")).toContainText("Surprise route, here we go!");
+  await page.clock.resume();
+  await expect(page.locator("#play-sub")).toHaveText("Surprise · Hard");
+  const first = await solve(page);
+  expect(Object.keys(first.prey).length).toBeGreaterThanOrEqual(6);
+  await expect(message(page)).toContainText("Surprise routes solved: 1.");
+  // Stepping back and solving it again isn't another one.
+  await page.locator("#route-back").click();
+  await tapMove(page, finishRoute(first).at(-2), finishRoute(first).at(-1));
+  await expect(message(page)).toContainText("Surprise routes solved: 1.");
+  await page.locator("#route-next").click();
+  await expect(message(page)).toContainText("You're White.");
+  const second = await onBoard(page);
+  expect(second.piece).not.toBe(first.piece);
+  // The list goes back to the one on screen, as it was.
+  const [to] = finishRoute(second);
+  await tapMove(page, second.at, to);
+  const before = await layout(page);
+  await page.locator("#play-rules-btn").click();
+  await expect(page.locator("#surprise-note")).toHaveText("Surprise routes solved: 1");
+  await expect(page.locator("#route-go")).toHaveText("Back to your surprise route");
+  await page.locator("#route-go").click();
+  await expect(page.locator("#routes-overlay")).toBeHidden();
+  expect(await layout(page)).toEqual(before);
+  expect(await saved(page)).toEqual({ rush: { moves: 0, timed: 0 }, routes: {}, surprise: { easy: 0, medium: 0, hard: 1 } });
 });
 
 test("a dead end, stepping back, the arrows walked and hints", async ({ page }) => {
