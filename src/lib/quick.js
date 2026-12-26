@@ -14,7 +14,8 @@ export const QUICK_GOALS = {
 };
 export const quickStars = (game, n) => QUICK_GOALS[game].filter((goal) => n >= goal).length;
 
-/** The levels of each game, and what each one is saved under. Three stars on one, in any of its kinds, opens the next. */
+/** The levels of each game, and what each one is saved under. Two stars on one, in any of its kinds, open the next. */
+export const STARS_TO_OPEN = 2; // three meant 10 out of 10, which could keep a young player on level 1 for good
 export const SAFE_LEVELS = [{ name: "Can it be taken?", games: ["safe"] }, { name: "Is it worth it?", games: ["worth"] }];
 export const SQUARE_LEVELS = [
   { name: "With labels", games: ["squares", "squaresTimed"] },
@@ -24,7 +25,7 @@ export const SQUARE_LEVELS = [
 /** How many of the levels are open: always the first. */
 export function levelsOpen(levels, record = quickRecord()) {
   let open = 1;
-  while (open < levels.length && levels[open - 1].games.some((game) => quickStars(game, record[game]) === 3)) open++;
+  while (open < levels.length && levels[open - 1].games.some((game) => quickStars(game, record[game]) >= STARS_TO_OPEN)) open++;
   return open;
 }
 

@@ -94,7 +94,7 @@ function openSafe() {
     button.hidden = going && S.level !== level;
     button.disabled = locked;
     button.querySelector(".level-name").innerHTML = going ? "Keep playing" : `${locked ? `${lineIcon("🔒")} ` : ""}Level ${level + 1}: ${name}`;
-    button.querySelector("small").textContent = going ? `Question ${S.n + 1} of ${ROUND}` : locked ? "Get three stars on level 1 to open it" : `${ROUND} questions, no clock${best[game] ? ` · best ${best[game]}` : ""}`;
+    button.querySelector("small").textContent = going ? `Question ${S.n + 1} of ${ROUND}` : locked ? "Get two stars on level 1 to open it" : `${ROUND} questions, no clock${best[game] ? ` · best ${best[game]}` : ""}`;
   });
   openOverlay("safe-overlay", { focus: going && S.level ? "#worth-start" : "#safe-start" });
 }
@@ -206,7 +206,7 @@ function drawLevels() {
   const best = quickRecord();
   const open = levelsOpen(SQUARE_LEVELS, best);
   byId("square-levels").innerHTML = SQUARE_LEVELS.map(({ name }, i) => `<button type="button" data-square-level="${i}" aria-pressed="${i === picked}"${i < open ? "" : " disabled"}>${i < open ? "" : `${lineIcon("🔒")} `}${i + 1}<small>${name}</small></button>`).join("");
-  byId("square-level-note").textContent = `${LEVEL_NOTES[picked]}${open < SQUARE_LEVELS.length ? ` Three stars on level ${open} opens level ${open + 1}.` : ""}`;
+  byId("square-level-note").textContent = `${LEVEL_NOTES[picked]}${open < SQUARE_LEVELS.length ? ` Two stars on level ${open} open level ${open + 1}.` : ""}`;
   const [calm, timed] = SQUARE_LEVELS[picked].games;
   byId("square-calm").querySelector("small").textContent = `No clock, take your time${best[calm] ? ` · best ${best[calm]}` : ""}`;
   byId("square-timed").querySelector("small").textContent = `How many can you find?${best[timed] ? ` · best ${best[timed]}` : ""}`;
@@ -337,7 +337,7 @@ function finish(game, n, { levels, level, start, name, stats = [] }) {
   const restart = () => start(level);
   const openBefore = levelsOpen(levels);
   const before = saveQuick(game, n);
-  const opened = levelsOpen(levels) > openBefore; // three stars for the first time
+  const opened = levelsOpen(levels) > openBefore; // enough stars for the first time
   const outOf = timed ? "" : ` of ${ROUND}`;
   const best = n > before;
   if (stars === 3 && best) window.confetti?.({ particleCount: 110, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });

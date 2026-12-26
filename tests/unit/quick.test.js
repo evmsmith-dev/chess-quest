@@ -90,15 +90,16 @@ test("Is it worth it? has the right answer, played out on the whole board, and t
   assert.ok(Object.keys(seen).length === 5 && Object.values(seen).every((n) => n > 30), JSON.stringify(seen));
 });
 
-test("three stars open the next level, in either kind of game, and never skip one", () => {
+test("two stars open the next level, in either kind of game, and never skip one", () => {
   const none = Object.fromEntries(Object.keys(QUICK_GOALS).map((g) => [g, 0]));
   assert.equal(levelsOpen(SAFE_LEVELS, none), 1);
-  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 9 }), 1);
-  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 10 }), 2);
+  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 7 }), 1);
+  assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 8 }), 2);
   assert.equal(levelsOpen(SAFE_LEVELS, { ...none, safe: 10, worth: 10 }), 2);
-  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squares: 10 }), 2);
-  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squaresTimed: 15 }), 2);
-  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squaresTimed: 15, blindTimed: 12 }), 3);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squares: 7, squaresTimed: 9 }), 1);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squares: 8 }), 2);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squaresTimed: 10 }), 2);
+  assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, squaresTimed: 10, blindTimed: 8 }), 3);
   assert.equal(levelsOpen(SQUARE_LEVELS, { ...none, blind: 10 }), 1);
 });
 
