@@ -14,11 +14,12 @@ import { setting } from "../lib/settings.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import { ROUTES, VALUE, captureRecord, nameOf, piecesOf } from "../lib/captures.js";
 import { QUICK_GOALS, ROUND, SAFE_LEVELS, SQUARES_MS, SQUARE_LEVELS, levelsOpen, nextSquare, quickRecord, quickStars, safePlan, safeQuestion, saveQuick, worthPlan, worthQuestion } from "../lib/quick.js";
+import { countQuestion } from "../lib/countout.js";
 
 const byId = (id) => document.getElementById(id);
 const word = (code) => PIECE_WORD[code[1]];
 
-let S = null; // Safe or not?: { level (0 or 1), plan, n, right, streak, longest, results, question, answered }
+let S = null; // Safe or not?: { level (0 to 2), plan, n, right, streak, longest, results, question, answered }
 let F = null; // Find the square: { level (0 to 2), timed, n, right, missed, square, last, msLeft, over, results }
 let ticker = null;
 
@@ -78,27 +79,31 @@ export const openQuickHelp = () => (S ? openSafe() : openSquares());
 
 // ---------- Safe or not? ----------
 
+const SAFE_STARTS = ["safe-start", "worth-start", "count-start"]; // the button of each level
 function openSafe() {
   const going = Boolean(S && !S.over);
   const best = quickRecord();
   const open = levelsOpen(SAFE_LEVELS, best);
   resetPick(byId("safe-overlay"));
-  // While one is being played: how that one works, and only its button.
-  const second = going ? S.level === 1 : open > 1;
-  byId("safe-how").hidden = going && S.level === 1;
-  byId("worth-how").hidden = !second;
+  // While one is being played: how that one works, and only its button. Otherwise the first two levels
+  // together, or the third alone once it's open: whoever got there knows the others.
+  const about = going ? S.level : open - 1;
+  byId("safe-how").hidden = going ? about !== 0 : about === 2;
+  byId("worth-how").hidden = about === 0;
+  byId("worth-text").hidden = about !== 1;
+  byId("count-text").hidden = about !== 2;
   byId("worth-values").innerHTML = Object.entries(VALUE).map(([t, n]) => `<li>${pieceSvg(`b${t}`)}<strong>${n}</strong><span class="visually-hidden"> for a ${PIECE_WORD[t]}</span></li>`).join("");
   SAFE_LEVELS.forEach(({ name, games: [game] }, level) => {
-    const button = byId(["safe-start", "worth-start"][level]);
+    const button = byId(SAFE_STARTS[level]);
     const locked = level >= open;
     button.hidden = going && S.level !== level;
     button.disabled = locked;
     button.querySelector(".level-name").innerHTML = going ? "Keep playing" : `${locked ? `${lineIcon("🔒")} ` : ""}Level ${level + 1}: ${name}`;
-    button.querySelector("small").textContent = going ? `Question ${S.n + 1} of ${ROUND}` : locked ? "Get two stars on level 1 to open it" : `${ROUND} questions, no clock${best[game] ? ` · best ${best[game]}` : ""}`;
+    button.querySelector("small").textContent = going ? `Question ${S.n + 1} of ${ROUND}` : locked ? `Get two stars on level ${level} to open it` : `${ROUND} questions, no clock${best[game] ? ` · best ${best[game]}` : ""}`;
   });
-  openOverlay("safe-overlay", { focus: going && S.level ? "#worth-start" : "#safe-start" });
+  openOverlay("safe-overlay", { focus: `#${SAFE_STARTS[going ? S.level : 0]}` });
 }
-for (const [level, id] of ["safe-start", "worth-start"].entries()) {
+for (const [level, id] of SAFE_STARTS.entries()) {
   byId(id).addEventListener("click", () => {
     if (S && !S.over) closeTop();
     else pick(byId("safe-overlay"), byId(id), () => startSafe(level), { note: "✅ Here we go!" });
@@ -107,7 +112,7 @@ for (const [level, id] of ["safe-start", "worth-start"].entries()) {
 
 export function startSafe(level = 0) {
   enter(safeMode);
-  S = { level, plan: (level ? worthPlan : safePlan)(Math.random), n: 0, right: 0, streak: 0, longest: 0, results: [], question: null, answered: false, over: false };
+  S = { level, plan: (level === 1 ? worthPlan : safePlan)(Math.random), n: 0, right: 0, streak: 0, longest: 0, results: [], question: null, answered: false, over: false };
   setTitle("Safe or not?", `Level ${level + 1} · ${SAFE_LEVELS[level].name}`, homeIcon("safe"));
   byId("play-rules-btn").setAttribute("aria-label", "How Safe or not? works");
   askSafe();
@@ -121,7 +126,7 @@ const drawArrows = (arrows) => { board.ink = { arrows, marks: [] }; board.showIn
 
 function askSafe() {
   S.answered = false;
-  S.question = (S.level ? worthQuestion : safeQuestion)(Math.random, S.n, S.plan[S.n]);
+  S.question = [safeQuestion, worthQuestion, countQuestion][S.level](Math.random, S.n, S.plan[S.n]);
   const { b, target, from } = S.question;
   board.clearInk();
   board.setPieces(piecesOf(b), { animate: false });
@@ -129,7 +134,8 @@ function askSafe() {
   dots(S);
   if (S.level) {
     drawArrows([[nameOf(from), nameOf(target)]]);
-    setMessage(`Your ${word(b[from])} can take the ${word(b[target])} on ${nameOf(target)}. Is it worth it?`, "task");
+    const chance = `Your ${word(b[from])} can take the ${word(b[target])} on ${nameOf(target)}.`;
+    setMessage(S.level === 2 ? `${chance} Count every capture there. Is it worth it?` : `${chance} Is it worth it?`, "task");
   } else setMessage(`Can Black take your ${word(b[target])} on ${nameOf(target)}?`, "task");
   setControls([
     { label: S.level ? "No, leave it" : "No, it's safe", id: "safe-no", onClick: () => answerSafe(false) },
@@ -162,9 +168,10 @@ function answerSafe(yes) {
   const { target, from, takers = [], near, guard } = S.question;
   const right = yes === (S.level ? S.question.worth : takers.length > 0);
   const square = nameOf(target);
-  const why = S.level ? worthReason(S.question) : reason(S.question);
+  const why = [reason, worthReason, countReason][S.level](S.question);
   S.results.push(right);
   if (right) { S.right++; S.streak++; S.longest = Math.max(S.longest, S.streak); } else S.streak = 0;
+  if (S.level === 2) { dots(S); play(right ? "correct" : "wrong"); buzz(right ? "land" : "wrong"); showCount(right, why); return; }
   // An arrow shows the capture. The piece that looked dangerous lights up instead when it's safe.
   const taker = S.level ? guard : takers[0];
   if (taker !== undefined && taker !== null) drawArrows([...(S.level ? [[nameOf(from), square]] : []), [nameOf(taker), square]]);
@@ -172,9 +179,58 @@ function answerSafe(yes) {
   dots(S);
   play(right ? "correct" : "wrong");
   buzz(right ? "land" : "wrong");
+  sayAnswer(right, why);
+  setControls([nextButton()]);
+}
+const nextButton = () => ({ label: S.n === ROUND - 1 ? "See how you did" : "Next ➜", id: "safe-next", kind: "primary", onClick: nextSafe });
+function sayAnswer(right, why) {
   const streak = S.streak >= 3 ? ` ${S.streak} in a row!` : "";
   setMessage(right ? `✅ Right!${streak} ${why}` : coached(`Look again. ${why}`), right ? "good" : "info");
-  setControls([{ label: S.n === ROUND - 1 ? "See how you did" : "Next ➜", id: "safe-next", kind: "primary", onClick: nextSafe }]);
+}
+
+/** The whole count, in points, and why it ends where it does. */
+function countReason({ won, lost, worth, stopped }) {
+  const stop = stopped ? ` ${stopped === "w" ? "Stop there: taking again wouldn't help you." : "Black stops there: taking again wouldn't help."}` : "";
+  return `You win ${won} ${worth ? "and lose only" : "but lose"} ${lost}.${stop}`;
+}
+
+const STEP_MS = 1300; // time to see each capture and read the count
+/** Level 3's answer: the captures one by one with the points so far, then the sum. Skip goes straight to the sum. */
+function showCount(right, why) {
+  const { question } = S;
+  const { b, from, target, steps, end } = question;
+  const square = nameOf(target);
+  const run = (S.run = {}); // another run, or another question, ends this one
+  const current = () => S?.run === run && S.question === question;
+  const finishCount = () => {
+    S.run = null;
+    board.setPieces(piecesOf(end), { animate: false });
+    board.setHighlights(right ? { good: square, tick: square } : { bad: square });
+    sayAnswer(right, why);
+    setControls([{ label: "↺ See it again", id: "safe-again", onClick: () => showCount(right, why) }, nextButton()]);
+  };
+  let now = b;
+  const step = (i) => {
+    if (!current()) return;
+    if (anyOpen()) { later(300, () => step(i)); return; } // wait while a pop-up is open
+    if (i === steps.length) { finishCount(); return; }
+    const { from: at, piece, taken, won, lost } = steps[i];
+    now = [...now];
+    now[target] = piece;
+    now[at] = null;
+    board.clearInk();
+    board.setPieces(piecesOf(now), { moves: [[nameOf(at), square]] });
+    board.setHighlights({ lastMove: [nameOf(at), square] });
+    play("capture");
+    setMessage(`${piece[0] === "w" ? "Your" : "Black's"} ${word(piece)} takes the ${word(taken)}.<br><strong>You win ${won}, you lose ${lost}.</strong>`, "info");
+    later(STEP_MS, () => step(i + 1));
+  };
+  board.setPieces(piecesOf(b), { animate: false });
+  board.setHighlights({ hint: [nameOf(from), square] });
+  drawArrows([[nameOf(from), square]]);
+  setMessage(right ? "✅ Right! Let's count it." : coached("Look again. Let's count it."), right ? "good" : "info");
+  setControls([{ label: "Skip to the answer", id: "safe-skip", onClick: finishCount }]);
+  later(900, () => step(0));
 }
 
 function nextSafe() {
@@ -350,7 +406,7 @@ function finish(game, n, { levels, level, start, name, stats = [] }) {
   showResult({
     stars,
     title,
-    text: `${opened ? `Level ${level + 2} is open: ${levels[level + 1].name}${levels === SQUARE_LEVELS ? "." : ""} ` : ""}${best && before ? `A new best! It was ${before}. ` : ""}${more}`,
+    text: `${opened ? `Level ${level + 2} is open: ${levels[level + 1].name}${levels[level + 1].name.endsWith("?") ? "" : "."} ` : ""}${best && before ? `A new best! It was ${before}. ` : ""}${more}`,
     stats: [...stats, ["Best", `${Math.max(before, n)}${outOf}`]],
     secondary: [from === "learn" ? "Back to Learn" : "Done", goBackThere],
     primary: opened ? [`Play level ${level + 2}`, () => start(level + 1), { title: `Start level ${level + 2}?`, text: levels[level + 1].name }]
