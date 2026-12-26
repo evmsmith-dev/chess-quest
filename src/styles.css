@@ -1454,6 +1454,10 @@ html.big-coords .coord { font-size: 1rem; font-weight: 700; } /* nothing else is
 .route-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 #routes-overlay .route-stars-note { margin: 10px 0 2px; text-align: center; color: var(--muted); font-size: 0.95rem; }
 .route-pick { min-width: 0; min-height: 74px; padding: 5px 0; border: 2px solid transparent; border-radius: 14px; background: var(--primary-soft); color: var(--text); display: grid; justify-items: center; align-content: center; line-height: 1.1; }
+#surprise-title { margin-top: 14px; }
+.surprise-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.surprise-list .route-pick { min-height: 58px; padding: 6px 4px; }
+.surprise-list .route-pick small { text-align: center; }
 .route-pick svg { width: 26px; height: 26px; }
 .route-pick small { color: var(--primary-dark); font-size: 0.72rem; }
 .route-pick.is-next { border-color: var(--accent); }

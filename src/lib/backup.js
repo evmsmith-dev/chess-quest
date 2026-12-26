@@ -152,16 +152,17 @@ const PARTS = {
     clean: (v) => cleanMap(v, (r, id) => { const [mini, bot] = id.split(":"); return isMini(mini) && botById(bot) && isObject(r) ? { w: count(r.w) ?? 0, l: count(r.l) ?? 0, d: count(r.d) ?? 0 } : null; }, /^[a-z]{1,20}:[a-z]{1,20}$/),
     merge: (a, b) => mergeMaps(a, b, (x, y) => ({ w: Math.max(x.w, y.w), l: Math.max(x.l, y.l), d: Math.max(x.d, y.d) })),
   },
-  // Capture rush: the best points in each kind. Capture routes: stars.
+  // Capture rush: the best points in each kind. Capture routes: stars, and how many Surprise routes were solved.
   captures: {
     clean: (v) => {
       if (!isObject(v)) return null;
       return {
         rush: { moves: count(v.rush?.moves, 1000) ?? 0, timed: count(v.rush?.timed, 1000) ?? 0 },
         routes: cleanMap(v.routes, (stars, id) => (ROUTES.some((r) => r.id === id) && [1, 2, 3].includes(stars) ? stars : null)),
+        surprise: { easy: count(v.surprise?.easy) ?? 0, medium: count(v.surprise?.medium) ?? 0, hard: count(v.surprise?.hard) ?? 0 },
       };
     },
-    merge: (a, b) => (a && b ? { rush: mergeMaps(a.rush, b.rush, larger), routes: mergeMaps(a.routes, b.routes, larger) } : a ?? b),
+    merge: (a, b) => (a && b ? { rush: mergeMaps(a.rush, b.rush, larger), routes: mergeMaps(a.routes, b.routes, larger), surprise: mergeMaps(a.surprise, b.surprise, larger) } : a ?? b),
   },
   // Safe or not? and Find the square: the best of each.
   quick: {

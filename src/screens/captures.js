@@ -10,8 +10,9 @@ import { buzz } from "../ui/haptics.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import {
   ROUTES, RUSH_MOVES, RUSH_MS, VALUE, bringBack, captureRecord, finishRoute, finishTurn, indexOf, movesFrom, nameOf, newRush, nextRoute,
-  piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush, starGoals,
+  piecesOf, playAnswer, playRush, routeStars, routeState, routeTargets, rushStars, safeCaptures, saveRoute, saveRush, saveSurprise, starGoals, surprisesSolved,
 } from "../lib/captures.js";
+import { SURPRISES, surpriseRoute } from "../lib/surprise.js";
 
 const byId = (id) => document.getElementById(id);
 const word = (code) => PIECE_WORD[code[1]];
@@ -21,7 +22,8 @@ const piecesLeft = (n) => (n === 1 ? "One piece left." : `${Count(n)} pieces lef
 const starRow = (n) => `<span class="star-row" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<img src="icons/home/star.svg" alt="" class="bot-img${i <= n ? "" : " is-dim"}">`).join("")}</span>`;
 
 let R = null; // the rush on screen
-let G = null; // the route on screen: { route, path, hints, solved }
+let G = null; // the route on screen: { route, path, hints, solved, counted }
+let lastKind = "medium"; // of Surprise route
 let ticker = null;
 
 export const inCaptures = () => Boolean(R || G);
@@ -246,41 +248,62 @@ function endRush() {
 export function openRoutes() {
   const { routes } = captureRecord();
   const next = G && !G.solved ? G.route : nextRoute(routes);
-  const finished = ROUTES.every((r) => routes[r.id] === 3) && next !== G?.route; // nothing left to point at
+  const going = Boolean(G && !G.solved);
+  const finished = !going && ROUTES.every((r) => routes[r.id] === 3); // nothing left to point at, so the big button is a surprise
   byId("route-list").innerHTML = ROUTES.map((r, i) => {
     const stars = routes[r.id] || 0;
     return `<button type="button" class="route-pick${stars ? " is-done" : ""}${r === next && !finished ? " is-next" : ""}" data-route="${r.id}" aria-label="Route ${i + 1}, ${PIECE_WORD[r.piece]}${stars ? `, ${stars} of 3 stars` : ""}">${pieceSvg(`w${r.piece}`)}<strong>${i + 1}</strong><small aria-hidden="true">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</small></button>`;
   }).join("");
-  const n = ROUTES.indexOf(next) + 1;
-  byId("route-go").textContent = G && !G.solved ? `Back to route ${n}` : `Play route ${n}${finished ? " again" : ""}`;
-  byId("route-go").dataset.route = next.id;
+  byId("surprise-list").innerHTML = Object.entries(SURPRISES).map(([kind, { name, pieces }]) => `<button type="button" class="route-pick" data-surprise="${kind}"><strong>${name}</strong> <small>${pieces}</small></button>`).join("");
+  const solved = surprisesSolved();
+  byId("surprise-note").hidden = !solved;
+  byId("surprise-note").textContent = `Surprise routes solved: ${solved}`;
+  const go = byId("route-go");
+  delete go.dataset.route;
+  delete go.dataset.surprise;
+  if (finished) {
+    go.textContent = `Surprise route: ${SURPRISES[lastKind].name}`;
+    go.dataset.surprise = lastKind;
+  } else {
+    const n = ROUTES.indexOf(next) + 1;
+    go.textContent = !going ? `Play route ${n}` : n ? `Back to route ${n}` : "Back to your surprise route";
+    go.dataset.route = n ? next.id : "going";
+  }
   chosen = false;
   clearTimeout(starting);
   openOverlay("routes-overlay", { focus: "#route-go" });
 }
 byId("routes-overlay").addEventListener("click", (e) => {
-  const id = e.target.closest("[data-route]")?.dataset.route;
-  if (!id || chosen) return;
+  const { route: id, surprise: kind } = e.target.closest("[data-route], [data-surprise]")?.dataset || {};
+  if (!(id || kind) || chosen) return;
   // As in Capture rush: the one that's tapped lights up for a moment before it starts.
   chosen = true;
-  for (const el of byId("route-list").children) {
+  for (const el of byId("routes-overlay").querySelectorAll(".route-pick")) {
     el.classList.remove("is-next");
-    el.classList.add(el.dataset.route === id ? "is-chosen" : "is-passed");
+    el.classList.add((kind ? el.dataset.surprise === kind : el.dataset.route === id) ? "is-chosen" : "is-passed");
   }
-  byId("route-go").textContent = `✅ Route ${ROUTES.findIndex((r) => r.id === id) + 1}, here we go!`;
+  byId("route-go").textContent = `✅ ${kind || id === "going" ? "Surprise route" : `Route ${ROUTES.findIndex((r) => r.id === id) + 1}`}, here we go!`;
   play("tick");
   buzz("tap");
   starting = setTimeout(() => {
     if (!chosen || byId("routes-overlay").hidden) return; // it was closed meanwhile
-    closeTopThen(() => { if (G?.route.id !== id || G.solved) startRoute(id); }); // the one on screen goes on where it was
+    closeTopThen(() => {
+      if (kind) startSurprise(kind);
+      else if (id !== "going" && (G?.route.id !== id || G.solved)) startRoute(id); // the one on screen goes on where it was
+    });
   }, 600);
 });
 
-export function startRoute(id) {
-  const route = ROUTES.find((r) => r.id === id);
+export const startRoute = (id) => begins(ROUTES.find((r) => r.id === id));
+/** A new one each time, with another piece than the one before. */
+function startSurprise(kind) {
+  lastKind = kind;
+  begins(surpriseRoute(kind, Math.random, G?.route.piece));
+}
+function begins(route) {
   enter(routeMode);
-  G = { route, path: [], hints: 0, hinted: new Set(), solved: false };
-  setTitle("Capture routes", `Route ${ROUTES.indexOf(route) + 1} of ${ROUTES.length}`, homeIcon("route"));
+  G = { route, path: [], hints: 0, hinted: new Set(), solved: false, counted: false };
+  setTitle("Capture routes", route.surprise ? `Surprise · ${SURPRISES[route.surprise].name}` : `Route ${ROUTES.indexOf(route) + 1} of ${ROUTES.length}`, homeIcon("route"));
   byId("play-rules-btn").setAttribute("aria-label", "All routes");
   show(routeState(route).b, { animate: false });
   board.setMovable("w");
@@ -298,14 +321,14 @@ function drawRoute() {
   board.updateLabels();
   setTaskDots(total, path.length, stops.map((_, i) => i < path.length));
   byId("task-dots").setAttribute("aria-label", `${path.length} of ${total} pieces taken`);
-  // After the last one: any that was skipped.
+  // After the last one: any that was skipped, and then a surprise.
   const { routes } = captureRecord();
-  const next = ROUTES[ROUTES.indexOf(route) + 1] || ROUTES.find((r) => r !== route && !routes[r.id]);
-  const starsLost = solved && routeStars(G.hints) < 3;
+  const next = !route.surprise && (ROUTES[ROUTES.indexOf(route) + 1] || ROUTES.find((r) => r !== route && !routes[r.id]));
+  const starsLost = solved && !route.surprise && routeStars(G.hints) < 3;
   setControls([
     starsLost ? { label: "↺ Try again", id: "route-again", onClick: () => startRoute(route.id) }
       : { label: "↶ Step back", id: "route-back", disabled: !path.length, onClick: stepBack },
-    ...(solved ? [next ? { label: "Next route ➜", id: "route-next", kind: "primary", onClick: () => startRoute(next.id) } : { label: "🎯 Challenges", id: "route-next", kind: "primary", onClick: () => backTo("challenges") }]
+    ...(solved ? [next ? { label: "Next route ➜", id: "route-next", kind: "primary", onClick: () => startRoute(next.id) } : { label: route.surprise ? "Next surprise ➜" : "Surprise route ➜", id: "route-next", kind: "primary", onClick: () => startSurprise(route.surprise || lastKind) }]
       : [{ label: "💡 Hint", id: "ctl-hint", onClick: routeHint }]),
   ]);
 }
@@ -367,6 +390,14 @@ function routeHint() {
 
 function solvedRoute() {
   board.setMovable(null);
+  if (G.route.surprise) {
+    const solved = G.counted ? surprisesSolved() : saveSurprise(G.route.surprise); // once, even after stepping back
+    G.counted = true;
+    play("win");
+    buzz("win");
+    setMessage(`✅ <strong>You found the route!</strong> ${Count(G.path.length)} moves, ${COUNT[G.path.length]} pieces. Surprise routes solved: ${solved}.`, "good");
+    return;
+  }
   const stars = routeStars(G.hints);
   const { routes } = captureRecord();
   const wasDone = ROUTES.every((r) => routes[r.id]);
