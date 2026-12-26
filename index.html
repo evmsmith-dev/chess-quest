@@ -724,13 +724,15 @@
       <h2 id="safe-heading"><img class="heading-icon" src="icons/home/safe.svg" alt="" width="28" height="28"> Safe or not?</h2>
       <p id="safe-how"><strong>Level 1:</strong> one of your pieces lights up. Can a black piece take it? Look along the rows, columns and diagonals, and watch for knights.</p>
       <div id="worth-how" hidden>
-        <p><strong>Level 2:</strong> you can take a piece, but Black may take back. Do you win more points than you lose?</p>
+        <p id="worth-text"><strong>Level 2:</strong> you can take a piece, but Black may take back. Do you win more points than you lose?</p>
+        <p id="count-text"><strong>Level 3:</strong> several pieces can take on the same square. Count each capture in turn. Do you come out ahead? Either side can stop when it wants, and a piece may be waiting behind another.</p>
         <h3 id="worth-values-title" class="pick-title">What each piece is worth</h3>
         <ul id="worth-values" class="rush-values" aria-labelledby="worth-values-title"></ul>
       </div>
       <div class="menu-list">
         <button type="button" id="safe-start" class="menu-item"><span class="level-name"></span><small></small></button>
         <button type="button" id="worth-start" class="menu-item"><span class="level-name"></span><small></small></button>
+        <button type="button" id="count-start" class="menu-item"><span class="level-name"></span><small></small></button>
       </div>
     </div>
   </div>

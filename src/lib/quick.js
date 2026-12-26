@@ -7,7 +7,7 @@ export const ROUND = 10; // questions, or squares to find
 export const SQUARES_MS = 30000;
 /** Right answers for one, two and three stars. Guessing at Safe or not? gets about five. */
 export const QUICK_GOALS = {
-  safe: [6, 8, 10], worth: [6, 8, 10],
+  safe: [6, 8, 10], worth: [6, 8, 10], count: [6, 8, 10],
   squares: [5, 8, 10], squaresTimed: [5, 10, 15],
   blind: [5, 8, 10], blindTimed: [4, 8, 12],
   flip: [5, 8, 10], flipTimed: [3, 6, 10],
@@ -16,7 +16,7 @@ export const quickStars = (game, n) => QUICK_GOALS[game].filter((goal) => n >= g
 
 /** The levels of each game, and what each one is saved under. Two stars on one, in any of its kinds, open the next. */
 export const STARS_TO_OPEN = 2; // three meant 10 out of 10, which could keep a young player on level 1 for good
-export const SAFE_LEVELS = [{ name: "Can it be taken?", games: ["safe"] }, { name: "Is it worth it?", games: ["worth"] }];
+export const SAFE_LEVELS = [{ name: "Can it be taken?", games: ["safe"] }, { name: "Is it worth it?", games: ["worth"] }, { name: "Count it out", games: ["count"] }];
 export const SQUARE_LEVELS = [
   { name: "With labels", games: ["squares", "squaresTimed"] },
   { name: "No labels", games: ["blind", "blindTimed"] },
