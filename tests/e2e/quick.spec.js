@@ -77,6 +77,8 @@ test("two stars open the next level, and the end screen goes straight to it", as
   await page.locator("#safe-btn").click();
   await expect(page.locator("#worth-start")).toBeDisabled();
   await expect(page.locator("#worth-start")).toContainText("Get two stars on level 1 to open it");
+  await expect(page.locator("#count-start")).toBeDisabled();
+  await expect(page.locator("#count-start")).toContainText("Get two stars on level 2 to open it");
   await page.locator("#safe-start").click();
   for (let i = 0; i < 10; i++) {
     await expect(page.locator("#safe-yes")).toBeVisible();
@@ -121,7 +123,57 @@ test("Is it worth it?: ten questions, with the points in every explanation", asy
     await page.locator("#safe-next").click();
   }
   await expect(page.locator("#result-title")).toHaveText("9 of 10 right");
+  await expect(page.locator("#result-text")).toContainText("Level 3 is open: Count it out.");
   expect(await saved(page)).toMatchObject({ safe: 10, worth: 9 });
+});
+
+test("Count it out: ten questions, and the answer plays the captures with the points", async ({ page }) => {
+  await openApp(page, { storage: { quick: { ...DONE, worth: 8 } } });
+  await openGame(page, "#safe-btn", "#count-start");
+  await expect(page.locator("#play-sub")).toHaveText("Level 3 · Count it out");
+  const fits = async () => expect(await page.evaluate(() => { const s = document.querySelector(".side-col"); return [Math.max(0, s.scrollHeight - s.clientHeight - 1), Math.max(0, document.documentElement.scrollWidth - innerWidth)]; })).toEqual([0, 0]);
+  for (let i = 0; i < 10; i++) {
+    await expect(message(page)).toContainText(/Your \w+ can take the \w+ on [a-h][1-8]\. Count every capture there\. Is it worth it\?/);
+    await fits();
+    const { pieces, lit } = await page.evaluate(() => ({
+      pieces: [...document.querySelectorAll("#board .piece:not(.leaving)")].map((p) => [p.dataset.on, p.dataset.piece]),
+      lit: [...document.querySelectorAll("#board .sq.is-hint")].map((s) => s.dataset.square),
+    }));
+    const b = Array(64).fill(null);
+    for (const [on, code] of pieces) b[indexOf(on)] = code;
+    const [from, to] = lit.map(indexOf).sort((x) => (b[x][0] === "w" ? -1 : 1));
+    const worth = worthOf(b, from, to) > 0;
+    const wrong = i === 4;
+    await page.locator(worth !== wrong ? "#safe-yes" : "#safe-no").click();
+    await expect(message(page)).toContainText(wrong ? "Look again. Let's count it." : "Right! Let's count it.");
+    if (i < 2) { // watched to the end, then once more
+      await page.clock.runFor(1000);
+      await expect(message(page)).toContainText(/Your \w+ takes the \w+\.\s*You win \d, you lose 0\./);
+      await fits();
+      await page.clock.runFor(9000);
+      await expect(page.locator("#safe-next")).toBeVisible();
+      await page.locator("#safe-again").click();
+      await expect(page.locator("#board .piece:not(.leaving)")).toHaveCount(pieces.length);
+    }
+    await page.locator("#safe-skip").click();
+    await expect(message(page)).toContainText(worth ? /You win \d+ and lose only \d+\./ : /You win \d+ but lose \d+\./);
+    await fits();
+    await page.clock.runFor(3000); // nothing goes on playing after a skip
+    await expect(page.locator("#safe-next")).toBeVisible();
+    if (i === 0) { // the ? explains this level only
+      await page.locator("#play-rules-btn").click();
+      await expect(page.locator("#count-text")).toBeVisible();
+      await expect(page.locator("#worth-values li")).toHaveCount(5);
+      await expect(page.locator("#worth-text, #safe-how, #safe-start, #worth-start")).toHaveCount(4);
+      for (const id of ["#worth-text", "#safe-how", "#safe-start", "#worth-start"]) await expect(page.locator(id)).toBeHidden();
+      await page.locator("#count-start").click();
+      await expect(page.locator("#safe-overlay")).toBeHidden();
+    }
+    await page.locator("#safe-next").click();
+  }
+  await expect(page.locator("#result-title")).toHaveText("9 of 10 right");
+  await expect(page.locator("#result-primary")).toHaveText("Play again");
+  expect(await saved(page)).toMatchObject({ safe: 10, worth: 8, count: 9 });
 });
 
 test("Find the square, levels 2 and 3: no labels until a miss, and then the board turned around", async ({ page }) => {
