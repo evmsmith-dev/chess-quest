@@ -1,7 +1,7 @@
 // Challenges and the daily puzzle: find the best move, then the next one, until the line ends.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
-import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
 import { puzzleGoal } from "../lib/puzzle-goal.js";
 import { openOverlay, openScreen, currentScreen, backTo, backToHome } from "../ui/overlays.js";
@@ -465,12 +465,12 @@ const mode = {
   },
   onIllegal(from, to) {
     if (!P) return;
-    const reason = explainIllegal(P.game.fen(), from, to);
+    const reason = explainMove(P.game.fen(), from, to);
     if (reason) { play("illegal"); setMessage(reason, "info"); }
   },
   onTap(square) {
-    const piece = P?.game.get(square);
-    if (piece && piece.color !== P.color) setMessage(`You're playing ${P.color === "w" ? "White" : "Black"} in this puzzle.`, "info");
+    const piece = P && !P.locked && P.game.get(square);
+    if (piece && piece.color !== P.color && !exploreTheirs(P.game.fen(), square)) setMessage(`You're playing ${P.color === "w" ? "White" : "Black"} in this puzzle.`, "info");
   },
   leave() {},
 };

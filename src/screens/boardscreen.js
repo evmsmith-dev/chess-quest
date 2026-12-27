@@ -6,11 +6,12 @@ import { iconLabel } from "../ui/lineicons.js";
 import { Board, pieceSvg } from "../ui/board.js";
 import { openOverlay, closeTop, isOpen } from "../ui/overlays.js";
 import { askStart } from "../ui/confirm.js";
-import { setting, onSettingsChange } from "../lib/settings.js";
+import { setting, boardHelp, onSettingsChange } from "../lib/settings.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { coachFace } from "../ui/faces.js";
-import { Chess, piecesFromFen, checkSquare, capturedPieces, materialBalance, materialReach } from "../chess/rules.js";
+import { reachOf, whyNot } from "../lib/explore.js";
+import { Chess, piecesFromFen, checkSquare, explainIllegal, capturedPieces, materialBalance, materialReach } from "../chess/rules.js";
 
 const byId = (id) => document.getElementById(id);
 let mode = null;
@@ -26,8 +27,9 @@ export const board = new Board(byId("board"), {
     mode?.onMove?.(from, to);
   },
   onIllegal: (from, to, how) => mode?.onIllegal?.(from, to, how),
-  onTap: (square) => {
+  onTap: (square, how) => {
     if (view !== null || confirming) { cancelConfirm(); stopViewing(true); return; }
+    if (how?.again) return;
     mode?.onTap?.(square);
   },
   canDrag: () => setting("dragMoves"),
@@ -37,6 +39,7 @@ applyView();
 onSettingsChange((settings, changes) => {
   applyView();
   drawMaterial();
+  if (!boardHelp("tapExplore")) board.clearAnswer();
   if ("arrows" in changes) { if (!settings.arrows) { stopDrawing(); board.clearInk(); } mode?.redraw?.(); }
 });
 
@@ -47,6 +50,7 @@ onSettingsChange((settings, changes) => {
 export function useMode(handlers) {
   stopDrawing();
   board.clearInk();
+  board.clearAnswer();
   cancelConfirm();
   stopViewing(false);
   live = null;
@@ -68,6 +72,36 @@ export function useMode(handlers) {
   board.setGoal();
   board.setHighlights();
 }
+
+/** The words for a move that isn't allowed (explainIllegal()), with the reason drawn on the board too. */
+export function explainMove(fen, from, to) {
+  const reason = explainIllegal(fen, from, to);
+  if (reason && boardHelp("tapExplore")) board.showWhy(whyNot(fen, from, to));
+  return reason;
+}
+
+/** Shows where the other side's piece on `square` can go. False if there's nothing to show, or it's switched off. */
+export function exploreTheirs(fen, square) {
+  const reach = boardHelp("tapExplore") && board.movable ? reachOf(fen, square) : null; // only on your turn
+  if (!reach) return false;
+  board.showReach(reach);
+  const el = byId("message");
+  beforeReach = { html: el.innerHTML, name: el.className, text: reach.text };
+  setMessage(reach.text, "info");
+  buzz("tap");
+  return true;
+}
+let beforeReach = null; // the message comes back with the next tap: in a lesson it says what to do
+board.onAnswerGone = () => {
+  const el = byId("message");
+  if (beforeReach && el.textContent === beforeReach.text) {
+    el.innerHTML = beforeReach.html;
+    el.className = beforeReach.name;
+    el.hidden = !beforeReach.html;
+    fitMessage();
+  }
+  beforeReach = null;
+};
 
 export const activeMode = () => mode;
 export function leaveMode(handlers) {
@@ -286,7 +320,7 @@ function markFlying() {
 /** Captured pieces, "+5" by the leader, and the material bar: for the game, or for the move being looked back at. */
 function drawMaterial() {
   const el = byId("material-bar");
-  el.hidden = !players || !setting("materialBar");
+  el.hidden = !players || !boardHelp("materialBar");
   byId("play").classList.toggle("has-material", !el.hidden);
   if (!players) return;
   const { top, bottom, you } = players;

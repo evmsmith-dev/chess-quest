@@ -90,6 +90,7 @@ export class Board {
     this.marks = {};
     this.goal = []; // a mini game's goal squares
     this.onCapture = null; // (piece element, its code): draws the captured piece on its way to the bar
+    this.onAnswerGone = null; // what was shown by showReach() or showWhy() has been put away
     this.tickEl = null;
     this.checked = null; // the king last shown in check
     this.numberEls = []; // the little numbers on premoves
@@ -98,6 +99,8 @@ export class Board {
     this.ink = noInk(); // the player's own arrows and marks
     this.drawing = false; // the pencil is on: strokes draw, and pieces can't move
     this.stroke = null; // the one being drawn: { from, to, pointerId }
+    this.reach = null; // "Tap to explore": where the other side's piece can go (reachOf() in explore.js)
+    this.why = noInk(); // and what's drawn when a move isn't allowed (whyNot())
 
     el.classList.add("board");
     el.setAttribute("role", "group");
@@ -111,7 +114,9 @@ export class Board {
     this.inkEl.setAttribute("class", "ink");
     this.inkEl.setAttribute("aria-hidden", "true");
     this.inkEl.setAttribute("preserveAspectRatio", "none");
-    el.append(this.squaresEl, this.layer, this.inkEl);
+    this.whyEl = this.inkEl.cloneNode(); // under the pieces, so a pinned piece stays clear
+    this.whyEl.setAttribute("class", "why");
+    el.append(this.squaresEl, this.whyEl, this.layer, this.inkEl);
     this.squareEls = {};
     for (let rank = 7; rank >= 0; rank--) {
       for (let file = 0; file < 8; file++) {
@@ -252,8 +257,11 @@ export class Board {
     const mover = moves.length === 1 ? next.get(moves[0][1]) : null;
     for (const pieceEl of old.values()) this.takeOff(pieceEl, animate, mover);
     this.pieceEls = next;
+    const squares = Object.keys(pieces);
+    const moved = squares.length !== Object.keys(this.pieces).length || squares.some((s) => pieces[s] !== this.pieces[s]);
     this.pieces = { ...pieces };
     if (this.selected && !pieces[this.selected]) this.deselect();
+    if (moved) this.clearAnswer();
     this.showInk(); // arrows stop short of pieces
     this.updateLabels();
     // Let the layout settle before transitions come back on.
@@ -294,7 +302,7 @@ export class Board {
     for (const [square, button] of Object.entries(this.squareEls)) {
       const code = this.pieces[square];
       const drawn = [this.ink.marks.includes(square) && "marked", ...this.ink.arrows.filter(([from]) => from === square).map(([, to]) => `arrow to ${to}`)];
-      const extra = [this.marks[square]?.label, this.goal.includes(square) && "goal square", ...drawn].filter(Boolean).join(", ");
+      const extra = [this.marks[square]?.label, this.goal.includes(square) && "goal square", this.reach?.go.includes(square) && "their piece can go here", this.reach?.takes.includes(square) && "their piece could take this", this.reach?.guards.includes(square) && "their pawn takes here", this.why.marks.includes(square) && "in the way", ...drawn].filter(Boolean).join(", ");
       button.setAttribute("aria-label", `${square}${code ? `, ${pieceName(code)}` : ""}${extra ? `, ${extra}` : ""}`);
     }
   }
@@ -378,6 +386,42 @@ export class Board {
     });
   }
 
+  // ---------- Tap to explore ----------
+
+  /** Shows where the other side's piece can go, until the next tap or move. */
+  showReach(reach) {
+    this.clearAnswer();
+    this.reach = reach;
+    this.drawAnswer();
+  }
+
+  /** Draws why a move isn't allowed: { arrows, marks }, until the next tap or move. */
+  showWhy(why) {
+    this.clearAnswer();
+    this.why = why;
+    this.drawAnswer();
+  }
+
+  clearAnswer() {
+    if (!this.reach && !hasInk(this.why)) return;
+    this.reach = null;
+    this.why = noInk();
+    this.drawAnswer();
+    this.onAnswerGone?.();
+  }
+
+  drawAnswer() {
+    const { from, go = [], takes = [], guards = [] } = this.reach || {};
+    for (const [square, button] of Object.entries(this.squareEls)) {
+      button.classList.toggle("is-theirs", square === from);
+      button.classList.toggle("their-go", go.includes(square));
+      button.classList.toggle("their-take", takes.includes(square));
+      button.classList.toggle("their-guard", guards.includes(square));
+    }
+    this.showInk();
+    this.updateLabels();
+  }
+
   // ---------- The pencil ----------
 
   /** Turns drawing on or off. What's drawn stays. */
@@ -386,6 +430,7 @@ export class Board {
     this.endStroke();
     this.cancelDrag();
     this.deselect();
+    this.clearAnswer();
     this.el.classList.toggle("is-drawing", on);
   }
 
@@ -413,8 +458,10 @@ export class Board {
     const s = this.stroke;
     // An arrow shows while it's being drawn.
     const ink = s?.to && s.to !== s.from ? { ...this.ink, arrows: [...this.ink.arrows.filter(([a, b]) => a !== s.from || b !== s.to), [s.from, s.to]] } : this.ink;
-    this.inkEl.setAttribute("viewBox", inkViewBox(this.tilted));
-    this.inkEl.innerHTML = hasInk(ink) ? inkShapes(ink, { coords: (square) => this.coords(square), tilted: this.tilted, pieceOn: (square) => Boolean(this.pieces?.[square]) }) : "";
+    for (const [el, what] of [[this.inkEl, ink], [this.whyEl, this.why]]) {
+      el.setAttribute("viewBox", inkViewBox(this.tilted));
+      el.innerHTML = hasInk(what) ? inkShapes(what, { coords: (square) => this.coords(square), tilted: this.tilted, pieceOn: (square) => Boolean(this.pieces?.[square]) }) : "";
+    }
   }
 
   // ---------- Selecting and moving ----------
@@ -426,6 +473,7 @@ export class Board {
 
   select(square, { quiet = false } = {}) {
     this.deselect();
+    this.clearAnswer();
     this.selected = square;
     this.targets = this.getTargets(square) || [];
     this.squareEls[square].classList.add("is-selected");
@@ -485,7 +533,9 @@ export class Board {
       this.select(square);
       return "select";
     }
-    this.onTap(square, { keyboard });
+    const again = this.reach?.from === square; // the same piece again puts it away
+    this.clearAnswer();
+    this.onTap(square, { keyboard, again });
     return "tap";
   }
 

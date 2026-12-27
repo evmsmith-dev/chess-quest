@@ -1,9 +1,9 @@
 // The Second chances screen: positions from your own reviewed games, to find the better move you
 // missed. src/lib/second.js keeps the cards and decides when each comes back.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen } from "../chess/rules.js";
 import { parseUci } from "../lib/tasks.js";
 import { ROUND_SIZE, dueCards, settleCard, removeCard, secondStatus } from "../lib/second.js";
-import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult } from "./boardscreen.js";
 import { createHinter } from "./hints.js";
 import { openScreen, currentScreen, backTo } from "../ui/overlays.js";
 import { withKing } from "../ui/board.js";
@@ -222,8 +222,9 @@ const mode = {
   },
   onIllegal(from, to) {
     if (!S || S.locked) return;
-    const reason = explainIllegal(S.game.fen(), from, to);
+    const reason = explainMove(S.game.fen(), from, to);
     if (reason) { play("illegal"); setMessage(reason, "info"); }
   },
+  onTap(square) { if (S && !S.locked) exploreTheirs(S.game.fen(), square); },
   leave() {},
 };

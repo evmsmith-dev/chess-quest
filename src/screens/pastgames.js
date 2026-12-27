@@ -5,7 +5,7 @@
 // never changes the rating, badges or Second chances: those counted when the game was played.
 // ♟ Play from here starts a practice game at the moment on the board (playFromHere in game.js).
 import { liveCoach } from "../ui/characters.js";
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
 import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
 import { lessonReminders, lessonWords } from "../lib/habits.js";
@@ -19,7 +19,7 @@ import { openScreen, openOverlay, closeTopThen } from "../ui/overlays.js";
 import { readJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
+import { board, useMode, explainMove, setTitle, setMessage, setControls, setBars, checkDots, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { findMoments } from "./review.js";
 import { playFromHere } from "./game.js";
 import { confirm } from "../ui/confirm.js";
@@ -614,7 +614,7 @@ const mode = {
   },
   onIllegal(from, to) {
     if (!W?.trying) return;
-    const reason = explainIllegal(W.game2.fen(), from, to);
+    const reason = explainMove(W.game2.fen(), from, to);
     if (reason) { play("illegal"); say(reason, "info"); }
   },
   onTap() { if (W?.playing) pause(); },

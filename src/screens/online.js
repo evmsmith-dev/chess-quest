@@ -2,8 +2,8 @@
 // (or a link); the other joins with it. Moves go through the backend (Firebase, or the local
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { Chess, targetsFor, animationFor, checkSquare, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { formatClock, clockHtml, showClocks, lowTimeWarning } from "../lib/clock.js";
 import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
@@ -348,7 +348,7 @@ const mode = {
       buzz("wrong");
       return;
     }
-    const reason = explainIllegal(O.game.fen(), from, to);
+    const reason = explainMove(O.game.fen(), from, to);
     if (reason) { setMessage(reason, "info"); play("illegal"); buzz("wrong"); }
   },
   onTap(square) {
@@ -359,7 +359,7 @@ const mode = {
       return;
     }
     if (O.game.turn() !== O.color) setMessage("Waiting for your opponent's move…", "info");
-    else if (piece && piece.color !== O.color) setMessage(`You play ${O.color === "w" ? "White" : "Black"}.`, "info");
+    else if (piece && piece.color !== O.color && !exploreTheirs(O.game.fen(), square)) setMessage(`You play ${O.color === "w" ? "White" : "Black"}.`, "info");
   },
   leave() {},
 };

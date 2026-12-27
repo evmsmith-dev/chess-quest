@@ -842,6 +842,13 @@ button.mv { font: inherit; font-weight: 600; color: inherit; background: none; b
 .sq.is-target::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(20, 60, 30, 0.32); pointer-events: none; z-index: 3; }
 .sq.is-capture::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; box-shadow: inset 0 0 0 calc(var(--ring, 5px)) rgba(20, 60, 30, 0.35); pointer-events: none; z-index: 3; }
 .sq.dots-off::after { display: none; }
+/* Tap to explore: where the other side's piece can go. Diamonds, so they aren't taken for your own dots,
+   and a white edge, so the blue shows on every board. */
+.sq.is-theirs::before { background: rgba(23, 70, 201, 0.55); }
+.sq.their-go::after, .sq.their-take::after, .sq.their-guard::after { content: ""; position: absolute; pointer-events: none; z-index: 3; box-sizing: border-box; }
+.sq.their-go::after { inset: 35%; background: #1746c9; border: 2px solid #fff; border-radius: 3px; transform: rotate(45deg); }
+.sq.their-take::after { inset: 2%; border-radius: 50%; border: 2px solid #fff; box-shadow: inset 0 0 0 4px #1746c9, inset 0 0 0 5.5px #fff; }
+.sq.their-guard::after { inset: 27%; border-radius: 50%; border: 3px dashed #fff; background: rgba(23, 70, 201, 0.7); }
 .sq.has-star { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffc83d' stroke='%23a06d00' stroke-width='1.2' stroke-linejoin='round' d='M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z'/%3E%3C/svg%3E"); }
 .coord { position: absolute; font-size: clamp(10px, 2.9cqw, 15px); font-weight: 700; line-height: 1; pointer-events: none; }
 .board { container-type: inline-size; }
@@ -941,7 +948,7 @@ html.no-coords .coord { display: none; }
 .toggle + .toggle { border-top: 1px solid color-mix(in srgb, var(--muted) 20%, transparent); }
 /* A switch that only matters while the one above it is on. */
 .toggle.is-sub { padding-left: 14px; }
-.toggle:has(input:not(:checked)) + .toggle.is-sub { display: none; }
+.toggle:has(input:not(:checked)) + .toggle.is-sub:not(.is-main ~ *), .toggle.is-main:has(input:not(:checked)) ~ .toggle.is-sub { display: none; }
 .toggle small { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
 /* An on/off switch: gray with the knob on the left, green with the knob on the right. */
 .toggle input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 50px; height: 30px; margin: 0; border-radius: 15px; background: var(--switch-off); cursor: pointer; transition: background 0.18s; --switch-off: #6f857b; }
@@ -1552,6 +1559,13 @@ html.big-coords .coord { font-size: 1rem; font-weight: 700; } /* nothing else is
 .ink .ink-line.ink-edge { stroke-width: 3.2; } .ink .ink-line.ink-fill { stroke-width: 2.2; }
 .ink .ink-mark.ink-edge { stroke-width: 2; } .ink .ink-mark.ink-fill { stroke-width: 1.1; }
 .ink .ink-head.ink-edge { stroke-width: 1.3; fill: #4a2300; } .ink .ink-head.ink-fill { stroke-width: 0.3; fill: #ff9d2e; }
+/* Why a move isn't allowed: red with a white edge, under the pieces. */
+.why { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
+.why path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.why .ink-edge { stroke: #fff; stroke-width: 3.4; } .why .ink-fill { stroke: #c81e1e; stroke-width: 2; }
+.why .ink-head.ink-edge { stroke-width: 1.6; fill: #fff; } .why .ink-head.ink-fill { stroke-width: 0.3; fill: #c81e1e; }
+.why g { animation: why-in 0.25s ease-out; }
+@keyframes why-in { from { opacity: 0; } }
 #play.is-viewing .ink { display: none; } /* they belong to the game as it is now */
 #play.is-drawing .board-wrap { outline: 3px solid var(--accent); outline-offset: 5px; border-radius: 4px; }
 .board.is-drawing .sq { cursor: crosshair; }
