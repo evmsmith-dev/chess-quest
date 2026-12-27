@@ -189,16 +189,21 @@ function sayAnswer(right, why) {
 }
 
 /** The whole count, in points, and why it ends where it does. */
-function countReason({ won, lost, worth, stopped }) {
-  const stop = stopped ? ` ${stopped === "w" ? "Stop there: taking again wouldn't help you." : "Black stops there: taking again wouldn't help."}` : "";
-  return `You win ${won} ${worth ? "and lose only" : "but lose"} ${lost}.${stop}`;
+function countReason({ won, lost, worth, stopped, stop, end, target }) {
+  const sum = `You win ${won} ${worth ? "and lose only" : "but lose"} ${lost}.`;
+  if (!stop) return sum;
+  const [taker, last, guard] = [stop.taker, target, stop.guard].map((i) => word(end[i]));
+  const back = `${guard} on ${nameOf(stop.guard)} takes it back.`;
+  return stopped === "w"
+    ? `${sum} Stop there: if your ${taker} takes the ${last}, Black's ${back}`
+    : `${sum} Black stops there: if the ${taker} on ${nameOf(stop.taker)} takes your ${last}, your ${back}`;
 }
 
 const STEP_MS = 1300; // time to see each capture and read the count
 /** Level 3's answer: the captures one by one with the points so far, then the sum. Skip goes straight to the sum. */
 function showCount(right, why) {
   const { question } = S;
-  const { b, from, target, steps, end } = question;
+  const { b, from, target, steps, end, stop } = question;
   const square = nameOf(target);
   const run = (S.run = {}); // another run, or another question, ends this one
   const current = () => S?.run === run && S.question === question;
@@ -206,6 +211,7 @@ function showCount(right, why) {
     S.run = null;
     board.setPieces(piecesOf(end), { animate: false });
     board.setHighlights(right ? { good: square, tick: square } : { bad: square });
+    drawArrows(stop ? [[nameOf(stop.guard), square]] : []); // the piece that would take back is easy to miss
     sayAnswer(right, why);
     setControls([{ label: "↺ See it again", id: "safe-again", onClick: () => showCount(right, why) }, nextButton()]);
   };

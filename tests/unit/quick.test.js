@@ -92,7 +92,7 @@ test("Is it worth it? has the right answer, played out on the whole board, and t
 });
 
 test("Count it out has the right answer on the whole board, and each capture shown is a side's best", () => {
-  const seen = { yes: 0, no: 0, hidden: 0, rook: 0, morePieces: 0, long: 0 };
+  const seen = { yes: 0, no: 0, hidden: 0, rook: 0, morePieces: 0, stopw: 0, stopb: 0, long: 0 };
   const swap = (color) => (color === "w" ? "b" : "w");
   const attack = (b, target, color) => {
     const chess = new Chess();
@@ -103,7 +103,7 @@ test("Count it out has the right answer on the whole board, and each capture sho
   for (let seed = 1; seed <= 25; seed++) {
     const random = seededRandom(`count ${seed}`);
     safePlan(random).forEach((worth, n) => {
-      const { b, from, target, steps, won, lost, end, stopped, hidden } = countQuestion(random, n, worth);
+      const { b, from, target, steps, won, lost, end, stopped, stop, hidden } = countQuestion(random, n, worth);
       const where = `seed ${seed}, question ${n + 1}`;
       assert.equal(steps[0].from, from);
       assert.ok(attack(b, target, "w").length + hidden.filter((i) => b[i][0] === "w").length >= 2 && attack(b, target, "b").length + hidden.filter((i) => b[i][0] === "b").length >= 2, where);
@@ -130,6 +130,18 @@ test("Count it out has the right answer on the whole board, and each capture sho
       assert.deepEqual([now, w, l], [end, won, lost]);
       for (const [board, turn, a, c] of left) assert.equal(played(board, turn), turn === "w" ? won - lost - (a - c) : a - c - (won - lost), where);
       assert.equal(stopped, attack(end, target, color).length ? color : null);
+      // "If the queen takes your rook, your queen takes it back": both can, and going on doesn't win anything.
+      assert.equal(Boolean(stop), Boolean(stopped));
+      if (stop) {
+        assert.ok(attack(end, target, color).includes(stop.taker), where);
+        const next = [...end];
+        next[target] = end[stop.taker];
+        next[stop.taker] = null;
+        assert.ok(attack(next, target, swap(color)).includes(stop.guard), where);
+        assert.equal(next[stop.guard], end[stop.guard], "it's still where the arrow starts");
+        assert.ok(VALUE[end[stop.taker][1]] >= VALUE[end[target][1]] && played(next, swap(color)) >= VALUE[end[target][1]], where);
+        seen[`stop${color}`]++;
+      }
       assert.equal(won > lost, worth, where);
       assert.notEqual(won, lost);
       seen[worth ? "yes" : "no"]++;
@@ -140,7 +152,7 @@ test("Count it out has the right answer on the whole board, and each capture sho
     });
   }
   // A rook for a smaller piece can be right, and having more pieces there can still be wrong: no shortcut gives it away.
-  assert.ok(seen.yes > 90 && seen.no > 90 && seen.hidden === 75 && seen.rook > 25 && seen.morePieces > 25 && seen.long > 40, JSON.stringify(seen));
+  assert.ok(seen.yes > 90 && seen.no > 90 && seen.hidden === 75 && seen.rook > 25 && seen.morePieces > 25 && seen.long > 40 && seen.stopw > 10 && seen.stopb > 10, JSON.stringify(seen));
 });
 
 test("two stars open the next level, in either kind of game, and never skip one", () => {
