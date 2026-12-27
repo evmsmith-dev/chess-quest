@@ -19,6 +19,7 @@ import { momentName, howItWent, practiceResult } from "../lib/practice.js";
 import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
 import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
+import { CLEAR_LEAD, HABIT_LESSON, evenTrade, piecesLeft, pointsAhead, threatIn, threatStopped } from "../lib/habits.js";
 import { openingAt } from "../lib/openings.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
@@ -422,7 +423,7 @@ function playerMove(spec, { shown = false } = {}) {
   // In a guided game, the coach speaks up before a big mistake.
   const worry = g.coach ? danger(fen, uci, { name: BOT[g.level].name }) : null;
   if (worry) warn(worry, fen, uci, move);
-  else botTurn();
+  else { spotThreat(plainFen(fen), uci); botTurn(); }
 }
 
 /** The coach's warning: shown once the engine agrees it's a mistake (a fair sacrifice is left alone). */
@@ -438,7 +439,7 @@ async function warn(worry, fen, uci, move) {
     if (!reallyLoses(scores, uci)) { chargeClock(); g.coachPending = null; botTurn(); return; }
   }
   g.praise = "";
-  byId("coach-text").innerHTML = coached(`<strong>Wait a moment!</strong> ${worry.say} Want to take your move back?`);
+  byId("coach-text").innerHTML = coached(`<strong>Wait a moment!</strong> ${worry.say}${worry.kind === "goal" ? "" : ` That's a threat!${remember(HABIT_LESSON.threat)}`} Want to take your move back?`);
   byId("coach").hidden = false;
   board.setHighlights({ lastMove: [move.from, move.to], bad: worry.square, check: checkSquare(g.game) });
   setMessage("");
@@ -488,6 +489,7 @@ async function botTurn() {
   const move = applyMove({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
   if (finishIfOver()) return;
   spotOpening(BOT[g.level].name);
+  spotLead();
   const remark = g.remark;
   g.remark = "";
   const now = g.game.inCheck() ? yourMove() : `${move.san}. Your move.`;
@@ -725,6 +727,32 @@ function spotOpening(who) {
   g.remark = `${who} played ${opening.name}!${remember(opening.lesson)}`;
 }
 
+// Habits from "Smart habits" (full chess only), each at most once a game.
+const canSpot = (id) => (g.hints || g.coach) && !g.remark && !miniById(g.mini).goal && !g.topics.includes(HABIT_LESSON[id]);
+
+/** With help on: your move stopped a real threat. */
+function spotThreat(fen, uci) {
+  if (g.praise || !canSpot("threat")) return;
+  const threat = threatStopped(fen, uci);
+  if (threat) g.remark = `Well done, you stopped the threat${threat.mate ? " of checkmate" : ` to your ${threat.piece}`}!${remember(HABIT_LESSON.threat)}`;
+}
+
+/** On your turn: a good trade when you're ahead or, in a guided game, what to do when you're clearly ahead or behind. */
+function spotLead() {
+  const history = g.game.history({ verbose: true });
+  const [mine, back] = history.slice(-2);
+  const fen = g.game.fen();
+  if (!back || mine.color !== g.color || g.game.inCheck() || threatIn(fen)) return; // first things first
+  const [was, now] = [mine.before, fen].map((f) => pointsAhead(f, g.color));
+  if (was >= CLEAR_LEAD && canSpot("ahead") && evenTrade(mine.before, mine.from + mine.to + (mine.promotion || ""), back.from + back.to)) {
+    g.remark = `Good trade! You're ahead, so trading pieces helps you.${remember(HABIT_LESSON.ahead)}`;
+  } else if (g.coach && Math.min(was, now) >= 5 && piecesLeft(fen) && canSpot("ahead")) {
+    g.remark = `You're ahead by ${now}! Trading pieces helps you now.${remember(HABIT_LESSON.ahead)}`;
+  } else if (g.coach && Math.max(was, now) <= -5 && piecesLeft(fen) && canSpot("behind")) {
+    g.remark = `You're behind by ${-now}, but it isn't over. Keep your pieces and make threats!${remember(HABIT_LESSON.behind)}`;
+  }
+}
+
 /** After the game: a link to the first lesson that came up and isn't done yet (tactics first). */
 function lessonLink() {
   const done = lessonProgress();
@@ -763,10 +791,11 @@ async function helpMe() {
   const ply = g.game.history().length;
   if (clue.step >= SHOWING_CLUE && !g.shown.includes(ply)) { g.shown.push(ply); save(); }
   if (clue.step === CLUE_COUNT && clue.lesson) clue.remember ??= remember(clue.lesson);
-  const { say, note, bad, hint } = clue.steps[clue.step - 1];
+  const { say, note, habit, bad, hint } = clue.steps[clue.step - 1];
+  const named = note || habit;
   board.deselect();
   board.setHighlights({ bad, hint, check: checkSquare(g.game) });
-  setMessage(coached(`${clueCount("Clue", clue.step, CLUE_COUNT)}${say}${note ? ` <strong class="tactic">${note}</strong>${clue.remember || ""}` : ""}`));
+  setMessage(coached(`${clueCount("Clue", clue.step, CLUE_COUNT)}${say}${named ? ` <strong class="tactic">${named}</strong>${clue.remember || ""}` : ""}`));
   refreshHelp();
   showWholeMessage();
 }

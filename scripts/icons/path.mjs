@@ -32,6 +32,7 @@ const PICTURES = {
   special: ([shadow, rays, star, left, right, mouth]) => shadow + part("rays", rays) + part("star", star, left, part("eye", right), mouth),
   endings: ([shadow, pole, ...cloth]) => shadow + part("all", pole, part("cloth", cloth)),
   plans: (s) => s.slice(0, 5).join("") + part("needle", s[5], s[6]) + s[7],
+  "smart-habits": ([shadow, handle, rim, glass, spotted, shine]) => shadow + part("glass", handle, rim, glass, part("found", spotted), shine),
   openings: ([rocket, star1, star2]) => {
     const [fire, heart, ...body] = rocket.replace(/^<g[^>]*>|<\/g>$/g, "").match(/<[a-z]+[^>]*\/>/g);
     return part("stars", star1, star2) + part("fly", `<g transform="rotate(38 100 100)">${part("flame", fire, heart)}${body.join("")}</g>`);
@@ -70,7 +71,7 @@ const PICTURES = {
 /** Which drawing each one is made from. */
 export const DRAWINGS = {
   pieces: "home/play", capturing: "lists/scales", checkmate: "badges/crown", special: "badges/shining-star", endings: "badges/flag",
-  plans: "badges/compass", openings: "badges/rocket", "opening-plans": "badges/map", "more-openings": "badges/book", patterns: "home/challenges",
+  plans: "badges/compass", "smart-habits": "badges/magnifier", openings: "badges/rocket", "opening-plans": "badges/map", "more-openings": "badges/book", patterns: "home/challenges",
   tactics: "badges/fork", endgames: "badges/pawn-up", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
   "attacking-king": "badges/storm", "endgames-three": "badges/summit",
   "bot-pip": "characters/pip", "bot-bramble": "characters/bramble", "bot-beginner": "characters/beginner", "boss-queen": "badges/queen", "game-square": "home/square", "game-safe": "home/safe",

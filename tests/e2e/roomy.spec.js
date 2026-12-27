@@ -24,7 +24,7 @@ test("a lesson's task is larger on a tall phone, and goes back when the text is 
   await pickLesson(page, "defend-attack");
   await page.locator("#tip-overlay .primary").click();
   await expect.poll(() => screen(page)).toEqual({ roomy: true, scrolls: false, end: true, cut: false, size: 20 });
-  await expect(page.locator("#play-sub")).toHaveText("Attacking the king · 62 of 66");
+  await expect(page.locator("#play-sub")).toHaveText("Attacking the king · 66 of 70");
   // Tip card and Hint sit side by side: each has a picture of its own.
   const icons = await page.locator("#controls .line-icon").evaluateAll((all) => all.map((i) => i.innerHTML));
   expect(new Set(icons).size).toBe(2);

@@ -8,6 +8,8 @@ import { liveCoach } from "../ui/characters.js";
 import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
 import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
+import { lessonReminders, lessonWords } from "../lib/habits.js";
+import { lessonById } from "../content/lessons.js";
 import { openingAt } from "../lib/openings.js";
 import { BOTS, botById } from "../content/bots.js";
 import { coachFace, botFace, avatarFace, playIcon } from "../ui/faces.js";
@@ -238,8 +240,8 @@ async function notesFor(game, mine) {
     const o = openingAt(g.fen());
     if (o) opening = { ply: i + 1, o };
   }
-  if (opening) notes.push({ ply: opening.ply, kind: "opening", text: `This is <strong>${opening.o.name}</strong>: ${opening.o.why}.` });
-  for (const m of [...found.best, ...found.mistakes]) notes.push({ ...m, ply: m.ply + 1 });
+  if (opening) notes.push({ ply: opening.ply, kind: "opening", lesson: opening.o.lesson, text: `This is <strong>${opening.o.name}</strong>: ${opening.o.why}.` });
+  for (const m of [...found.best, ...found.habits, ...found.mistakes]) notes.push({ ...m, ply: m.ply + 1 });
   notes.sort((a, b) => a.ply - b.ply);
   saveNotes(game.id, notes);
   return notes;
@@ -255,8 +257,8 @@ function say(html, tone = "", mood = "happy") {
   setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${(mood === "happy" && liveCoach()) || coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>`, tone);
 }
 
-const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
-const isMistake = (n) => n && !["opening", "great", "good"].includes(n.kind);
+const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", habit: "👍 Smart habit", tip: "💡 Good to know", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
+const isMistake = (n) => n && !["opening", "great", "good", "habit", "tip"].includes(n.kind);
 
 async function watch(id) {
   const game = findPastGame(id);
@@ -275,6 +277,7 @@ async function watch(id) {
   const notes = await notesFor(game, mine);
   if (W !== mine) return;
   mine.notes = notes || [];
+  mine.reminders = lessonReminders(mine.notes, readJson("lessons", {}), (id) => lessonById(id).title);
   show(0);
   say(miniById(game.mini).goal ? "Let's watch the game." : "Let's watch the game. I'll stop when there's something to see.", "info");
   controls();
@@ -372,10 +375,11 @@ function stopAt(note) {
   w.playing = false;
   w.token++;
   w.note = note;
-  if (note.kind === "opening") say(note.text, "info");
-  else if (isMistake(note)) say(`<strong>${LABEL[note.kind]} · move ${note.number}</strong><span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${note.text}</span>`, note.kind === "mistake" ? "info" : "bad");
+  const words = `${note.text}${lessonWords(note, w.reminders[note.ply])}`;
+  if (note.kind === "opening") say(words, "info");
+  else if (isMistake(note)) say(`<strong>${LABEL[note.kind]} · move ${note.number}</strong><span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${words}</span>`, note.kind === "mistake" ? "info" : "bad");
   else {
-    say(`<span class="coach-says">${coachLine("great")}</span><strong>${LABEL[note.kind]}</strong> <span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${note.text}</span>`, "good", "cheer");
+    say(`${note.kind === "tip" ? "" : `<span class="coach-says">${coachLine("great")}</span>`}<strong>${LABEL[note.kind]}</strong> <span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${words}</span>`, note.kind === "tip" ? "info" : "good", note.kind === "tip" ? "happy" : "cheer");
     board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], good: note.played.slice(2, 4), check: checkSquare(w.position) });
   }
   if (isMistake(note)) board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], bad: note.played.slice(2, 4), check: checkSquare(w.position) });

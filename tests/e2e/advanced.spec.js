@@ -1,11 +1,12 @@
-// The advanced topics and bosses: every new lesson can be finished, and a boss that asks for a draw
+// The newer topics and the advanced bosses: every new lesson can be finished, and a boss that asks for a draw
 // knows when it's lost.
 import { test, expect } from "@playwright/test";
 import { openApp, pickLesson, pickChallenge, tapMove } from "./helpers.js";
 import { UNITS } from "../../src/content/lessons.js";
+import { solutions } from "../../src/lib/tasks.js";
 import { ADVANCED_BOSSES } from "../../src/content/bosses.js";
 
-const NEW_UNITS = ["strategy", "attacking-king", "endgames-three"];
+const NEW_UNITS = ["smart-habits", "strategy", "attacking-king", "endgames-three"];
 
 for (const unit of UNITS.filter((u) => NEW_UNITS.includes(u.id))) {
   for (const lesson of unit.lessons) {
@@ -15,8 +16,9 @@ for (const unit of UNITS.filter((u) => NEW_UNITS.includes(u.id))) {
       await pickLesson(page, lesson.id);
       await page.locator("#tip-overlay .primary").click();
       for (const [i, task] of lesson.tasks.entries()) {
+        if (task.pre) await expect(page.locator("#message")).toContainText(task.text); // the other side moves first
         if (task.type === "quiz") await page.locator("#controls button", { hasText: task.options[task.answer] }).first().click();
-        else { const uci = task.accept[0]; await tapMove(page, uci.slice(0, 2), uci.slice(2, 4)); }
+        else { const uci = solutions(task)[0]; await tapMove(page, uci.slice(0, 2), uci.slice(2, 4)); }
         await expect(page.locator("#message")).toContainText("✅");
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
         await page.locator("#controls button", { hasText: i < lesson.tasks.length - 1 ? "Next" : "Finish" }).click();
