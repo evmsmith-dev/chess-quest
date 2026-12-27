@@ -9,6 +9,9 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
+import { habitMoments, lessonReminders, lessonWords } from "../lib/habits.js";
+import { lessonById } from "../content/lessons.js";
+import { readJson } from "../storage.js";
 import { coachLine } from "../ui/coach.js";
 import { coachFace, homeIcon } from "../ui/faces.js";
 import { setting } from "../lib/settings.js";
@@ -21,13 +24,15 @@ const byId = (id) => document.getElementById(id);
 const LABEL = {
   great: "⭐ Great move",
   good: "👍 Good move",
+  habit: "👍 Smart habit",
+  tip: "💡 Good to know",
   "missed-mate": "❗ Missed checkmate",
   "allowed-mate": "❌ Allowed checkmate",
   blunder: "❌ Big mistake",
   mistake: "⚠️ Mistake",
 };
 
-const isPraise = (m) => m.kind === "great" || m.kind === "good";
+const isPraise = (m) => ["great", "good", "habit", "tip"].includes(m.kind); // a move to look at, not one to improve
 
 let R = null;
 
@@ -93,7 +98,7 @@ function savedNote(m) {
  */
 export async function findMoments({ moves, colors, nameOf, opponentOf, start }, { onProgress = () => {}, stillWanted = () => true, recheck: recheckMistakes = false } = {}) {
   const positions = reviewPositions(moves, colors, start);
-  if (!positions.length) return { best: [], mistakes: [], positions, deeper: [] };
+  if (!positions.length) return { best: [], habits: [], mistakes: [], positions, deeper: [] };
   // One position at a time, so that stopping (a new game, say) frees the engine almost at once.
   const scoreEach = async (list, search, progressed) => {
     const all = [];
@@ -118,7 +123,8 @@ export async function findMoments({ moves, colors, nameOf, opponentOf, start }, 
   if (!deeper) return null;
   const checked = likely.map((p, i) => praise(p, deeper[i], names(p)));
   const best = colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
-  return { best, mistakes, toCheck, deeper: deeper.slice(likely.length) };
+  const habits = habitMoments({ moves, start, positions, scores, colors, you: nameOf, taken: [...best, ...mistakes].map((m) => m.ply) });
+  return { best, habits, mistakes, toCheck, deeper: deeper.slice(likely.length) };
 }
 
 /**
@@ -141,17 +147,18 @@ async function analyse(mine) {
   const found = (await check?.found) || (R === mine && await findMoments(mine, { onProgress: (f) => progress(f), stillWanted: () => R === mine, recheck: mine.practice }));
   if (R !== mine) return;
   if (!found) return;
-  const { best, mistakes, toCheck = [], deeper } = found;
+  const { best, habits, mistakes, toCheck = [], deeper } = found;
   // Mistakes get the same deeper check before they're saved to practise.
   toCheck.forEach((p, i) => {
     const card = practiceMoment(p, deeper[i]);
     if (card && addCard(card)) mistakes[i].saved = true;
   });
-  show(mine, mistakes, best);
+  show(mine, mistakes, best, habits);
 }
 
-function show(mine, mistakes, best = []) {
-  mine.moments = [...best, ...mistakes];
+function show(mine, mistakes, best, habits) {
+  mine.moments = [...best, ...habits, ...mistakes];
+  mine.reminders = lessonReminders(mine.moments, readJson("lessons", {}), (id) => lessonById(id).title);
   mine.clean = !mistakes.length;
   if (!mine.moments.length) {
     const list = byId("move-list");
@@ -162,6 +169,9 @@ function show(mine, mistakes, best = []) {
   }
   select(0);
 }
+
+/** A moment's text, with the lesson behind it. */
+const explained = (m) => `${m.text}${lessonWords(m, R.reminders[m.ply])}`;
 
 function renderChips() {
   const list = byId("move-list");
@@ -192,7 +202,7 @@ function select(index) {
   // The first mistake opens the review, or follows the great move. With no great move, say so.
   const first = !index || isPraise(R.moments[index - 1]);
   const note = index ? "" : `<span class="review-none">${NOTHING_STOOD_OUT}</span>`;
-  say(`${note}<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${who === "You" ? "You" : who} played <strong>${m.playedSan}</strong>. ${m.text}${savedNote(m)}</span>`, m.kind === "mistake" ? "info" : "bad", { line: first && index ? R.lines.look : "" });
+  say(`${note}<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${who === "You" ? "You" : who} played <strong>${m.playedSan}</strong>. ${explained(m)}${savedNote(m)}</span>`, m.kind === "mistake" ? "info" : "bad", { line: first && index ? R.lines.look : "" });
   controls();
 }
 
@@ -207,7 +217,7 @@ function celebrate(m) {
   board.setHighlights({ check: checkSquare(game) });
   board.setMovable(null);
   renderChips();
-  say(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${R.nameOf(m.color)} played <strong>${m.playedSan}</strong>. ${m.text}${R.clean ? " 🎉\u00a0And no big mistakes in this game!" : ""}</span>`, "good", { line: R.lines.great, mood: "cheer" });
+  say(`<strong>${LABEL[m.kind]} · move ${m.number}</strong><span class="review-text">${R.nameOf(m.color)} played <strong>${m.playedSan}</strong>. ${explained(m)}${R.clean ? " 🎉\u00a0And no big mistakes in this game!" : ""}</span>`, m.kind === "tip" ? "info" : "good", m.kind === "tip" ? {} : { line: R.lines.great, mood: "cheer" });
   controls();
   setTimeout(() => {
     if (!R || R.token !== token) return;
@@ -371,7 +381,7 @@ const mode = {
       board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(R.game) });
       play("correct");
       buzz("win");
-      say(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${m.text}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good", { line: coachLine("found"), mood: "cheer" });
+      say(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${explained(m)}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good", { line: coachLine("found"), mood: "cheer" });
       controls();
       return;
     }

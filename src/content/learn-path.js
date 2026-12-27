@@ -6,7 +6,7 @@
 // A new unit must be added here, in the same order as in lessons.js (a unit test checks all this).
 export const LEVELS = [
   { id: "new", title: "New to chess", stops: ["pieces", { game: "square" }, "capturing", { game: "safe" }, "checkmate", "special", "endings", { bot: "pip" }] },
-  { id: "beginner", title: "Beginner", stops: ["plans", { boss: "boss-queen" }, "openings", "opening-plans", { bot: "bramble" }] },
+  { id: "beginner", title: "Beginner", stops: ["plans", { boss: "boss-queen" }, "smart-habits", "openings", "opening-plans", { bot: "bramble" }] },
   { id: "intermediate", title: "Intermediate", stops: ["more-openings", "patterns", "tactics", "endgames", { bot: "beginner" }] },
   { id: "advanced", title: "Advanced", stops: ["advanced-tactics", "advanced-endgames", "strategy", "attacking-king", "endgames-three"] },
 ];

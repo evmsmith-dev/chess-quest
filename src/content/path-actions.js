@@ -49,6 +49,11 @@ export const PATH_ACTIONS = {
     ms: 1400, turn: { needle: "100px 104px" }, off: { needle: "transform:rotate(170deg)" }, on: { needle: "transform:rotate(315deg)" },
     play: [move("needle", [0.4, "rotate(590deg)"], [0.55, "rotate(288deg)"], [0.68, "rotate(335deg)"], [0.8, "rotate(306deg)"], [0.88, "rotate(315deg)"])],
   },
+  // The glass looks around until it finds something. Finished: there's a pawn in it.
+  "smart-habits": {
+    ms: 1500, turn: { glass: "100px 100px", found: "82px 82px" }, off: { found: HIDDEN },
+    play: [move("glass", [0.15, "translate(-12px,8px) rotate(-10deg)"], [0.35, "translate(22px,-6px) rotate(8deg)"], [0.52, "translate(4px,10px) rotate(-5deg)"], [0.64, "none"], [0.74, "scale(1.08)"], [0.86, "none"]), fade("found", [0.02, 0], [0.62, 0], [0.7, 1], [0.95, 1]), move("found", [0.62, "scale(.5)"], [0.76, "scale(1.18)"], [0.86, "none"])],
+  },
   // The rocket takes off and comes back. Finished: its engine runs.
   openings: {
     ms: 1500, turn: { flame: "100px 142px" }, off: { flame: HIDDEN, stars: "opacity:.2" },

@@ -9,6 +9,7 @@ import { Position, matingMoves, sq, uciString, MATE, EMPTY, BLACK } from "../che
 import { Chess } from "chess.js";
 import { mateLine } from "./review.js";
 import { TACTIC_LESSON, VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
+import { habitInClue } from "./habits.js";
 import { OPENINGS, openingAt } from "./openings.js";
 import { goalOf, plainFen, MIDDLE } from "./minigames.js";
 
@@ -371,7 +372,7 @@ const IDEAS = [
  * as { uci, captured } ("p", "n", …), and `name` what to call them.
  * Returns { uci, kind, tactic, lesson, steps: [{ say, bad, hint }] }: `bad` squares are marked red, `hint`
  * yellow. The last step has a `note` naming the tactic or opening ("That's a fork!"), or "";
- * `lesson` is the id of the lesson that teaches it.
+ * `lesson` is the id of the lesson that teaches it. When there's neither, `habit` may name a habit from "Smart habits".
  */
 export function clues(fen, scores, { last = null, name = "your opponent" } = {}) {
   if (!scores?.length) return null;
@@ -415,16 +416,18 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
   const { s, found } = pick;
   // The lesson's word for it, kept for the last clue so it doesn't give the idea away.
   const tactic = nameTactic(fen, s.uci);
+  // Without a tactic or an opening, the habit from "Smart habits" behind it (not in a mini game with its own goal).
+  const habit = tactic || s.opening || goal ? null : habitInClue(fen, s.uci);
   const told = tactic && (tactic.id === "fork" && ["fork", "check-attack"].includes(found.kind));
   const marks = (found.marks || []).filter((q) => q !== s.from);
   const [ask, fact, where, why] = found.steps;
   return {
-    uci: s.uci, kind: found.kind, tactic: tactic?.id || null, lesson: tactic ? TACTIC_LESSON[tactic.id] : s.opening?.lesson || null,
+    uci: s.uci, kind: found.kind, tactic: tactic?.id || null, lesson: tactic ? TACTIC_LESSON[tactic.id] : s.opening?.lesson || habit?.lesson || null,
     steps: [
       { say: ask, bad: [], hint: [] },
       { say: fact, bad: found.marks || [], hint: [] },
       { say: where || `Look at your ${piece(s.type, s.from)}.`, bad: marks, hint: [s.from] },
-      { say: why, note: tactic ? (told ? `That's ${tactic.name}!` : `That's ${tactic.name}: ${tactic.why}.`) : s.opening ? `That's ${s.opening.name}: ${s.opening.why}.` : "", bad: [], hint: [s.from, s.to] },
+      { say: why, note: tactic ? (told ? `That's ${tactic.name}!` : `That's ${tactic.name}: ${tactic.why}.`) : s.opening ? `That's ${s.opening.name}: ${s.opening.why}.` : "", habit: habit?.text || "", bad: [], hint: [s.from, s.to] },
     ],
   };
 }

@@ -29,6 +29,11 @@ export const LESSON_ART = {
   "queen-mate": "bk . . / . wq . / . . wk",
   "rook-mate": "bk . wr / . . . / wk . .",
 
+  threats: "bb . . / . bq . / . . wp",
+  "forcing-moves": ". . bk / . . . / wq . br",
+  "when-ahead": "bq . . / . . . / wq . wn",
+  "when-behind": ". . bk / . wq . / . . .",
+
   center: "bp bp / wp wp",
   develop: ". . / wb wn",
   "castle-early": ". . . / wp wp wp / wr wk .",

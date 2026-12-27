@@ -5,7 +5,8 @@
 // one that still looks strong in a deeper search. Pure functions, so the unit tests and the worker share them.
 import { Chess } from "chess.js";
 import { Position, Searcher, hangingPieces, sqName, sq, MATE, uciString, VALUE, EMPTY } from "../chess/engine.js";
-import { nameTactic } from "./tactics.js";
+import { TACTIC_LESSON, nameTactic } from "./tactics.js";
+import { habitMissed, habitShown } from "./habits.js";
 
 export const REVIEW_SEARCH = { depth: 3, timeMs: 220 };
 export const PRAISE_SEARCH = { depth: 5, timeMs: 700 }; // a second, deeper look before praising a move
@@ -144,8 +145,11 @@ export function classify({ ply, fen, uci, color }, scores, names = { you: "You",
   // The better move by its name from the lessons, if it has one ("Nc7+ is a fork: …").
   const tactic = nameTactic(fen, best.uci);
   const text = explain({ kind, fen, uci, best, played, loss, bestSan, color, names, line }) + (tactic ? ` ${bestSan} is ${tactic.name}: ${tactic.why}.` : "");
+  const habit = tactic ? null : habitMissed(fen, uci, best.uci, bestSan);
   return {
     ply, fen, color, kind, severity,
+    // The lesson behind it, and its words (a tactic is in the text already).
+    lesson: tactic ? TACTIC_LESSON[tactic.id] : habit?.lesson || null, habit: habit?.text || "",
     number: moveNumber(fen),
     played: uci, playedSan,
     best: best.uci, bestSan,
@@ -230,10 +234,11 @@ export function praise({ ply, fen, uci, color, recapture }, scores, names = { yo
   if (!played || scores.length < 4) return null; // hardly any choice
   const best = scores[0];
   let saves = false; // it stopped a checkmate
-  const moment = (kind, worth, text) => ({ ...(saves ? { saves } : {}), ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text: named(text) });
+  const tactic = nameTactic(fen, uci);
+  const habit = tactic ? null : habitShown(fen, uci);
+  const moment = (kind, worth, text) => ({ lesson: tactic ? TACTIC_LESSON[tactic.id] : habit?.lesson || null, habit: habit?.text || "", ...(saves ? { saves } : {}), ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text: named(text) });
   // Adds the lesson's word for it. The fork text already says what's attacked.
   const named = (text) => {
-    const tactic = nameTactic(fen, uci);
     if (!tactic) return text;
     return tactic.id === "fork" && /at the same time\.$/.test(text) ? `${text} That's ${tactic.name}!` : `${text} That's ${tactic.name}: ${tactic.why}.`;
   };

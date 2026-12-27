@@ -11,7 +11,7 @@ const openLearn = async (page, storage = {}) => { await openApp(page, { storage 
 test("the path opens at the topic to work on, with Start in view", async ({ page }) => {
   await openLearn(page, { lessons: done(TOPICS(5) + 1), games: { pip: { w: 1, l: 0, d: 0 } } });
   await expect(page.locator(".path-level")).toHaveCount(4);
-  await expect(page.locator(".is-beginner .path-rule")).toContainText("1 of 13");
+  await expect(page.locator(".is-beginner .path-rule")).toContainText("1 of 17");
   await expect(page.locator('[data-unit="plans"]')).toHaveAttribute("open", "");
   await expect(page.locator(".path-start")).toHaveText("Start: Forks");
   await expect(page.locator(".path-start")).toBeInViewport({ ratio: 1 });

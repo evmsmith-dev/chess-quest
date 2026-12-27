@@ -367,6 +367,71 @@ export const UNITS = [
     ],
   },
   {
+    id: "smart-habits",
+    title: "Smart habits",
+    icon: "badges/magnifier",
+    lessons: [
+      {
+        id: "threats",
+        title: "Spot the threat",
+        tip: [
+          "A threat is something your opponent could do next move, like taking a piece or giving checkmate. After each of their moves, ask: \"What's the threat?\"",
+          "Found one? Stop it first: move the piece, protect it, block, or take the attacker. No threat? Then go ahead with your own plan!",
+        ],
+        tipFen: "r4rk1/pp3ppp/2pb4/8/7q/8/PPPN1PPP/R2Q1RK1 w - - 0 1",
+        tipHighlight: ["h4", "d6", "h2"],
+        tasks: [
+          { type: "quiz", fen: "r4rk1/pp3ppp/2pb4/8/7q/8/PPPN1PPP/R2Q1RK1 w - - 0 1", highlight: ["h4"], text: "Black's queen just moved to h4. What's the threat?", options: ["The queen takes on h2: checkmate", "The queen takes the knight on d2", "There's no threat"], answer: 0, explain: "The bishop on d6 protects the queen on h2, so White's king couldn't take her." },
+          { type: "move", goal: "exact", fen: "r4rk1/pp3ppp/2pb4/8/7q/8/PPPN1PPP/R2Q1RK1 w - - 0 1", accept: ["g2g3", "d2f3", "h2h3"], text: "Same position. Stop the threat on h2!", success: "Threat stopped! Now it's safe to think about your own plan.", successFor: { d2f3: "Threat stopped! The knight guards h2 and attacks the queen too.", g2g3: "Threat stopped! The pawn blocks the bishop and attacks the queen too." }, wrong: { f2f4: "That blocks the bishop, but it simply takes your pawn there.", f1e1: "Your king could step out, but he'd be chased into the open. Keep h2 safe instead." }, wrongDefault: "Black's queen can still take on h2 with checkmate. Block the bishop, or guard h2." },
+          { type: "move", goal: "safe", fen: "6k1/1p2bppp/p7/8/2B5/8/PP3PPP/6K1 b - - 0 1", pre: "b7b5", text: "Black just pushed a pawn. What does it threaten? Stop it!", success: "Well spotted! The pawn wanted to take your bishop.", wrong: { c4b5: "The a6 pawn takes your bishop there. Move it out of danger instead." } },
+          { type: "quiz", fen: "4r1k1/pp3ppp/8/8/4N3/5P2/PP4PP/3R2K1 w - - 0 1", highlight: ["e8", "e4"], text: "Black's rook looks at your knight. Is it a threat?", options: ["No: your pawn protects the knight", "Yes: move the knight right away"], answer: 0, explain: "If the rook (5) takes the knight (3), your pawn takes the rook. That's a bad deal for Black, so you're free to do something else." },
+        ],
+      },
+      {
+        id: "forcing-moves",
+        title: "Forcing moves",
+        tip: [
+          "Forcing moves leave your opponent few good answers. There are three kinds: checks, captures and threats.",
+          "Look at them first, in that order: checks, captures, threats. For each one, ask what your opponent would do next. Many aren't good, but the best moves often hide there!",
+        ],
+        tasks: [
+          { type: "quiz", text: "Which of these is a forcing move?", options: ["A check", "A pawn move on the edge", "A king move into the corner"], answer: 0, explain: "A check has to be answered right away. Captures and threats usually need an answer too." },
+          { type: "move", goal: "exact", fen: "6k1/5pp1/7p/r7/8/8/5PPP/3Q2K1 w - - 0 1", accept: ["d1d8"], text: "Look at your checks first. One of them wins a rook!", success: "Qd8+! Black has to get out of check, and then your queen takes the rook on a5.", wrong: { d1d5: "The rook takes your queen there. Look for a check." }, wrongDefault: "That isn't a check. Which check also attacks the rook on a5?" },
+          { type: "move", goal: "exact", fen: "6k1/3p1pp1/1n3r1p/8/8/8/PB3PPP/3R2K1 w - - 0 1", accept: ["b2f6"], text: "No good checks here. Look at your captures: one is good, one is bad.", success: "Bxf6! Black takes back, but you win a rook (5) for a bishop (3).", wrong: { d1d7: "The knight takes back: you'd lose a rook for a pawn." }, wrongDefault: "That isn't a capture. What can your bishop and your rook take?" },
+          { type: "move", goal: "exact", fen: "5rk1/pp3pp1/7p/8/b7/3B4/PPP1QPPP/6K1 w - - 0 1", accept: ["e2e4"], text: "Now look for a threat. One queen move makes two at once!", success: "Qe4! It threatens checkmate on h7 and attacks the bishop on a4. Black can't stop both.", wrong: { d3h7: "That's a check, but the king takes your bishop. Look for a queen move that lines up with it." }, wrongDefault: "Your bishop looks at h7. Put your queen on the same line, where she attacks the a4 bishop too." },
+        ],
+      },
+      {
+        id: "when-ahead",
+        title: "When you're ahead",
+        tip: [
+          "Ahead by a piece or more? Trade pieces! With fewer left on the board, your extra piece counts for more.",
+          "Trade pieces, but keep your pawns: one of them can become a queen. And stay careful: stop threats before you take more.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "3q1rk1/pp3ppp/8/8/8/2N5/PP1Q1PPP/5RK1 w - - 0 1", accept: ["d2d8"], text: "You're a knight ahead. Make a trade that helps you!", success: "Qxd8! After Rxd8 the queens are gone, and your extra knight counts for more.", wrongDefault: "That's not a trade. Which strong pieces are looking at each other?" },
+          { type: "move", goal: "exact", fen: "1q4k1/5pp1/7p/8/8/5Q2/5PPP/4R1K1 w - - 0 1", accept: ["f3g3"], text: "You're a rook ahead. Offer to trade queens, and make sure you can take back.", success: "Qg3! If Black takes, your pawn takes back, and you're a whole rook ahead with no queens left.", wrong: { f3f4: "The queens do face each other, but nothing protects yours there. Black would simply take her.", e1e8: "That loses your rook: Black's queen takes it.", e1b1: "Black's queen takes the rook there." }, wrongDefault: "Put your queen where Black's queen could take her, and one of your pawns could take back." },
+          { type: "move", goal: "exact", fen: "4r1k1/pQ3ppp/8/8/8/8/PP3PPP/6K1 w - - 0 1", accept: ["h2h3", "h2h4", "g2g3", "g2g4", "f2f3", "f2f4", "g1f1", "b7b4"], text: "You're well ahead, and a pawn is waiting to be taken. But first: is there a threat?", success: "Safe! Black wanted checkmate on e1. Now you can win in peace.", successFor: { h2h3: "Safe! Black wanted checkmate on e1. Now your king has a way out, and you can win in peace." }, wrong: { b7a7: "Black's rook goes to e1, and that's checkmate! Stop the threat first, then take pawns.", b7a6: "Now you can block on f1, but that costs your queen. Give your king a way out instead.", b7b5: "Now you can block on f1, but that costs your queen. Give your king a way out instead.", g1h1: "The king is still stuck behind his pawns there: Black's rook goes to e1, checkmate." }, wrongDefault: "Black's rook wants to go to e1 with checkmate. Give your king a way out." },
+          { type: "quiz", text: "You're a knight ahead, and each side has one pawn left. What should you not trade?", options: ["The last pawns", "The queens", "The rooks"], answer: 0, explain: "A king and a knight can't checkmate a lone king, so without your pawn you couldn't win any more." },
+        ],
+      },
+      {
+        id: "when-behind",
+        title: "When you're behind",
+        tip: [
+          "Behind? The game isn't over! Keep your pieces on the board: each one is a chance. Even trades help the player who's ahead.",
+          "Make threats, so your opponent has something to solve on every move. And if you can't win any more, look for a draw, like stalemate.",
+        ],
+        tasks: [
+          { type: "quiz", text: "You're a rook behind, and your opponent offers to trade queens. What's usually best?", options: ["Keep your queen on the board", "Trade: fewer pieces is simpler", "Resign"], answer: 0, explain: "Your queen is your best chance to make threats. Without the queens, your opponent's extra rook would soon decide the game." },
+          { type: "move", goal: "exact", fen: "r5k1/pp1q1p1p/6p1/8/4N3/8/PP3PPP/4R1K1 w - - 0 1", accept: ["e4f6"], text: "You're far behind, but you kept your knight. Find your chance!", success: "Nf6+! A fork: the king must move, and you take the queen. Now you're ahead!", wrongDefault: "Look at your checks. Can your knight attack the king and the queen at once?" },
+          { type: "move", goal: "exact", fen: "7k/5pp1/7p/8/8/r5q1/2Q5/7K w - - 0 1", accept: ["c2h7"], text: "You can't win this one, and your king can't move. How can you save a draw?", success: "Qh7+! The king has to take your queen, and then you have no legal move left: stalemate, a draw!", wrong: { c2c8: "The king slips away to h7. Is there a check where Black has to take your queen?" }, wrongDefault: "If your queen were gone, you'd have no legal move: stalemate! So give her away with a check that Black has to take." },
+          { type: "quiz", text: "You're behind. Which plan gives you the best chances?", options: ["Keep your pieces and make threats", "Trade as many pieces as you can", "Move quickly and hope"], answer: 0, explain: "Every threat is a problem for your opponent to solve, and everyone misses something now and then." },
+        ],
+      },
+    ],
+  },
+  {
     id: "openings",
     title: "Opening basics",
     icon: "badges/rocket",
