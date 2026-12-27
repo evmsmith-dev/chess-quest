@@ -783,6 +783,78 @@ export const UNITS = [
     ],
   },
   {
+    id: "more-tactics",
+    title: "More tactics",
+    icon: "lists/magnet",
+    lessons: [
+      {
+        id: "trapped-pieces",
+        title: "Trapped pieces",
+        tip: [
+          "A piece is trapped when every square it can go to is guarded or blocked. Attack it, and it can't get away!",
+          "Knights on the edge have few squares to go to. Bishops that take a pawn in the corner, and queens that come out too early, get trapped too.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "6k1/1p3ppp/8/n2P4/8/8/PP2BPPP/6K1 w - - 0 1", accept: ["b2b4"], text: "Black's knight on the edge has no safe square to go to. Attack it!", success: "b4! Every square the knight can reach is guarded, so you'll win it.", wrongDefault: "That gives the knight time to get away. Attack it right now, with something small." },
+          { type: "move", goal: "exact", fen: "2k5/Bpp2ppp/5n2/8/8/8/PPP2PPP/6K1 b - - 0 1", accept: ["b7b6"], text: "White's bishop took a pawn in the corner. Shut the door behind it!", success: "b6! The bishop can't get out, and your king comes to b7 to take it.", wrongDefault: "The bishop can still slip out along the diagonal. Which pawn closes it?" },
+          { type: "quiz", text: "Your bishop can take a pawn near the corner. What should you ask first?", options: ["Can it get out again?", "Is it a dark square?", "Is it a long way to go?"], answer: 0, explain: "A free pawn isn't free if it costs you the bishop. Look for its way back before you take." },
+        ],
+      },
+      {
+        id: "deflection",
+        title: "Deflection and decoy",
+        tip: [
+          "A deflection pulls a guard away from its job. Offer it something it has to take, and what it guarded is yours.",
+          "A decoy is the other way round: you lure a piece onto a bad square, where a fork or a checkmate is waiting.",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "5qk1/5pp1/1r6/8/8/Q7/5PP1/6KR w - - 0 1", accept: ["h1h8"], text: "Black's king guards the queen. Pull him away!", success: "Rh8+! The king has to take, and then your queen takes Black's queen: a deflection.", wrong: { a3f8: "Now the king takes your queen back: an even trade. Pull the king away first." }, wrongDefault: "Which check can only be answered by the king taking?" },
+          { type: "move", goal: "exact", fen: "3q2k1/5pp1/8/6N1/8/8/5PP1/6KR w - - 0 1", accept: ["h1h8"], text: "If Black's king stood on h8, your knight would have a fork. Lure him there!", success: "Rh8+! The king has to take, and then Nxf7+ attacks the king and the queen: a decoy.", wrong: { g5f7: "The king simply takes your knight. Lure him into the corner first." }, wrongDefault: "Offer the king something on h8 that he has to take." },
+          { type: "quiz", text: "What's the difference between a deflection and a decoy?", options: ["A deflection pulls a guard away; a decoy lures a piece onto a bad square", "A deflection only works with checks", "There's no difference"], answer: 0, explain: "In a deflection, what matters is where the piece was. In a decoy, it's where the piece ends up." },
+        ],
+      },
+      {
+        id: "overloaded",
+        title: "Overloaded pieces",
+        tip: [
+          "A piece with two jobs is overloaded: it guards two things, but it can only be in one place.",
+          "Take one of the things it guards. If it takes back, it leaves the other one alone!",
+        ],
+        tasks: [
+          { type: "quiz", fen: "3r2k1/5ppp/8/3n4/8/8/5PPP/3RR1K1 w - - 0 1", highlight: ["d5", "e8"], text: "Which black piece guards both the knight on d5 and the square e8?", options: ["The rook on d8", "The king", "The pawn on f7"], answer: 0, explain: "The rook protects the knight and keeps your rook out of e8. That's two jobs: it's overloaded." },
+          { type: "move", goal: "exact", fen: "3r2k1/5ppp/8/3n4/8/8/5PPP/3RR1K1 w - - 0 1", accept: ["d1d5"], text: "Black's rook has two jobs. Give it too much to do!", success: "Rxd5! If the rook takes back, Re8 is checkmate. So you've won a knight.", wrong: { e1e8: "Black's rook takes it. Take the other thing it guards." }, wrongDefault: "Take one of the two things the rook guards." },
+          { type: "move", goal: "exact", fen: "6k1/pp3pp1/5n1b/8/8/4B3/PP4PP/5RK1 w - - 0 1", accept: ["e3h6"], text: "Even a pawn can be overloaded: g7 guards the knight and the bishop. Win a piece!", success: "Bxh6! If the pawn takes back, your rook takes the knight.", wrong: { f1f6: "That wins something too, but it costs your rook. Take with the bishop first." }, wrongDefault: "Take one of the two pieces that the g7 pawn guards." },
+        ],
+      },
+      {
+        id: "in-between",
+        title: "In-between moves",
+        tip: [
+          "When your opponent takes something, you usually take back. But wait: is there something even better to do first?",
+          "An in-between move comes before you take back. A check is best: your opponent has to answer it, and then you still take back.",
+        ],
+        tasks: [
+          { type: "quiz", text: "Your opponent just took one of your pieces. What should you look for before you take back?", options: ["A check that comes first", "A place to hide your king", "Nothing: always take back right away"], answer: 0, explain: "Taking back is often right. But a quick look for a check first can win you something extra." },
+          { type: "move", goal: "exact", fen: "5rk1/pp2bppp/8/q2N4/8/8/PP1Q1PPP/2B3K1 b - - 0 1", pre: "a5d2", accept: ["d5e7"], text: "Black took your queen, and your bishop can take back. But what can you do first?", success: "Nxe7+! You take a bishop with check. Black has to answer it, and then you still take the queen.", wrong: { c1d2: "That's fine, but there was more! Look for a check that takes something first." }, wrongDefault: "Look for a check that also takes something. Black's queen can't run away while there's a check." },
+          { type: "quiz", text: "Why is a check the safest in-between move?", options: ["Your opponent has to answer it, so you can still take back", "A check is always worth more points", "The game is over after a check"], answer: 0, explain: "After a quieter move, your opponent could use the time to save the piece that took yours." },
+        ],
+      },
+      {
+        id: "perpetual",
+        title: "Perpetual check",
+        tip: [
+          "Perpetual check means giving check again and again, so that the king never gets away. The same position comes back, and the third time the game is a draw.",
+          "It's a wonderful way to save a game when you're behind. A queen is best at it!",
+        ],
+        tasks: [
+          { type: "move", goal: "exact", fen: "6k1/6p1/8/7Q/8/8/rq4PP/7K w - - 0 1", accept: ["h5e8"], text: "You're far behind, and Black is about to checkmate you. Start a perpetual check!", success: "Qe8+! The king can only go to h7. And then?", wrong: { h5d5: "The king gets away from the checks there. Find a check that leaves him just one square." }, wrongDefault: "You have no time for that. Give check, and leave the king just one square." },
+          { type: "move", goal: "exact", fen: "4Q3/6pk/8/8/8/8/rq4PP/7K w - - 0 1", accept: ["e8h5"], text: "Keep going! Which check sends the king back?", success: "Qh5+! The king has to go back to g8, and you check on e8 again. Round and round: it's a draw!", wrongDefault: "Give check again, so that the king has to go back to g8." },
+          { type: "quiz", text: "You're winning, and your opponent starts giving checks. What should you watch out for?", options: ["Perpetual check: find a way out for your king", "Nothing: checks can't hurt you", "Running out of pawns"], answer: 0, explain: "When you're ahead, a draw is a disappointment. Block a check, or walk your king to where the checks stop." },
+        ],
+      },
+    ],
+  },
+  {
     id: "endgames",
     title: "Endgames",
     icon: "badges/pawn-up",

@@ -8,7 +8,7 @@ import { clues } from "../../src/lib/guide.js";
 import { LESSONS_BY_ID } from "./lesson-positions.js";
 
 test("the lessons' own answers get the lessons' own names", () => {
-  for (const [lesson, id] of [["forks", "fork"], ["pins", "pin"], ["skewers", "skewer"], ["discovered", "discovered"], ["smothered", "smothered"]]) {
+  for (const [lesson, id] of [["forks", "fork"], ["pins", "pin"], ["skewers", "skewer"], ["discovered", "discovered"], ["smothered", "smothered"], ["trapped-pieces", "trapped"], ["remove-defender", "remove-defender"], ["deflection", "deflection"], ["deflection", "decoy"], ["overloaded", "overloaded"]]) {
     const moves = LESSONS_BY_ID[lesson];
     const named = moves.filter(({ fen, uci }) => nameTactic(fen, uci)?.id === id);
     assert.ok(named.length >= 1, `${lesson}: ${JSON.stringify(moves.map((m) => [m.uci, nameTactic(m.fen, m.uci)]))}`);

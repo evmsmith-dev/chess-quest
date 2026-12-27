@@ -417,7 +417,7 @@ export function clues(fen, scores, { last = null, name = "your opponent" } = {})
   // The lesson's word for it, kept for the last clue so it doesn't give the idea away.
   const tactic = nameTactic(fen, s.uci);
   // Without a tactic or an opening, the habit from "Smart habits" behind it (not in a mini game with its own goal).
-  const habit = tactic || s.opening || goal ? null : habitInClue(fen, s.uci);
+  const habit = tactic || s.opening || goal ? null : habitInClue(fen, s.uci, s.lastCaptured ? last.uci.slice(2, 4) : null);
   const told = tactic && (tactic.id === "fork" && ["fork", "check-attack"].includes(found.kind));
   const marks = (found.marks || []).filter((q) => q !== s.from);
   const [ask, fact, where, why] = found.steps;

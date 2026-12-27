@@ -19,7 +19,7 @@ import { momentName, howItWent, practiceResult } from "../lib/practice.js";
 import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
 import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
-import { CLEAR_LEAD, HABIT_LESSON, evenTrade, piecesLeft, pointsAhead, threatIn, threatStopped } from "../lib/habits.js";
+import { CLEAR_LEAD, HABIT_LESSON, PERPETUAL, evenTrade, perpetualBy, piecesLeft, playedIdea, pointsAhead, threatIn, threatStopped } from "../lib/habits.js";
 import { openingAt } from "../lib/openings.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
@@ -418,6 +418,7 @@ function playerMove(spec, { shown = false } = {}) {
   g.praise = clue?.step && clue.step < CLUE_COUNT && (uci === clue.uci || foundIt(clue.scores, uci)) ? `You found it with ${clue.step} ${clue.step === 1 ? "clue" : "clues"}!` : "";
   const tactic = g.praise ? nameTactic(plainFen(fen), uci) : null;
   if (tactic) g.praise += ` That's ${tactic.name}!${remember(TACTIC_LESSON[tactic.id])}`;
+  spotIdea();
   spotOpening("You");
   if (finishIfOver()) return;
   // In a guided game, the coach speaks up before a big mistake.
@@ -519,6 +520,7 @@ function finishIfOver(forced) {
   const ending = outcome.result === "draw" ? "draw" : outcome.result === g.color ? "playerWon" : "botWon";
   g.live?.react(ending, { stay: true, quietly: !g.from }); // the end screen has its words
   if (g.from) { practiceOver(outcome); return true; }
+  if (perpetual(outcome) && !isFriend()) remember(HABIT_LESSON.perpetual); // offered after the game, if it isn't done
   save();
   // Kept in Past games, to watch again.
   const moves = g.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || ""));
@@ -557,7 +559,7 @@ function finishIfOver(forced) {
       best,
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : `${bot.name} wins this time`,
-      text: (wonBy(outcome.reason, won ? "You" : bot.name) ? `${wonBy(outcome.reason, won ? "You" : bot.name)}${thanks}` : outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate.${thanks}`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) : OUTCOME_TEXT[outcome.reason])
+      text: (wonBy(outcome.reason, won ? "You" : bot.name) ? `${wonBy(outcome.reason, won ? "You" : bot.name)}${thanks}` : outcome.reason === "checkmate" ? (won ? `You checkmated ${bot.name}.` : `${who === "White" ? "Black" : "White"} won by checkmate.${thanks}`) : onTime ? timeText(outcome, bot) : draw ? drawText(outcome.reason) + (perpetual(outcome) ? PERPETUAL : "") : OUTCOME_TEXT[outcome.reason])
         + (isMini(g.mini) ? " Mini games don't change your rating." : onTime ? " Games decided by the clock don't change your rating." : practice ? " Practice game: your rating stays the same." : ""),
       stats: [["Moves", Math.ceil(g.game.history().length / 2)], ["Record", `${entry.w}–${entry.l}–${entry.d}`],
         ...(rated ? [["Rating (est.)", `≈${rated.after}${rated.provisional ? "?" : ""} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
@@ -571,6 +573,9 @@ function finishIfOver(forced) {
   }, endPause(outcome.reason));
   return true;
 }
+
+/** A draw by giving check again and again. */
+const perpetual = (outcome) => outcome.reason === "repetition" && Boolean(perpetualBy(g.game.history({ verbose: true })));
 
 /** The end of a practice game: nothing is counted or kept. */
 function practiceOver(outcome) {
@@ -658,7 +663,7 @@ function friendResult(outcome) {
       saved: g.savedPast,
       emoji: draw ? "🤝" : "🏆",
       title: draw ? "Draw" : `${nameOf(winner)} wins!`,
-      text: draw ? drawText(outcome.reason) : text,
+      text: draw ? drawText(outcome.reason) + (perpetual(outcome) ? PERPETUAL : "") : text,
       rule: draw ? DRAW_RULE[outcome.reason]?.card : undefined,
       stats: [["Moves", Math.ceil(g.game.history().length / 2)]],
       secondary: canReview() ? ["🔍 Review game", review] : ["✨ New game", () => openNewGame("friend", g.mini)],
@@ -723,7 +728,7 @@ function remember(lessonId) {
 function spotOpening(who) {
   if (!g.hints && !g.coach) return;
   const opening = openingAt(g.game.fen());
-  if (!opening || g.topics.includes(opening.lesson)) return;
+  if (!opening || g.remark || g.topics.includes(opening.lesson)) return;
   g.remark = `${who} played ${opening.name}!${remember(opening.lesson)}`;
 }
 
@@ -735,6 +740,17 @@ function spotThreat(fen, uci) {
   if (g.praise || !canSpot("threat")) return;
   const threat = threatStopped(fen, uci);
   if (threat) g.remark = `Well done, you stopped the threat${threat.mate ? " of checkmate" : ` to your ${threat.piece}`}!${remember(HABIT_LESSON.threat)}`;
+}
+
+/** With help on: your last two moves worked together (a deflection, an in-between move…). */
+function spotIdea() {
+  if ((!g.hints && !g.coach) || g.praise || g.remark || miniById(g.mini).goal) return;
+  const history = g.game.history({ verbose: true });
+  const line = history.slice(-3);
+  if (line.length < 3) return;
+  const before = history.at(-4);
+  const idea = playedIdea(line[0].before, line.map((m) => m.from + m.to + (m.promotion || "")), before?.captured ? before.to : null);
+  if (idea && !g.topics.includes(idea.lesson)) g.remark = `${idea.text}${remember(idea.lesson)}`;
 }
 
 /** On your turn: a good trade when you're ahead or, in a guided game, what to do when you're clearly ahead or behind. */

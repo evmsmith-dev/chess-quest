@@ -9,7 +9,7 @@ import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFro
 import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
-import { habitMoments, lessonReminders, lessonWords } from "../lib/habits.js";
+import { habitMoments, ideaMoments, lessonReminders, lessonWords } from "../lib/habits.js";
 import { lessonById } from "../content/lessons.js";
 import { readJson } from "../storage.js";
 import { coachLine } from "../ui/coach.js";
@@ -25,6 +25,7 @@ const LABEL = {
   great: "⭐ Great move",
   good: "👍 Good move",
   habit: "👍 Smart habit",
+  tactic: "⭐ Nice tactic",
   tip: "💡 Good to know",
   "missed-mate": "❗ Missed checkmate",
   "allowed-mate": "❌ Allowed checkmate",
@@ -32,7 +33,7 @@ const LABEL = {
   mistake: "⚠️ Mistake",
 };
 
-const isPraise = (m) => ["great", "good", "habit", "tip"].includes(m.kind); // a move to look at, not one to improve
+const isPraise = (m) => ["great", "good", "habit", "tactic", "tip"].includes(m.kind); // a move to look at, not one to improve
 
 let R = null;
 
@@ -123,7 +124,14 @@ export async function findMoments({ moves, colors, nameOf, opponentOf, start }, 
   if (!deeper) return null;
   const checked = likely.map((p, i) => praise(p, deeper[i], names(p)));
   const best = colors.map((color) => bestPraise(checked.filter((c) => c?.color === color))).filter(Boolean);
-  const habits = habitMoments({ moves, start, positions, scores, colors, you: nameOf, taken: [...best, ...mistakes].map((m) => m.ply) });
+  const ideas = ideaMoments({ moves, positions, scores });
+  // The best move's own idea, if one move wasn't enough to see it. The others are moments of their own.
+  for (const m of best) {
+    const idea = !m.lesson && ideas.find((i) => i.ply === m.ply);
+    if (idea) { m.lesson = idea.lesson; m.habit = idea.text.replace("It worked! ", ""); }
+  }
+  const busy = [...best, ...mistakes].map((m) => m.ply);
+  const habits = habitMoments({ moves, start, positions, scores, colors, you: nameOf, taken: [...busy, ...ideas.map((m) => m.ply)] }).concat(ideas.filter((m) => !busy.includes(m.ply))).sort((a, b) => a.ply - b.ply);
   return { best, habits, mistakes, toCheck, deeper: deeper.slice(likely.length) };
 }
 

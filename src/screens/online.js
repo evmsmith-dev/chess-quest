@@ -11,6 +11,7 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { alertPlayer, clearAlert, notificationPermission, enableNotifications } from "../ui/turnalert.js";
 import { startReview } from "./review.js";
+import { PERPETUAL, perpetualBy } from "../lib/habits.js";
 import { addPastGame } from "../lib/pastgames.js";
 import { MINI_GAMES, miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { bump } from "../lib/achievements.js";
@@ -604,7 +605,7 @@ function finished() {
       : reason === "resigned" ? (won ? "Your opponent resigned." : "You resigned.")
       : reason === "timeout" ? (won ? "Your opponent ran out of time." : "You ran out of time.")
       : reason === "checkmate" ? (won ? "You won by checkmate!" : "Your opponent won by checkmate. Good game!")
-      : draw ? drawText(reason) : OUTCOME_TEXT[reason] || "";
+      : draw ? drawText(reason) + (reason === "repetition" && perpetualBy(O.game.history({ verbose: true })) ? PERPETUAL : "") : OUTCOME_TEXT[reason] || "";
     showResult({
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : "Your opponent wins",

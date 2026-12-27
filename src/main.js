@@ -207,7 +207,7 @@ byId("second-play").addEventListener("click", () => closeTopThen(() => openNewGa
 // ---------- Today's quest (src/lib/path.js) ----------
 
 // A lesson about a tactic: its puzzle step starts with that theme.
-const LESSON_THEME = Object.fromEntries(Object.entries(TACTIC_LESSON).map(([theme, lesson]) => [lesson, theme]));
+const LESSON_THEME = Object.fromEntries(Object.entries(TACTIC_LESSON).filter(([theme]) => THEME_NAME[theme]).map(([theme, lesson]) => [lesson, theme]));
 
 const dailyOpen = () => Boolean(dailyPuzzle(dateKey())) && !dailyRecord()[dateKey()]?.puzzle;
 

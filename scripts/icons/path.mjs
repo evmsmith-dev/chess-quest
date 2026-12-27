@@ -49,6 +49,7 @@ const PICTURES = {
   },
   patterns: ([shadow, ...s]) => shadow + part("rings", s.slice(0, 4)) + part("arrow", part("shaft", s.slice(4))),
   tactics: ([shadow, ...fork]) => shadow + part("all", fork, part("catch1", smallPawn(24, -66, 0.42)), part("catch2", `<g style="filter:brightness(.42)">${smallPawn(92, -66, 0.42)}</g>`)),
+  "more-tactics": ([shadow, ...magnet]) => shadow + part("pull", '<path d="M46 152 V166 M154 152 V166" stroke="#ffc83d" stroke-width="9" stroke-linecap="round"/>') + part("caught", smallPawn(64, 100, 0.36)) + part("magnet", magnet),
   endgames: ([shadow, climber, arrow]) => shadow + part("burst", '<circle cx="86" cy="100" r="70" fill="#ffe194"/>') + part("pawn", climber) + part("queen", `<g transform="translate(2 -2) scale(.84)">${queen.slice(1).join("")}</g>`) + part("arrow", arrow),
   "advanced-tactics": ([shadow, left, right, folds, light]) => shadow + part("left", left, light) + part("right", right) + folds
     + part("spark", folds.replace("<path", '<path pathLength="100"').replace(/stroke="#[^"]+"/, 'stroke="#ffe36b" stroke-dasharray="14 126"').replace(/ opacity="[^"]+"/, "")) + glint("glint1", 40, 40) + glint("glint2", 168, 62) + glint("glint3", 60, 140),
@@ -72,7 +73,7 @@ const PICTURES = {
 export const DRAWINGS = {
   pieces: "home/play", capturing: "lists/scales", checkmate: "badges/crown", special: "badges/shining-star", endings: "badges/flag",
   plans: "badges/compass", "smart-habits": "badges/magnifier", openings: "badges/rocket", "opening-plans": "badges/map", "more-openings": "badges/book", patterns: "home/challenges",
-  tactics: "badges/fork", endgames: "badges/pawn-up", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
+  tactics: "badges/fork", "more-tactics": "lists/magnet", endgames: "badges/pawn-up", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
   "attacking-king": "badges/storm", "endgames-three": "badges/summit",
   "bot-pip": "characters/pip", "bot-bramble": "characters/bramble", "bot-beginner": "characters/beginner", "boss-queen": "badges/queen", "game-square": "home/square", "game-safe": "home/safe",
 };

@@ -1,15 +1,16 @@
 // The habits taught in "Smart habits" (spot the threat, forcing moves, what to do when you're ahead or
-// behind), recognized in real games, so the coach, Game review and Past games use the lessons' words.
+// behind), and the ideas in "More tactics" that take more than one move to see, recognized in real games, so the coach, Game review and Past games use the lessons' words.
 // Like nameTactic(), these only say what has been checked on the board. Pure functions.
 //
 // Owner's rule: a new lesson's idea is named wherever it turns up in a game. A tactic goes in
 // tactics.js, an opening in openings.js, anything else here (tests/unit/habits.test.js checks).
 import { Chess } from "chess.js";
 import { Position, matingMoves, uciString } from "../chess/engine.js";
-import { VALUE, passTurn, winnable } from "./tactics.js";
+import { TACTIC_LESSON, VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
+import { lineTheme } from "./puzzle-themes.js";
 
 /** The lesson that teaches each habit. */
-export const HABIT_LESSON = { threat: "threats", forcing: "forcing-moves", ahead: "when-ahead", behind: "when-behind" };
+export const HABIT_LESSON = { threat: "threats", forcing: "forcing-moves", ahead: "when-ahead", behind: "when-behind", "in-between": "in-between", perpetual: "perpetual" };
 
 export const CLEAR_LEAD = 3; // points: a knight or a bishop
 const BIG = 3;
@@ -76,11 +77,67 @@ export function evenTrade(fen, uci, reply) {
   return move.piece === move.captured ? `${WORD[move.piece]}s` : `a ${WORD[move.piece]} for a ${WORD[move.captured]}`;
 }
 
+/**
+ * An in-between move: the other side just took on `square`, and instead of taking back at once, `uci`
+ * gives check first, wherever they go you can still take back. False without `square`.
+ */
+export function inBetween(fen, uci, square) {
+  if (!square || uci.slice(2, 4) === square) return false;
+  const game = new Chess(fen);
+  if (WORTH[game.get(square)?.type] < BIG || !game.moves({ verbose: true }).some((m) => m.to === square)) return false;
+  game.move(parse(uci));
+  return game.inCheck() && !game.isGameOver() && game.moves({ verbose: true }).every((m) => m.from !== square && m.to !== uci.slice(2, 4) && new Chess(m.after).moves({ verbose: true }).some((b) => b.to === square));
+}
+
+const IN_BETWEEN = "That's an in-between move: a check first, and then you take back.";
+/** Why a line that was played worked, for the ideas nameTactic() can't see in one move. */
+const LINE_IDEA = {
+  "remove-defender": () => ["removing the defender", "the first capture took away a guard"],
+  deflection: () => ["a deflection", "it pulled a guard away from its job"],
+  decoy: (lured) => ["a decoy", `it lured the ${lured} onto a bad square`],
+  trapped: (_, won) => ["a trapped piece", `the ${won} had nowhere safe to go`],
+};
+
+/**
+ * The idea behind three moves that were really played (yours, the reply, yours), when it won
+ * something: { id, lesson, text } or null. `takenOn`: where the other side had just taken.
+ */
+export function playedIdea(fen, line, takenOn = null) {
+  if (line.length < 3) return null;
+  const game = new Chess(fen);
+  const [, reply, last] = line.map((uci) => game.move(parse(uci)));
+  if (inBetween(fen, line[0], takenOn) && last.to === takenOn) return named("in-between", IN_BETWEEN);
+  const won = WORTH[last.captured] >= BIG;
+  if (!won && !game.isCheckmate()) return null;
+  const tactic = nameTactic(fen, line[0]);
+  if (tactic && ["remove-defender", "overloaded", "deflection", "decoy", "trapped"].includes(tactic.id)) {
+    // It has to have gone that way: the piece in the idea is the one that was lost, or that took the bait.
+    const went = ["trapped", "remove-defender"].includes(tactic.id) ? last.to === tactic.squares[0] || (reply.from === tactic.squares[0] && last.to === reply.to) : reply.from === tactic.squares[0] && (tactic.id === "decoy" || last.to === tactic.squares[1]);
+    if (went) return { id: tactic.id, lesson: TACTIC_LESSON[tactic.id], text: `That's ${tactic.name}: ${tactic.why.replace("has nowhere", "had nowhere")}.` };
+  }
+  if (tactic) return null; // a fork or a pin is the plainer name
+  const id = lineTheme(fen, line);
+  if (!LINE_IDEA[id]) return null;
+  const [name, why] = LINE_IDEA[id](WORD[reply.piece], WORD[last.captured]);
+  return { id, lesson: TACTIC_LESSON[id], text: `That's ${name}: ${why}.` };
+}
+
+/** For the end screen of a game drawn that way. */
+export const PERPETUAL = " That's perpetual check: check after check, with no way out.";
+
+/** Who drew by giving check again and again at the end of `history` (chess.js moves): "w", "b" or null. */
+export function perpetualBy(history) {
+  const last = history.slice(-6);
+  if (last.length < 5) return null;
+  return ["w", "b"].find((c) => { const own = last.filter((m) => m.color === c).slice(-3); return own.length === 3 && own.every((m) => m.san.endsWith("+")); }) || null;
+}
+
 const named = (id, text) => ({ id, lesson: HABIT_LESSON[id], text });
 const A = { check: "a check", capture: "a capture", threat: "a threat" };
 
 /** For the coach's last clue: the habit behind a good move, or null. */
-export function habitInClue(fen, uci) {
+export function habitInClue(fen, uci, takenOn = null) {
+  if (inBetween(fen, uci, takenOn)) return named("in-between", IN_BETWEEN);
   if (threatStopped(fen, uci)) return named("threat", "That stops the threat!");
   const color = fen.split(" ")[1];
   const lead = pointsAhead(fen, color);
@@ -96,7 +153,8 @@ export function habitInClue(fen, uci) {
 }
 
 /** For a mistake in a review: the habit that would have found the better move `best`, or null. `san` is that move's name. */
-export function habitMissed(fen, uci, best, san) {
+export function habitMissed(fen, uci, best, san, takenOn = null) {
+  if (inBetween(fen, best, takenOn)) return named("in-between", `${san} is an in-between move: a check first, and then you can still take back.`);
   const threat = threatStopped(fen, best);
   // Winning something elsewhere is the point then, even if it also ends the threat.
   const elsewhere = threat && !threat.mate && new Chess(fen).get(best.slice(2, 4)) && best.slice(2, 4) !== threat.from;
@@ -110,7 +168,8 @@ export function habitMissed(fen, uci, best, san) {
 }
 
 /** For a strong move in a review: the habit it shows, or null. */
-export function habitShown(fen, uci) {
+export function habitShown(fen, uci, takenOn = null) {
+  if (inBetween(fen, uci, takenOn)) return named("in-between", IN_BETWEEN);
   const game = new Chess(fen);
   game.move(parse(uci));
   if (game.isCheckmate()) return null;
@@ -119,6 +178,21 @@ export function habitShown(fen, uci) {
   if (!kind || kind === "capture") return null; // what it took is in the text already
   if (pointsAhead(fen, fen.split(" ")[1]) <= -CLEAR_LEAD) return named("behind", "That's the way to play when you're behind: keep looking for chances!");
   return named("forcing", `That's a forcing move: ${A[kind]}.`);
+}
+
+const MOST_IDEAS = 2; // a game's review stays short
+/** Ideas from "More tactics" that were played and worked: moments of kind "tactic", the first of each for each player. */
+export function ideaMoments({ moves, positions, scores }) {
+  const out = [];
+  positions.forEach((p, i) => {
+    const line = moves.slice(p.ply, p.ply + 3);
+    const played = scores[i]?.find((s) => s.uci === p.uci);
+    if (!played || scores[i][0].score - played.score > FAIR) return;
+    const idea = playedIdea(p.fen, line, p.takenOn);
+    if (!idea || out.filter((m) => m.color === p.color).length >= MOST_IDEAS || out.some((m) => m.color === p.color && m.lesson === idea.lesson)) return;
+    out.push({ ply: p.ply, fen: p.fen, color: p.color, kind: "tactic", lesson: idea.lesson, number: Number(p.fen.split(" ")[5]) || 1, played: p.uci, playedSan: new Chess(p.fen).move(parse(p.uci)).san, text: `It worked! ${idea.text}` });
+  });
+  return out;
 }
 
 const FAIR = 60; // centipawns: a trade no worse than this is a good one
@@ -160,7 +234,15 @@ export function habitMoments({ moves, start, positions, scores, colors, you, tak
   const end = new Chess(start);
   for (const uci of moves) end.move(parse(uci));
   if (end.isDraw()) {
+    const checker = end.isThreefoldRepetition() ? perpetualBy(end.history({ verbose: true })) : null;
     for (const color of colors) {
+      const final = positions.filter((p) => p.color === color).at(-1);
+      if (color === checker && final && !taken.includes(final.ply)) {
+        const down = -pointsAhead(end.fen(), color);
+        const who = you(color);
+        add(final, "habit", "perpetual", `${cap(who)} gave check again and again until it was a draw: that's perpetual check!${down >= CLEAR_LEAD ? ` A great way to save a game when you're behind by ${down}.` : ""}`, sanOf(final.fen, final.uci));
+        continue;
+      }
       const lead = pointsAhead(end.fen(), color);
       const last = positions.filter((p) => p.color === color).at(-1);
       if (lead > -CLEAR_LEAD || !last || taken.includes(last.ply)) continue;

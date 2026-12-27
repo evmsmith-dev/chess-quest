@@ -107,6 +107,23 @@ function checkTactic(fen, uci, note) {
     assert.ok(squares[0] !== to && hits(squares[0], target) && !new Chess(fen).attackers(target, us).includes(squares[0]));
   } else if (/mate:/.test(note)) {
     assert.ok(g.isCheckmate());
+  } else if (/trapped piece:/.test(note)) {
+    // Wherever it goes, it can still be taken.
+    assert.equal(g.get(squares[0]).color, them);
+    for (const m of g.moves({ verbose: true })) if (m.from === squares[0]) assert.ok(new Chess(m.after).attackers(m.to, us).length, `${squares[0]} got away with ${m.san}`);
+  } else if (/removing the defender:/.test(note)) {
+    assert.ok(new Chess(fen).attackers(squares[0], them).includes(to) && g.attackers(squares[0], us).length);
+  } else if (/overloaded piece:|deflection:/.test(note)) {
+    // The guard did guard that square, and taking back leaves it alone or lets us in.
+    const duty = note.match(/([a-h][1-8])\.$/)[1];
+    const back = g.moves({ verbose: true }).filter((m) => m.to === to);
+    assert.deepEqual([...new Set(back.map((m) => m.from))], [squares[0]]);
+    assert.ok(new Chess(fen).attackers(duty, them).includes(squares[0]));
+    assert.ok(new Chess(back[0].after).moves({ verbose: true }).some((m) => m.to === duty), duty);
+  } else if (/decoy:/.test(note)) {
+    const back = g.moves({ verbose: true }).filter((m) => m.to === to);
+    assert.equal(back[0].from, squares[0]);
+    assert.ok(new Chess(back[0].after).moves().includes(note.match(/takes, (\S+) is a fork/)[1]));
   } else assert.equal(note, "That's a fork!");
 }
 

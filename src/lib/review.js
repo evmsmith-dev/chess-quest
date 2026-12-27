@@ -5,7 +5,7 @@
 // one that still looks strong in a deeper search. Pure functions, so the unit tests and the worker share them.
 import { Chess } from "chess.js";
 import { Position, Searcher, hangingPieces, sqName, sq, MATE, uciString, VALUE, EMPTY } from "../chess/engine.js";
-import { TACTIC_LESSON, nameTactic } from "./tactics.js";
+import { TACTIC_LESSON, nameTactic, tacticVerb } from "./tactics.js";
 import { habitMissed, habitShown } from "./habits.js";
 
 export const REVIEW_SEARCH = { depth: 3, timeMs: 220 };
@@ -35,7 +35,7 @@ export function reviewPositions(moves, colors, start) {
   let takenOn = null;
   moves.forEach((uci, ply) => {
     const color = game.turn();
-    if (colors.includes(color)) out.push({ ply, fen: game.fen(), uci, color, recapture: takenOn === uci.slice(2, 4) });
+    if (colors.includes(color)) out.push({ ply, fen: game.fen(), uci, color, recapture: takenOn === uci.slice(2, 4), takenOn });
     const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
     takenOn = move.captured ? move.to : null;
   });
@@ -121,7 +121,7 @@ function lineSan(fen, line) {
  * Judges one move. `scores` is scorePosition() for the position before it. `names` gives
  * { you, them } for the text, e.g. { you: "You", them: "the bot" }. Returns a moment or null.
  */
-export function classify({ ply, fen, uci, color }, scores, names = { you: "You", them: "your opponent" }) {
+export function classify({ ply, fen, uci, color, takenOn }, scores, names = { you: "You", them: "your opponent" }) {
   if (!scores?.length) return null;
   const best = scores[0];
   const played = scores.find((s) => s.uci === uci) || scores.find((s) => s.uci.startsWith(uci.slice(0, 4)));
@@ -144,8 +144,8 @@ export function classify({ ply, fen, uci, color }, scores, names = { you: "You",
   if (kind === "missed-mate") line = mateLine(fen, best.uci, mateMoves(best.score));
   // The better move by its name from the lessons, if it has one ("Nc7+ is a fork: …").
   const tactic = nameTactic(fen, best.uci);
-  const text = explain({ kind, fen, uci, best, played, loss, bestSan, color, names, line }) + (tactic ? ` ${bestSan} is ${tactic.name}: ${tactic.why}.` : "");
-  const habit = tactic ? null : habitMissed(fen, uci, best.uci, bestSan);
+  const text = explain({ kind, fen, uci, best, played, loss, bestSan, color, names, line }) + (tactic ? ` ${bestSan} ${tacticVerb(tactic)}: ${tactic.why}.` : "");
+  const habit = tactic ? null : habitMissed(fen, uci, best.uci, bestSan, takenOn);
   return {
     ply, fen, color, kind, severity,
     // The lesson behind it, and its words (a tactic is in the text already).
@@ -229,13 +229,13 @@ const CHECKMATE_WORTH = 400; // checkmate is worth celebrating, but a hard find 
  * Is this move worth celebrating? It has to be the best one (or as good), with real choices that
  * were worse. Returns a moment of kind "great" or "good", or null. Same arguments as classify().
  */
-export function praise({ ply, fen, uci, color, recapture }, scores, names = { you: "You", them: "your opponent" }) {
+export function praise({ ply, fen, uci, color, recapture, takenOn }, scores, names = { you: "You", them: "your opponent" }) {
   const played = scores?.find((s) => s.uci === uci);
   if (!played || scores.length < 4) return null; // hardly any choice
   const best = scores[0];
   let saves = false; // it stopped a checkmate
   const tactic = nameTactic(fen, uci);
-  const habit = tactic ? null : habitShown(fen, uci);
+  const habit = tactic ? null : habitShown(fen, uci, takenOn);
   const moment = (kind, worth, text) => ({ lesson: tactic ? TACTIC_LESSON[tactic.id] : habit?.lesson || null, habit: habit?.text || "", ...(saves ? { saves } : {}), ply, fen, color, kind, worth, number: moveNumber(fen), played: uci, playedSan: san(fen, uci), text: named(text) });
   // Adds the lesson's word for it. The fork text already says what's attacked.
   const named = (text) => {

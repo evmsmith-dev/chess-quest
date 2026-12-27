@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a magnet, for a list. Original drawing. -->
+<defs></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<path d="M46 118 V74 C46 2 154 2 154 74 V118" stroke="#e8524a" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M46 118 V104 M154 118 V104" stroke="#e8524a" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M26 104 H66 V138 H26 Z M134 104 H174 V138 H134 Z" fill="#e6edf0"/><ellipse cx="62" cy="44" rx="7" ry="20" fill="#fff" opacity="0.4" transform="rotate(32 62 44)"/>
+</svg>
