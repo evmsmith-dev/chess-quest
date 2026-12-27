@@ -1,10 +1,10 @@
 // A full game: against the bot, or between two players taking turns on one device
 // ("pass and play", level "friend"). The two kinds are saved separately, so starting one never
 // throws away an unfinished game of the other.
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions, worksInBackground } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setBestCard, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setBestCard, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
 import { confirm, askStart } from "../ui/confirm.js";
@@ -194,18 +194,18 @@ const mode = {
   redraw() { if (g) render(false); },
   onIllegal(from, to) {
     if (!g) return;
-    const reason = explainIllegal(g.game.fen(), from, to);
+    const reason = explainMove(g.game.fen(), from, to);
     if (reason) { setMessage(reason, "info"); play("illegal"); buzz("wrong"); }
   },
   onTap(square) {
     if (!g || g.over) return;
     const piece = g.game.get(square);
     if (isFriend()) {
-      if (piece && piece.color !== g.game.turn()) setMessage(`It's ${label(g.game.turn())}'s turn.`, "info");
+      if (piece && piece.color !== g.game.turn() && !exploreTheirs(g.game.fen(), square)) setMessage(`It's ${label(g.game.turn())}'s turn.`, "info");
       return;
     }
     if (g.thinking) setMessage("The bot is thinking…");
-    else if (piece && piece.color !== g.color) setMessage(`That's ${g.color === "w" ? "Black" : "White"}'s ${PIECE_WORD[piece.type]}. You play ${g.color === "w" ? "White" : "Black"}.`, "info");
+    else if (piece && piece.color !== g.color && !exploreTheirs(g.game.fen(), square)) setMessage(`That's ${g.color === "w" ? "Black" : "White"}'s ${PIECE_WORD[piece.type]}. You play ${g.color === "w" ? "White" : "Black"}.`, "info");
   },
   leave() {},
 };

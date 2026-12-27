@@ -12,7 +12,7 @@ import { unlockAudio, play } from "./ui/audio.js";
 import { loadPieceSprite, pieceSvg } from "./ui/board.js";
 import { initLook, openLook } from "./ui/look.js";
 import { initBackup } from "./ui/backup.js";
-import { reloadSettings, getSettings, updateSettings, onSettingsChange, setting } from "./lib/settings.js";
+import { reloadSettings, getSettings, updateSettings, onSettingsChange, setting, boardHelp } from "./lib/settings.js";
 import { readJson, writeJson } from "./storage.js";
 import { dateKey } from "./lib/random.js";
 import { ALL_LESSONS } from "./content/lessons.js";
@@ -943,7 +943,7 @@ function applySettings() {
   document.documentElement.classList.toggle("large-text", s.largeText);
   document.documentElement.dataset.board = s.board;
   document.documentElement.dataset.pieces = s.pieces;
-  document.documentElement.classList.toggle("no-coords", !s.coordinates);
+  document.documentElement.classList.toggle("no-coords", !boardHelp("coordinates"));
   for (const input of document.querySelectorAll("[data-setting]")) input.checked = Boolean(s[input.dataset.setting]);
   for (const b of document.querySelectorAll("[data-look]")) b.setAttribute("aria-pressed", String(b.value === s[b.dataset.look]));
   for (const b of document.querySelectorAll("[data-characters]")) b.setAttribute("aria-pressed", String(b.dataset.characters === liveliness()));

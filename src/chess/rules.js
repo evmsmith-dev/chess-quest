@@ -93,12 +93,32 @@ export function explainIllegal(fen, from, to) {
   }
   const pseudo = pos.pseudoMoves(false, sq(from)).some((m) => ((m >> 7) & 127) === sq(to));
   if (pseudo) {
-    if (pos.inCheck()) return "Your king is in check. You must protect it first: move the king, block the check, or capture the attacker.";
     if (type === "k") return "Your king can't move to a square where it would be in check.";
+    if (pos.inCheck()) return "Your king is in check. You must protect it first: move the king, block the check, or capture the attacker.";
     return `That ${PIECE_WORD[type]} is pinned: moving it would put your own king in check.`;
   }
   if (pos.inCheck()) return `Your king is in check, so first deal with that. ${HOW_IT_MOVES[type]}`;
-  return HOW_IT_MOVES[type];
+  const blocker = blockerOf({ get: (square) => { const p = pos.board[sq(square)]; return p === EMPTY ? undefined : { type: ".pnbrqk"[p & 7], color: p & BLACK ? "b" : "w" }; } }, from, to);
+  if (!blocker) return HOW_IT_MOVES[type];
+  const word = PIECE_WORD[".pnbrqk"[pos.board[sq(blocker)] & 7]];
+  return `The ${word} on ${blocker} is in the way. ${type === "p" ? "Pawns move straight ahead, but only capture diagonally." : `A ${PIECE_WORD[type]} can't jump over pieces.`}`;
+}
+
+/** The first piece in the way, if `from` could otherwise go to `to` by how it moves. `board.get(square)` is a piece or undefined. */
+export function blockerOf(board, from, to) {
+  const { type, color } = board.get(from);
+  const [df, dr] = [to.charCodeAt(0) - from.charCodeAt(0), to[1] - from[1]];
+  const steps = Math.max(Math.abs(df), Math.abs(dr));
+  const straight = !df || !dr;
+  const diagonal = Math.abs(df) === Math.abs(dr);
+  const ahead = color === "w" ? 1 : -1;
+  const fits = { r: straight, b: diagonal, q: straight || diagonal, p: !df && (dr === ahead || (dr === 2 * ahead && from[1] === (color === "w" ? "2" : "7"))) }[type];
+  if (!fits) return null;
+  for (let i = 1; i <= steps; i++) {
+    const square = String.fromCharCode(from.charCodeAt(0) + Math.sign(df) * i) + (Number(from[1]) + Math.sign(dr) * i);
+    if (board.get(square) && (i < steps || type === "p")) return square;
+  }
+  return null;
 }
 
 /** The particular reason castling from `from` to `to` isn't allowed. */

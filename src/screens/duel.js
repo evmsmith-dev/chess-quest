@@ -3,9 +3,9 @@
 // An online duel (src/screens/onlineduel.js) uses the same board for one player's five puzzles in a
 // row: playSolo().
 import { iconLabel } from "../ui/lineicons.js";
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen } from "../chess/rules.js";
 import { judgePuzzleMove, parseUci } from "../lib/tasks.js";
-import { board, useMode, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, pencilButton, clearDrawing, feelMove, choosePromotion, isPromotionMove, showResult, hideBoard } from "./boardscreen.js";
 import { puzzleGoal } from "../lib/puzzle-goal.js";
 import { loadTrainer, trainerAlsoTip, THEME_NAME } from "./puzzle.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, backTo } from "../ui/overlays.js";
@@ -282,12 +282,12 @@ const mode = {
   },
   onIllegal(from, to) {
     if (!T || T.locked) return;
-    const reason = explainIllegal(T.game.fen(), from, to);
+    const reason = explainMove(T.game.fen(), from, to);
     if (reason) { play("illegal"); setMessage(reason, "info"); }
   },
   onTap(square) {
     const piece = T && !T.locked && T.game.get(square);
-    if (piece && piece.color !== T.color) setMessage(`You're playing ${T.color === "w" ? "White" : "Black"} in this puzzle.`, "info");
+    if (piece && piece.color !== T.color && !exploreTheirs(T.game.fen(), square)) setMessage(`You're playing ${T.color === "w" ? "White" : "Black"} in this puzzle.`, "info");
   },
   leave() { byId("duel-score").hidden = true; },
 };

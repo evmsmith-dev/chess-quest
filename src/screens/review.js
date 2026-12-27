@@ -5,7 +5,7 @@
 // shown it. It opens on top of the finished game; Back returns to it.
 import { liveCoach } from "../ui/characters.js";
 import { bump } from "../lib/achievements.js";
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen } from "../chess/rules.js";
 import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
@@ -15,7 +15,7 @@ import { readJson } from "../storage.js";
 import { coachLine } from "../ui/coach.js";
 import { coachFace, homeIcon } from "../ui/faces.js";
 import { setting } from "../lib/settings.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
+import { board, useMode, explainMove, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { openScreen } from "../ui/overlays.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
@@ -390,7 +390,7 @@ const mode = {
   },
   onIllegal(from, to) {
     if (!R?.trying) return;
-    const reason = explainIllegal(R.game.fen(), from, to);
+    const reason = explainMove(R.game.fen(), from, to);
     if (reason) { play("illegal"); say(reason, "info"); }
   },
   onTap() {

@@ -1,7 +1,7 @@
 import { drawnIcon } from "../ui/faces.js";
 // Runs a Learn lesson: its Tip Card, then each task in turn.
 import { markPath } from "../lib/path.js";
-import { Chess, targetsFor, animationFor, checkSquare, explainIllegal, piecesFromFen, gameOutcome, PIECE_WORD } from "../chess/rules.js";
+import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen, gameOutcome, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove } from "../chess/bot.js";
 import { starTargets, starMove, starPar, judgeMove, taskStartFen, parseUci, askWithColor } from "../lib/tasks.js";
 import { ALL_LESSONS } from "../content/lessons.js";
@@ -12,7 +12,7 @@ import { openingReport, openingStars } from "../lib/opening.js";
 import { coachLine } from "../ui/coach.js";
 import { setting } from "../lib/settings.js";
 import { withKing } from "../ui/board.js";
-import { board, useMode, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, endPause, showPath, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, setBars, feelMove, choosePromotion, isPromotionMove, showResult, endPause, showPath, miniBoard, setTaskDots, hideBoard } from "./boardscreen.js";
 import { forcedPromotion, judgePromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
 import { TACTIC_LESSON } from "../lib/tactics.js";
@@ -364,12 +364,12 @@ function moveTask(task) {
       }, WRONG_SHOW_MS);
     },
     onIllegal(from, to) {
-      const reason = explainIllegal(game.fen(), from, to);
+      const reason = explainMove(game.fen(), from, to);
       if (reason) { play("illegal"); setMessage(reason, "info"); }
     },
     onTap(square) {
       const piece = game.get(square);
-      if (piece && piece.color !== color) setMessage(`You're playing ${color === "w" ? "White" : "Black"} here. ${task.text}`, "info");
+      if (piece && piece.color !== color && !locked && !exploreTheirs(game.fen(), square)) setMessage(`You're playing ${color === "w" ? "White" : "Black"} here. ${task.text}`, "info");
     },
   };
 }
@@ -543,9 +543,9 @@ function playTask(task) {
       if (!checkStillPossible(move)) setMessage(status(), "task");
     },
     onIllegal(from, to) {
-      const reason = explainIllegal(game.fen(), from, to);
+      const reason = explainMove(game.fen(), from, to);
       if (reason) { play("illegal"); setMessage(reason, "info"); }
     },
-    onTap() {},
+    onTap(square) { exploreTheirs(game.fen(), square); },
   };
 }

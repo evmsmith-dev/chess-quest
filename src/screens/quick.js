@@ -10,7 +10,7 @@ import { lineIcon } from "../ui/lineicons.js";
 import { pieceSvg } from "../ui/board.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
-import { setting } from "../lib/settings.js";
+import { boardHelp } from "../lib/settings.js";
 import { PIECE_WORD } from "../chess/rules.js";
 import { ROUTES, VALUE, captureRecord, nameOf, piecesOf } from "../lib/captures.js";
 import { QUICK_GOALS, ROUND, SAFE_LEVELS, SQUARES_MS, SQUARE_LEVELS, levelsOpen, nextSquare, quickRecord, quickStars, safePlan, safeQuestion, saveQuick, worthPlan, worthQuestion } from "../lib/quick.js";
@@ -349,7 +349,7 @@ const squaresMode = {
     F = null;
     byId("rush-score").hidden = true;
     document.documentElement.classList.remove("big-coords");
-    document.documentElement.classList.toggle("no-coords", !setting("coordinates"));
+    document.documentElement.classList.toggle("no-coords", !boardHelp("coordinates"));
   },
 };
 

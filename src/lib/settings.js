@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = {
   reactions: true, // online games: send and see emoji reactions
   turnAlerts: true, // online games: sound, vibration and a badge when it's your move and you've looked away
   legalDots: true, // dots on the squares the picked-up piece can go to
+  enhancedBoard: true, // the main switch over coordinates, materialBar and tapExplore: ask with boardHelp(), not setting()
+  tapExplore: true, // tap the other side's piece to see where it can go; a move that isn't allowed is explained on the board
   coordinates: true,
   arrows: true, // the pencil: your own arrows and marks on the board, in games and puzzles
   materialBar: true, // games: the bar under the board that shows who's ahead in pieces
@@ -32,6 +34,8 @@ const listeners = new Set();
 
 export const getSettings = () => current;
 export const setting = (name) => current[name];
+/** "coordinates", "materialBar" or "tapExplore": on, and Enhanced board on too. Turning that off keeps each choice for later. */
+export const boardHelp = (name) => Boolean(current.enhancedBoard && current[name]);
 
 export function updateSettings(changes) {
   current = { ...current, ...changes };
