@@ -87,6 +87,11 @@ export const PATH_ACTIONS = {
     ms: 1300, turn: { magnet: "100px 60px", caught: "100px 150px" }, off: { caught: HIDDEN, pull: HIDDEN }, on: { pull: HIDDEN },
     play: [move("magnet", [0.12, "rotate(-9deg)"], [0.26, "rotate(9deg)"], [0.4, "none"], [0.64, "none"], [0.72, "translateY(6px)"], [0.82, "none"]), fade("pull", [0.04, 0], [0.3, 0], [0.38, 1], [0.6, 1], [0.68, 0]), fade("caught", [0.04, 0], [0.3, 0], [0.4, 1], [0.95, 1]), move("caught", [0.3, "translateY(60px) scale(.8)"], [0.45, "translateY(46px) scale(.9)"], [0.68, "translateY(-4px)"], [0.78, "none"])],
   },
+  // The signpost swings round and points the way. Finished: both signs are up.
+  "simple-plans": {
+    ms: 1200, turn: { first: "100px 52px", second: "100px 104px" }, off: { second: HIDDEN },
+    play: [move("first", [0.14, "scaleX(-1)"], [0.3, "scaleX(1)"], [0.42, "rotate(7deg)"], [0.54, "rotate(-4deg)"], [0.64, "none"]), fade("second", [0.04, 0], [0.4, 0], [0.48, 1], [0.95, 1]), move("second", [0.4, "translateY(-40px) scale(.7)"], [0.56, "none"], [0.66, "rotate(-7deg)"], [0.76, "rotate(4deg)"], [0.86, "none"])],
+  },
   // The pawn gets to the top and becomes a queen. Finished: she stays.
   endgames: {
     ms: 1700, turn: { pawn: "86px 150px", queen: "86px 160px", burst: "86px 100px" }, off: { queen: HIDDEN, burst: HIDDEN }, on: { pawn: HIDDEN, burst: HIDDEN },

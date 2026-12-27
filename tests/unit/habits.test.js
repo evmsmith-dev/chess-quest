@@ -3,8 +3,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Chess } from "chess.js";
-import { HABIT_LESSON, evenTrade, forcing, ideaMoments, inBetween, perpetualBy, playedIdea, habitInClue, habitMissed, habitMoments, habitShown, lessonReminders, pointsAhead, threatIn, threatStopped } from "../../src/lib/habits.js";
+import { HABIT_LESSON, doubledIn, planIn, planMoments, evenTrade, forcing, ideaMoments, inBetween, perpetualBy, playedIdea, habitInClue, habitMissed, habitMoments, habitShown, lessonReminders, pointsAhead, threatIn, threatStopped } from "../../src/lib/habits.js";
 import { TACTIC_LESSON } from "../../src/lib/tactics.js";
+import { freedom } from "../../src/lib/plans.js";
 import { OPENINGS } from "../../src/lib/openings.js";
 import { ALL_LESSONS } from "../../src/content/lessons.js";
 import { reviewPositions, scorePosition } from "../../src/lib/review.js";
@@ -171,4 +172,56 @@ test("ideas claimed in ordinary games are true: the piece named really was won",
     }
   }
   assert.ok(named > 3, `${named} named`);
+});
+
+const uciOf = (id, n) => LESSONS_BY_ID[id][n];
+test("Simple plans: the lessons' own answers get the lessons' own words", () => {
+  const ids = (id) => LESSONS_BY_ID[id].map(({ fen, uci }) => planIn(fen, uci)?.lesson);
+  assert.deepEqual(ids("worst-piece"), ["worst-piece", "worst-piece"]);
+  assert.deepEqual(ids("passed-pawns"), ["passed-pawns", "passed-pawns"]);
+  assert.deepEqual(ids("stronger-side"), ["stronger-side", "stronger-side"]);
+  const { fen, uci } = uciOf("worst-piece", 0);
+  assert.equal(planIn(fen, uci).text, "That wakes up the worst piece: the bishop had only 2 squares to go to, and now it has 7.");
+  // The quiz about the worst piece counts the same way.
+  const free = freedom(new Chess("2b2rk1/pp3ppp/1qn1p3/3pP3/3P1N2/2P5/PP2BPPP/3Q1RK1 b - - 0 16"));
+  assert.equal(Math.min(...Object.values(free)), free.c8);
+  assert.equal(free.c8, 1);
+  assert.match(doubledIn("r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", "b5c6", "d7c6").text, /^Black has doubled pawns on the c-file now: they stand in each other's way\.$/);
+  assert.equal(doubledIn("r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", "b5c6", "d8f6"), null);
+});
+
+test("Simple plans: what's said is true in ordinary games, and a review shows at most two for each player", () => {
+  let seed = 23;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const seen = {};
+  for (let n = 0; n < 50; n++) {
+    const g = new Chess();
+    for (let i = 0; i < 120 && !g.isGameOver(); i++) {
+      const moves = g.moves({ verbose: true });
+      const m = moves[Math.floor(rand() * moves.length)];
+      const uci = m.from + m.to + (m.promotion || "");
+      const plan = planIn(g.fen(), uci);
+      if (plan) {
+        seen[plan.id] = (seen[plan.id] || 0) + 1;
+        const after = new Chess(m.after);
+        if (plan.id === "passed") {
+          const ahead = (s) => (m.color === "w" ? s[1] > m.to[1] : s[1] < m.to[1]);
+          const near = after.board().flat().filter((p) => p?.type === "p" && p.color !== m.color && Math.abs(p.square.charCodeAt(0) - m.to.charCodeAt(0)) <= 1 && ahead(p.square));
+          assert.equal(near.length, 0, `${m.before} ${uci}`);
+        } else if (plan.id === "worst") {
+          const was = moves.filter((o) => o.from === m.from).length;
+          assert.match(plan.text, new RegExp(was ? `only ${was} square` : "no squares"));
+          assert.ok(!after.moves({ verbose: true }).some((r) => r.to === m.to && r.piece === "p"), "a pawn can't just take it");
+        } else assert.match(plan.text, /: [3-9] pieces on the (king|queen)side, against (none|[1-9])\.$/);
+      }
+      g.move(m.san);
+    }
+  }
+  for (const id of ["passed", "worst", "side"]) assert.ok(seen[id] > 5, JSON.stringify(seen));
+  const moves = ["b4b5", "g8f8", "b5b6", "f8g8"];
+  const positions = reviewPositions(moves, ["w"], "1r4k1/5p1p/6p1/p7/1PB5/8/1R3KP1/8 w - - 0 35");
+  const found = planMoments({ moves, positions, scores: positions.map((p) => scorePosition(p.fen)) });
+  assert.deepEqual(found.map((m) => m.lesson), ["passed-pawns"]);
+  assert.equal(found[0].text, "That makes a passed pawn: no enemy pawn can stop it.");
+  assert.deepEqual(planMoments({ moves, positions, scores: positions.map((p) => scorePosition(p.fen)), told: ["passed-pawns"] }), []);
 });

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<!-- Chess Quest: a signpost with two signs, for a list. Original drawing. -->
+<defs><radialGradient id="rb9783f" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#d8b595"/><stop offset=".5" stop-color="#b9783f"/><stop offset="1" stop-color="#85562d"/></radialGradient><radialGradient id="r5cb85c" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#a5d8a5"/><stop offset=".5" stop-color="#5cb85c"/><stop offset="1" stop-color="#428442"/></radialGradient><radialGradient id="r3b9be0" cx=".38" cy=".28" r=".8"><stop offset="0" stop-color="#93c8ee"/><stop offset=".5" stop-color="#3b9be0"/><stop offset="1" stop-color="#2a70a1"/></radialGradient></defs>
+<ellipse cx="100" cy="186" rx="74" ry="8" fill="#000" opacity=".13"/>
+<rect x="91" y="12" width="18" height="170" rx="8" fill="url(#rb9783f)" /><path d="M52 30 H146 L176 52 L146 74 H52 Q44 74 44 66 V38 Q44 30 52 30 Z" fill="url(#r5cb85c)" /><path d="M148 82 H54 L24 104 L54 126 H148 Q156 126 156 118 V90 Q156 82 148 82 Z" fill="url(#r3b9be0)" /><ellipse cx="72" cy="42" rx="16" ry="5" fill="#fff" opacity="0.4" transform="rotate(0 72 42)"/><ellipse cx="76" cy="94" rx="16" ry="5" fill="#fff" opacity="0.4" transform="rotate(0 76 94)"/>
+</svg>

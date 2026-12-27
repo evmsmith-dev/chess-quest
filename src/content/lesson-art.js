@@ -66,6 +66,11 @@ export const LESSON_ART = {
   "in-between": ". bk . / . . . / wn . bq",
   perpetual: "bk . . / . . . / . . wq",
 
+  "worst-piece": ". bp . / bp bp . / bb . .",
+  "passed-pawns": ". . . / . wp . / . wr .",
+  "healthy-pawns": ". wp . / . wp . / . . .",
+  "stronger-side": ". . bk / . . wn / . wb wq",
+
   "square-rule": ". . bk / . . . / wp . .",
   opposition: ". bk . / . . . / . wk .",
   "king-in-front": ". . . / . wk . / . wp .",

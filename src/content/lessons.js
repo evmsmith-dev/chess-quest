@@ -855,6 +855,69 @@ export const UNITS = [
     ],
   },
   {
+    id: "simple-plans",
+    title: "Simple plans",
+    icon: "lists/signpost",
+    lessons: [
+      {
+        id: "worst-piece",
+        title: "Your worst piece",
+        tip: [
+          "No checks, captures or threats to play? Then look for your worst piece: the one that can go to the fewest squares.",
+          "Give it something to do! Move it to where it reaches more squares. One move like that is often better than moving your best piece again.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "2b2rk1/pp3ppp/1qn1p3/3pP3/3P1N2/2P5/PP2BPPP/3Q1RK1 b - - 0 16", highlight: ["b6", "c6", "c8"], text: "You're Black. Which of the glowing pieces is your worst piece?", options: ["The bishop on c8", "The knight on c6", "The queen on b6"], answer: 0, explain: "The bishop can only go to d7. Its own pawns on b7 and e6 shut it in." },
+          { type: "move", goal: "exact", fen: "r1br2k1/1p4p1/1p1b3p/5p2/P3p3/2N3P1/1P3PBP/2RR2K1 b - - 0 24", accept: ["c8e6"], text: "Which of your pieces is still asleep? Wake it up!", success: "Be6! From two squares to seven. And the bishop no longer stands between your rooks.", wrong: { c8d7: "It's out, but it blocks your rook, and it can't see much from there. Go one step further." }, wrongDefault: "Look at your bishop on c8. Where does it reach the most squares?" },
+          { type: "move", goal: "exact", fen: "6n1/6p1/5p1p/1K3P2/p1B5/k5P1/7P/8 b - - 1 54", accept: ["g8e7"], text: "Your knight is stuck in the back row, and it's in danger. Bring it to life!", success: "Ne7! It's safe, it has six squares to go to, and it attacks the pawn on f5.", wrongDefault: "White's bishop can take the knight on g8. Where can the knight go?" },
+          { type: "quiz", text: "When is it a good time to improve your worst piece?", options: ["When there's nothing to win and no threat to stop", "When you're in check", "When you can take a free piece"], answer: 0, explain: "Threats, checks and free pieces come first. In a quiet position, a better piece is a good plan." },
+        ],
+      },
+      {
+        id: "passed-pawns",
+        title: "Passed pawns",
+        tip: [
+          "A passed pawn has no enemy pawns in front of it: not on its own column, and not on the columns beside it. Only pieces can stop it now.",
+          "So push it! Every step makes your opponent more worried. And if they have one, put a piece in front of it to block its way.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "6k1/pp3ppp/8/3P4/8/8/PP3PPP/6K1 w - - 0 24", text: "Which white pawn is a passed pawn?", options: ["The d5 pawn", "The a2 pawn", "The g2 pawn"], answer: 0, explain: "Black has no pawns on the c-, d- and e-files, so no pawn can ever stop it or take it." },
+          { type: "move", goal: "exact", fen: "1r4k1/5p1p/6p1/p7/1PB5/8/1R3KP1/8 w - - 0 35", accept: ["b4b5"], text: "Black's a-pawn wants to trade itself for your b-pawn. Make a passed pawn instead!", success: "b5! Now no black pawn can stop it, and your rook and bishop help it on its way.", wrong: { b4a5: "Black's rook takes your rook on b2! Keep the b-file closed." }, wrongDefault: "Now Black can take your b-pawn. Move it past the pawn on a5." },
+          { type: "move", goal: "exact", fen: "6k1/7p/1P4p1/4rn2/8/6P1/5P1P/1R4K1 w - - 0 49", accept: ["b6b7"], text: "You're behind, but you have a passed pawn. What's the plan?", success: "b7! It becomes a queen next move, and Black has to give up a rook to stop it.", wrongDefault: "Every move counts: the pawn needs only two more steps." },
+          { type: "quiz", text: "Your opponent has a passed pawn. What's a good way to stop it?", options: ["Put a piece right in front of it", "Attack something on the other side", "Move your own pawns away"], answer: 0, explain: "Pawns can't take what's straight in front of them, so a piece there blocks the way. A knight or the king is good at it." },
+        ],
+      },
+      {
+        id: "healthy-pawns",
+        title: "Healthy pawns",
+        tip: [
+          "Pawns can't go back, so take care of them. Side by side, they protect each other.",
+          "Doubled pawns stand on the same column: the one behind can't pass, and they can't protect each other. A pawn with no friends on the columns beside it is isolated. Try not to get either without a good reason.",
+        ],
+        tasks: [
+          { type: "quiz", fen: "6k1/pp3ppp/2p5/8/8/2P5/P1P2PPP/6K1 w - - 0 24", text: "Which pawns are doubled?", options: ["White's pawns on c2 and c3", "Black's pawns on a7 and b7", "White's pawns on f2 and g2"], answer: 0, explain: "They're on the same column. The pawn on c2 is stuck behind its friend, and neither can protect the other." },
+          { type: "move", goal: "exact", fen: "r4rk1/pp2bppp/2n5/q7/6b1/2N2N2/PP2BPPP/R2Q1RK1 b - - 0 14", pre: "g4f3", accept: ["e2f3"], text: "Black took your knight. Take back, and keep your pawns healthy!", success: "Bxf3! Your pawns still stand side by side in front of your king.", wrong: { g2f3: "That gives you doubled pawns on the f-file, and it opens the way to your king. Take back with a piece." }, wrongDefault: "You've lost a knight: take back on f3. But with what?" },
+          { type: "quiz", fen: "6k1/p4ppp/1p6/3p4/8/4P3/PP3PPP/6K1 w - - 0 24", text: "Which black pawn has no friends beside it?", options: ["The d5 pawn", "The b6 pawn", "The g7 pawn"], answer: 0, explain: "Black has no pawns on the c- and e-files, so no pawn can ever protect d5: it's isolated. A piece has to look after it." },
+          { type: "quiz", text: "When is it all right to get doubled pawns?", options: ["When you win something for it", "Always, two are stronger than one", "Never, not even for a queen"], answer: 0, explain: "Healthy pawns are good, but a free piece is better. Just don't double them for nothing." },
+        ],
+      },
+      {
+        id: "stronger-side",
+        title: "Your stronger side",
+        tip: [
+          "Not sure where to play? Count! Look at each side of the board: how many of your pieces can get there, and how many of your opponent's?",
+          "Play where you have more. With three pieces against one, something usually breaks. And bring one more helper before you start!",
+        ],
+        tasks: [
+          { type: "quiz", fen: "r4rk1/ppp2ppp/8/8/3P2N1/3B3Q/PP3PPP/4R1K1 w - - 0 20", text: "Where is White stronger?", options: ["On the kingside (the right)", "On the queenside (the left)", "It's the same everywhere"], answer: 0, explain: "The queen, the bishop and the knight all look at Black's king. Only a rook is there to help him." },
+          { type: "move", goal: "exact", fen: "4r2k/2R5/1p4p1/p1p2p1p/P1P2B2/2Pr1PPN/6K1/8 w - - 1 39", accept: ["h3g5"], text: "Your rook and bishop already look at Black's king. Bring one more helper!", success: "Ng5! Three pieces against a lonely king: he's in real danger now.", wrongDefault: "Which piece isn't helping yet? Bring it close to Black's king." },
+          { type: "move", goal: "exact", fen: "1R1b2r1/2p2k2/4pp2/N2pP3/8/5P2/4B2K/8 w - - 0 38", accept: ["a5c6"], text: "On the left you have more pieces than Black. Use them together!", success: "Nc6! Your rook and knight both attack the bishop on d8, and only one rook protects it.", wrongDefault: "Your rook already attacks the bishop on d8. Which move attacks it a second time?" },
+          { type: "quiz", text: "Your opponent has more pieces near your king. What's a good idea?", options: ["Bring pieces back to help, or trade some", "Move the pawns in front of your king", "Look away and hope"], answer: 0, explain: "Counting works for defending too. One more helper, or one attacker fewer, can be enough." },
+        ],
+      },
+    ],
+  },
+  {
     id: "endgames",
     title: "Endgames",
     icon: "badges/pawn-up",
