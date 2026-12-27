@@ -157,6 +157,12 @@ test("Count it out: ten questions, and the answer plays the captures with the po
     }
     await page.locator("#safe-skip").click();
     await expect(message(page)).toContainText(worth ? /You win \d+ and lose only \d+\./ : /You win \d+ but lose \d+\./);
+    // When a side stops, the words name the piece that would take back, and the arrow starts there.
+    const said = await message(page).textContent();
+    const stop = said.match(/top(?:s)? there: if .+ takes (?:the|your) \w+, (?:your|Black's) \w+ on ([a-h][1-8]) takes it back\./);
+    expect(Boolean(stop)).toBe(/top(s)? there/.test(said));
+    await expect(page.locator("#board .ink .ink-line.ink-fill")).toHaveCount(stop ? 1 : 0);
+    if (stop) await expect(page.locator(`#board .sq[data-square="${stop[1]}"]`)).toHaveAttribute("aria-label", new RegExp(`arrow to ${lit.find((s) => indexOf(s) === to)}`));
     await fits();
     await page.clock.runFor(3000); // nothing goes on playing after a skip
     await expect(page.locator("#safe-next")).toBeVisible();

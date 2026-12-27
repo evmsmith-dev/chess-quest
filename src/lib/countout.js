@@ -31,8 +31,18 @@ function bestAnywhere(b, color) {
 }
 
 /**
+ * Why `color` stops taking on `target`: { taker, guard }, its cheapest piece that could go on, and the piece that
+ * would take that one back. Stopping is only right when there is one, and it wins at least as much.
+ */
+function whyStop(b, color, target) {
+  const [taker] = attackersOn(b, color, target).sort((x, y) => VALUE[b[x][1]] - VALUE[b[y][1]]);
+  return taker === undefined ? null : { taker, guard: bestOn(without(b, taker, target), other(color), target).from };
+}
+
+/**
  * The captures in order when both sides play their best after white's first one:
- * [{ from, piece, taken, won, lost }], with the points each side has won so far.
+ * [{ from, piece, taken, won, lost }], with the points each side has won so far. `stopped` is the side that could
+ * go on but shouldn't, and `stop` says why (see whyStop()).
  */
 export function playOut(b, from, target) {
   const steps = [];
@@ -45,7 +55,7 @@ export function playOut(b, from, target) {
     color = other(color);
     next = bestOn(now, color, target).from;
   }
-  return { steps, won, lost, end: now, stopped: attackersOn(now, color, target).length ? color : null };
+  return { steps, won, lost, end: now, stopped: attackersOn(now, color, target).length ? color : null, stop: whyStop(now, color, target) };
 }
 
 /** Every piece that joins in if both sides keep taking on `target`, and the ones that have to wait for another to move first. */
@@ -124,7 +134,7 @@ function material(size, worth, even, random) {
 }
 
 /**
- * One question: { b, from, target, worth, steps, won, lost, end, stopped, hidden }. `n` (0 to 9) is how far into the round it is.
+ * One question: { b, from, target, worth, steps, won, lost, end, stopped, stop, hidden }. `n` (0 to 9) is how far into the round it is.
  * White never takes something worth more than the piece that takes, and usually something worth less, so a look at
  * those two doesn't give the answer away.
  */
