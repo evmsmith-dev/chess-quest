@@ -796,7 +796,7 @@ export const UNITS = [
         ],
         tasks: [
           { type: "move", goal: "exact", fen: "6k1/1p3ppp/8/n2P4/8/8/PP2BPPP/6K1 w - - 0 1", accept: ["b2b4"], text: "Black's knight on the edge has no safe square to go to. Attack it!", success: "b4! Every square the knight can reach is guarded, so you'll win it.", wrongDefault: "That gives the knight time to get away. Attack it right now, with something small." },
-          { type: "move", goal: "exact", fen: "2k5/Bpp2ppp/8/8/8/8/PPP2PPP/6K1 b - - 0 1", accept: ["b7b6"], text: "White's bishop took a pawn in the corner. Shut the door behind it!", success: "b6! The bishop can't get out, and your king comes to b7 to take it.", wrongDefault: "The bishop can still slip out along the diagonal. Which pawn closes it?" },
+          { type: "move", goal: "exact", fen: "2k5/Bpp2ppp/5n2/8/8/8/PPP2PPP/6K1 b - - 0 1", accept: ["b7b6"], text: "White's bishop took a pawn in the corner. Shut the door behind it!", success: "b6! The bishop can't get out, and your king comes to b7 to take it.", wrongDefault: "The bishop can still slip out along the diagonal. Which pawn closes it?" },
           { type: "quiz", text: "Your bishop can take a pawn near the corner. What should you ask first?", options: ["Can it get out again?", "Is it a dark square?", "Is it a long way to go?"], answer: 0, explain: "A free pawn isn't free if it costs you the bishop. Look for its way back before you take." },
         ],
       },
