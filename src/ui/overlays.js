@@ -32,10 +32,10 @@ let endSlide = null;
 function slide(from, to, way) {
   endSlide?.();
   if (!way || calm.matches || !from || !to || from === to) return;
-  // It keeps the place, size and layout it had.
-  const { left, top, width, height } = from.getBoundingClientRect();
+  // It keeps the place and layout it had. Both screens are as wide as the page while they slide (styles.css).
+  const { top, height } = from.getBoundingClientRect();
   const before = from.getAttribute("style");
-  Object.assign(from.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  Object.assign(from.style, { left: "0px", top: `${top}px`, width: `${document.documentElement.clientWidth}px`, height: `${height}px` });
   from.style.setProperty("--scrolled", `${window.scrollY}px`); // for a title that was pinned
   from.style.setProperty("display", getComputedStyle(from).display, "important");
   from.inert = true;
