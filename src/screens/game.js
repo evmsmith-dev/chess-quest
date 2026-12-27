@@ -19,7 +19,7 @@ import { momentName, howItWent, practiceResult } from "../lib/practice.js";
 import { startLesson, lessonProgress } from "./lesson.js";
 import { lessonById } from "../content/lessons.js";
 import { nameTactic, TACTIC_LESSON } from "../lib/tactics.js";
-import { CLEAR_LEAD, HABIT_LESSON, PERPETUAL, evenTrade, perpetualBy, piecesLeft, playedIdea, pointsAhead, threatIn, threatStopped } from "../lib/habits.js";
+import { CLEAR_LEAD, HABIT_LESSON, PERPETUAL, doubledIn, evenTrade, perpetualBy, piecesLeft, planIn, playedIdea, pointsAhead, threatIn, threatStopped } from "../lib/habits.js";
 import { openingAt } from "../lib/openings.js";
 import { setting, onSettingsChange } from "../lib/settings.js";
 import { bump } from "../lib/achievements.js";
@@ -424,7 +424,7 @@ function playerMove(spec, { shown = false } = {}) {
   // In a guided game, the coach speaks up before a big mistake.
   const worry = g.coach ? danger(fen, uci, { name: BOT[g.level].name }) : null;
   if (worry) warn(worry, fen, uci, move);
-  else { spotThreat(plainFen(fen), uci); botTurn(); }
+  else { spotThreat(plainFen(fen), uci); spotPlan(plainFen(fen), uci); botTurn(); }
 }
 
 /** The coach's warning: shown once the engine agrees it's a mistake (a fair sacrifice is left alone). */
@@ -742,6 +742,13 @@ function spotThreat(fen, uci) {
   if (threat) g.remark = `Well done, you stopped the threat${threat.mate ? " of checkmate" : ` to your ${threat.piece}`}!${remember(HABIT_LESSON.threat)}`;
 }
 
+/** With help on: your move followed a plan from "Simple plans" (a passed pawn, a stuck piece woken up…). */
+function spotPlan(fen, uci) {
+  if (g.praise || g.remark) return;
+  const plan = planIn(fen, uci);
+  if (plan && canSpot(plan.id)) g.remark = `${plan.text}${remember(plan.lesson)}`;
+}
+
 /** With help on: your last two moves worked together (a deflection, an in-between move…). */
 function spotIdea() {
   if ((!g.hints && !g.coach) || g.praise || g.remark || miniById(g.mini).goal) return;
@@ -760,8 +767,11 @@ function spotLead() {
   const fen = g.game.fen();
   if (!back || mine.color !== g.color || g.game.inCheck() || threatIn(fen)) return; // first things first
   const [was, now] = [mine.before, fen].map((f) => pointsAhead(f, g.color));
+  const doubled = canSpot("doubled") && doubledIn(mine.before, mine.from + mine.to + (mine.promotion || ""), back.from + back.to);
   if (was >= CLEAR_LEAD && canSpot("ahead") && evenTrade(mine.before, mine.from + mine.to + (mine.promotion || ""), back.from + back.to)) {
     g.remark = `Good trade! You're ahead, so trading pieces helps you.${remember(HABIT_LESSON.ahead)}`;
+  } else if (doubled) {
+    g.remark = `${doubled.text}${remember(doubled.lesson)}`;
   } else if (g.coach && Math.min(was, now) >= 5 && piecesLeft(fen) && canSpot("ahead")) {
     g.remark = `You're ahead by ${now}! Trading pieces helps you now.${remember(HABIT_LESSON.ahead)}`;
   } else if (g.coach && Math.max(was, now) <= -5 && piecesLeft(fen) && canSpot("behind")) {

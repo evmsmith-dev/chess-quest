@@ -9,7 +9,7 @@ import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen } from "../
 import { addCard } from "../lib/second.js";
 import { scorePositions } from "../chess/bot.js";
 import { reviewPositions, classify, pickMoments, judgeTry, praise, praiseCandidates, bestPraise, practiceMoment, REVIEW_SEARCH, PRAISE_SEARCH } from "../lib/review.js";
-import { habitMoments, ideaMoments, lessonReminders, lessonWords } from "../lib/habits.js";
+import { habitMoments, ideaMoments, planMoments, lessonReminders, lessonWords } from "../lib/habits.js";
 import { lessonById } from "../content/lessons.js";
 import { readJson } from "../storage.js";
 import { coachLine } from "../ui/coach.js";
@@ -131,7 +131,10 @@ export async function findMoments({ moves, colors, nameOf, opponentOf, start }, 
     if (idea) { m.lesson = idea.lesson; m.habit = idea.text.replace("It worked! ", ""); }
   }
   const busy = [...best, ...mistakes].map((m) => m.ply);
-  const habits = habitMoments({ moves, start, positions, scores, colors, you: nameOf, taken: [...busy, ...ideas.map((m) => m.ply)] }).concat(ideas.filter((m) => !busy.includes(m.ply))).sort((a, b) => a.ply - b.ply);
+  const habits = habitMoments({ moves, start, positions, scores, colors, you: nameOf, taken: [...busy, ...ideas.map((m) => m.ply)] }).concat(ideas.filter((m) => !busy.includes(m.ply)));
+  const plans = planMoments({ moves, positions, scores, taken: [...busy, ...habits.map((m) => m.ply)], told: [...best, ...mistakes, ...habits].map((m) => m.lesson) });
+  habits.push(...plans);
+  habits.sort((a, b) => a.ply - b.ply);
   return { best, habits, mistakes, toCheck, deeper: deeper.slice(likely.length) };
 }
 

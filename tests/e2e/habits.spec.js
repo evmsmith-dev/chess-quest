@@ -120,3 +120,55 @@ test("More tactics: two players who draw by perpetual check are told so at the e
   await expect(page.locator("#result-title")).toHaveText("Draw");
   await expect(page.locator("#result-text")).toContainText("That's perpetual check");
 });
+
+// White trades a bishop for the knight on c6, and a pawn takes back.
+const SPANISH = ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"];
+
+test("Simple plans: against a bot, doubled pawns are named as you play", async ({ page }) => {
+  await openApp(page, { storage: { lessons: { "healthy-pawns": { stars: 3, at: 1 } }, current: { level: "tide", color: "w", coach: true, undo: true, hints: true, moves: SPANISH } } });
+  await page.locator("#continue-btn").click();
+  await tapMove(page, "b5", "c6");
+  await page.clock.runFor(3000);
+  await expect(page.locator("#message")).toContainText("Black has doubled pawns on the c-file now: they stand in each other's way. Remember the lesson “Healthy pawns”?", { timeout: 20000 });
+  await fits(page);
+});
+
+test("Simple plans: a friend's online game, watched back, names them too", async ({ page }) => {
+  const game = { id: "o3", date: Date.now(), mode: "online", code: "ABCDG", you: "w", opponent: { name: "Micah", avatar: "🙂" }, moves: [...SPANISH, "b5c6", "d7c6", "d2d3", "f8d6"], winner: "w", reason: "resigned", kept: false };
+  await openApp(page, { clock: false, storage: { pastGames: [game] } });
+  await page.locator("#past-games-btn").click();
+  await page.locator(".past-open").click();
+  await expect(page.locator("#message")).toContainText("Let's watch the game", { timeout: 40000 });
+  const words = "Black has doubled pawns on the c-file now";
+  for (let i = 0; i < 6; i++) {
+    await page.locator("#replay-next, #replay-play").first().click();
+    await expect(page.locator("#replay-play, #replay-again")).toBeVisible({ timeout: 30000 });
+    if ((await page.locator("#message").textContent()).includes(words)) break;
+  }
+  await expect(page.locator("#message")).toContainText(words);
+  await expect(page.locator("#message")).toContainText("Healthy pawns");
+  await fits(page);
+});
+
+test("Simple plans: two players hear nothing during the game, and the review names the plan", async ({ page }) => {
+  await openApp(page);
+  await page.locator("#friend-btn").click();
+  await page.locator("#name-w").fill("Ana");
+  await page.locator("#name-b").fill("Ben");
+  await page.locator("#opt-autoflip").uncheck();
+  await page.locator("#start-friend-btn").click();
+  for (const m of [...SPANISH, "b5c6", "d7c6"]) {
+    await tapMove(page, m.slice(0, 2), m.slice(2, 4));
+    await expect(page.locator("#message")).not.toContainText(/doubled|lesson/i);
+  }
+  await page.getByRole("button", { name: "Game menu" }).click();
+  await page.locator("#menu-resign").click();
+  await page.locator("#confirm-ok").click();
+  await page.clock.runFor(1500);
+  await page.locator("#result-secondary").click();
+  await page.clock.runFor(20000);
+  await expect(page.locator(".moment-chip").first()).toBeVisible({ timeout: 20000 });
+  await page.locator(".moment-chip", { hasText: "Move 4" }).first().click();
+  await expect(page.locator("#message")).toContainText("Ana played Bxc6");
+  await expect(page.locator("#message")).toContainText("doubled pawns on the c-file");
+});

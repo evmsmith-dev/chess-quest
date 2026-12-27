@@ -7,10 +7,11 @@
 import { Chess } from "chess.js";
 import { Position, matingMoves, uciString } from "../chess/engine.js";
 import { TACTIC_LESSON, VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
+import { doubledBy, passedPawn, strongerSide, wokenPiece } from "./plans.js";
 import { lineTheme } from "./puzzle-themes.js";
 
 /** The lesson that teaches each habit. */
-export const HABIT_LESSON = { threat: "threats", forcing: "forcing-moves", ahead: "when-ahead", behind: "when-behind", "in-between": "in-between", perpetual: "perpetual" };
+export const HABIT_LESSON = { threat: "threats", forcing: "forcing-moves", ahead: "when-ahead", behind: "when-behind", "in-between": "in-between", perpetual: "perpetual", worst: "worst-piece", passed: "passed-pawns", doubled: "healthy-pawns", side: "stronger-side" };
 
 export const CLEAR_LEAD = 3; // points: a knight or a bishop
 const BIG = 3;
@@ -135,6 +136,27 @@ export function perpetualBy(history) {
 const named = (id, text) => ({ id, lesson: HABIT_LESSON[id], text });
 const A = { check: "a check", capture: "a capture", threat: "a threat" };
 
+const squares = (n) => (n ? `only ${n} square${n === 1 ? "" : "s"}` : "no squares");
+const PASSED = { made: "makes a passed pawn", pushed: "pushes a passed pawn", queen: "takes a passed pawn all the way" };
+/**
+ * The idea from "Simple plans" behind a move, or null. Only facts, so it can also be said without the
+ * engine's view. `move` is what to call it: "That", or "Be6" for a move that wasn't played.
+ */
+export function planIn(fen, uci, move = "That") {
+  const passed = passedPawn(fen, uci);
+  if (passed) return named("passed", `${move} ${PASSED[passed]}: no enemy pawn can stop it.`);
+  const woken = wokenPiece(fen, uci);
+  if (woken) return named("worst", `${move} wakes up the worst piece: the ${woken.piece} had ${squares(woken.was)} to go to, and now it has ${woken.now}.`);
+  const side = strongerSide(fen, uci);
+  if (side && !new Chess(fen).get(uci.slice(2, 4))) return named("side", `${move} plays on the stronger side: ${side.mine} pieces on the ${side.wing}, against ${side.theirs || "none"}.`);
+  return null;
+}
+/** Taking, and a pawn that takes back is doubled now: what to say about it, or null. */
+export function doubledIn(fen, uci, reply) {
+  const d = doubledBy(fen, uci, reply);
+  return d && named("doubled", `${d.color === "w" ? "White" : "Black"} has doubled pawns on the ${d.file}-file now: they stand in each other's way${d.alone ? ", with no friends beside them" : ""}.`);
+}
+
 /** For the coach's last clue: the habit behind a good move, or null. */
 export function habitInClue(fen, uci, takenOn = null) {
   if (inBetween(fen, uci, takenOn)) return named("in-between", IN_BETWEEN);
@@ -147,7 +169,7 @@ export function habitInClue(fen, uci, takenOn = null) {
   const even = move.captured && WORTH[move.piece] >= BIG && WORTH[move.piece] === WORTH[move.captured] && game.moves({ verbose: true }).some((m) => m.to === move.to);
   if (even && lead >= CLEAR_LEAD) return named("ahead", "You're ahead, so a trade helps you.");
   const kind = forcing(fen, uci);
-  if (!kind) return null;
+  if (!kind || passedPawn(fen, uci)) return planIn(fen, uci);
   if (lead <= -CLEAR_LEAD && kind !== "capture") return named("behind", "You're behind, so make threats: each one is a chance.");
   return named("forcing", `Checks, captures, threats: this is ${A[kind]}.`);
 }
@@ -160,6 +182,8 @@ export function habitMissed(fen, uci, best, san, takenOn = null) {
   const elsewhere = threat && !threat.mate && new Chess(fen).get(best.slice(2, 4)) && best.slice(2, 4) !== threat.from;
   if (threat && !elsewhere) return named("threat", threat.mate ? `There was a threat to spot: checkmate on ${threat.mate}.` : `There was a threat to spot: the ${threat.by} on ${threat.from} could take the ${threat.piece} on ${threat.square}.`);
   const kind = forcing(fen, best);
+  const plan = !kind || passedPawn(fen, best) ? planIn(fen, best, san) : null;
+  if (plan) return plan;
   if (kind) return named("forcing", `Checks, captures, threats: ${san} is ${A[kind]}.`);
   const game = new Chess(fen);
   game.move(parse(uci));
@@ -175,7 +199,8 @@ export function habitShown(fen, uci, takenOn = null) {
   if (game.isCheckmate()) return null;
   if (threatStopped(fen, uci)) return named("threat", "That's how to spot a threat and stop it!");
   const kind = forcing(fen, uci);
-  if (!kind || kind === "capture") return null; // what it took is in the text already
+  if (!kind || passedPawn(fen, uci)) return planIn(fen, uci);
+  if (kind === "capture") return null; // what it took is in the text already
   if (pointsAhead(fen, fen.split(" ")[1]) <= -CLEAR_LEAD) return named("behind", "That's the way to play when you're behind: keep looking for chances!");
   return named("forcing", `That's a forcing move: ${A[kind]}.`);
 }
@@ -198,6 +223,23 @@ export function ideaMoments({ moves, positions, scores }) {
 const FAIR = 60; // centipawns: a trade no worse than this is a good one
 const SAME = 20;
 const MATE_ZONE = 20000;
+
+/**
+ * Plans from "Simple plans" that were played and were as good as anything: moments of kind "habit", at most
+ * two for each player. `taken`: moves that already have a moment, `told`: lessons they already teach.
+ */
+export function planMoments({ moves, positions, scores, taken = [], told = [] }) {
+  const out = [];
+  positions.forEach((p, i) => {
+    const played = scores[i]?.find((s) => s.uci === p.uci);
+    if (!played || taken.includes(p.ply) || Math.abs(played.score) > MATE_ZONE || scores[i][0].score - played.score > SAME) return;
+    const plan = doubledIn(p.fen, p.uci, moves[p.ply + 1]) || (forcing(p.fen, p.uci) && !passedPawn(p.fen, p.uci) ? null : planIn(p.fen, p.uci));
+    const mine = out.filter((m) => m.color === p.color);
+    if (!plan || told.includes(plan.lesson) || mine.length >= MOST_IDEAS || mine.some((m) => m.lesson === plan.lesson)) return;
+    out.push({ ply: p.ply, fen: p.fen, color: p.color, kind: "habit", habitId: plan.id, lesson: plan.lesson, number: Number(p.fen.split(" ")[5]) || 1, played: p.uci, playedSan: new Chess(p.fen).move(parse(p.uci)).san, text: plan.text });
+  });
+  return out;
+}
 
 /**
  * Trades worth a word in a finished game, for the players in `colors`: the first good one when ahead, the first when
