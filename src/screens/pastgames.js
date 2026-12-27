@@ -257,8 +257,8 @@ function say(html, tone = "", mood = "happy") {
   setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${(mood === "happy" && liveCoach()) || coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>`, tone);
 }
 
-const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", habit: "👍 Smart habit", tip: "💡 Good to know", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
-const isMistake = (n) => n && !["opening", "great", "good", "habit", "tip"].includes(n.kind);
+const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", habit: "👍 Smart habit", tactic: "⭐ Nice tactic!", tip: "💡 Good to know", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
+const isMistake = (n) => n && !["opening", "great", "good", "habit", "tactic", "tip"].includes(n.kind);
 
 async function watch(id) {
   const game = findPastGame(id);

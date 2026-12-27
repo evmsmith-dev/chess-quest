@@ -60,6 +60,12 @@ export const LESSON_ART = {
   discovered: "bk . . / . wn . / . . wb",
   "remove-defender": "bp . . / . bn . / . . wb",
 
+  "trapped-pieces": "bn . . / . wp . / . . .",
+  deflection: ". bq bk / . . . / . . wr",
+  overloaded: "bn br . / . . . / wr . wr",
+  "in-between": ". bk . / . . . / wn . bq",
+  perpetual: "bk . . / . . . / . . wq",
+
   "square-rule": ". . bk / . . . / wp . .",
   opposition: ". bk . / . . . / . wk .",
   "king-in-front": ". . . / . wk . / . wp .",

@@ -3,7 +3,7 @@
 // nameTactic() only names what it has checked on the board; when in doubt it returns null. The
 // meanings match src/content/lessons.js. Pure functions, tested against the lessons' own positions.
 import { Chess } from "chess.js";
-import { Position, sq, uciString, EMPTY } from "../chess/engine.js";
+import { Position, matingMoves, sq, uciString, EMPTY } from "../chess/engine.js";
 
 // The usual counting values (a knight and a bishop are equal), by the engine's piece types.
 export const VALUE = [0, 1, 3, 3, 5, 9, 0];
@@ -11,7 +11,9 @@ const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const WORD = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 /** The lesson that teaches each tactic. */
-export const TACTIC_LESSON = { fork: "forks", pin: "pins", skewer: "skewers", discovered: "discovered", "back-rank": "back-rank", smothered: "smothered" };
+export const TACTIC_LESSON = { fork: "forks", pin: "pins", skewer: "skewers", discovered: "discovered", "back-rank": "back-rank", smothered: "smothered", trapped: "trapped-pieces", "remove-defender": "remove-defender", decoy: "deflection", deflection: "deflection", overloaded: "overloaded" };
+/** "Bxc6 is a fork", "Bxc6 removes the defender". */
+export const tacticVerb = (t) => ({ "remove-defender": "removes the defender", trapped: "traps a piece", overloaded: "uses an overloaded piece" }[t.id] || `is ${t.name}`);
 
 /** The same position with the other side to move: what could they do next? */
 export function passTurn(fen) {
@@ -153,5 +155,75 @@ export function nameTactic(fen, uci) {
       }
     }
   }
+  return (WORTH[before.get(to)?.type] >= 3 ? null : trapped(game, before, us, them)) || guardGone(game, before, from, to, us, them);
+}
+
+const best3 = (map) => Object.entries(map).filter(([, t]) => VALUE[t.type] >= 3).sort((a, b) => VALUE[b[1].type] - VALUE[a[1].type]);
+
+/** A piece that has just been attacked, and is lost whatever they do. */
+function trapped(game, before, us, them) {
+  if (game.inCheck()) return null; // then it's the check that costs the piece
+  const already = before.inCheck() ? {} : winnable(before.fen());
+  if (best3(already).length) return null; // something could be won before, too
+  for (const [square] of best3(winnable(passTurn(game.fen())))) {
+    // Its own moves all lose it. Another piece's check only puts that off, and saving it must not cost as much.
+    const lost = game.moves({ verbose: true }).every((m) => {
+      const next = winnable(m.after);
+      if (m.from === square) return Boolean(next[m.to]);
+      return m.san.endsWith("+") || Boolean(next[square]) || Object.values(next).some((t) => VALUE[t.type] >= WORTH[game.get(square).type]);
+    });
+    if (lost) return { id: "trapped", name: "a trapped piece", why: `the ${on({ square, ...game.get(square) })} has nowhere safe to go`, squares: [square] };
+  }
   return null;
 }
+
+/** Removing the defender, an overloaded piece, a deflection or a decoy: a guard is taken, or taking back costs it its job. */
+function guardGone(game, before, from, to, us, them) {
+  const mover = WORTH[before.get(from).type];
+  const took = before.get(to);
+  const already = before.inCheck() ? {} : winnable(before.fen());
+  const takes = game.moves({ verbose: true }).filter((m) => m.to === to);
+
+  // Removing the defender: what it guarded can be won now, also after they take back.
+  // Only an even trade: a piece that's free, or worth more, is reason enough by itself.
+  if (took && takes.length && WORTH[took.type] >= 3 && WORTH[took.type] === mover) {
+    const guarded = (s) => before.attackers(s, them).includes(to);
+    const prize = best3(winnable(passTurn(game.fen()))).find(([s]) => !already[s] && guarded(s) && takes.every((m) => winnable(m.after)[s] || matingMoves(new Position(m.after)).length));
+    if (prize) return { id: "remove-defender", name: "removing the defender", why: `the ${WORD[took.type]} it took was guarding the ${on({ square: prize[0], ...game.get(prize[0]) })}`, squares: [prize[0]] };
+  }
+
+  // The rest offer something: one piece can take back, and shouldn't.
+  if (!takes.length || takes.some((m) => m.from !== takes[0].from) || takes[0].promotion) return null;
+  const { from: guard, after } = takes[0];
+  const paid = mover - (took ? WORTH[took.type] : 0);
+  if (paid < 0) return null; // it wins something already
+  const name = on({ square: guard, ...game.get(guard) });
+  const duty = (s) => s !== to && before.attackers(s, them).includes(guard);
+  const mate = matingMoves(new Position(after)).map((m) => uciString(m).slice(2, 4)).find(duty);
+  const prize = mate ? null : best3(winnable(after)).find(([s, t]) => !already[s] && duty(s) && VALUE[t.type] > paid);
+  const lost = mate || prize?.[0];
+  if (lost) {
+    return took ? { id: "overloaded", name: "an overloaded piece", why: `the ${name} had to guard both ${to} and ${lost}`, squares: [guard, lost] }
+      : { id: "deflection", name: "a deflection", why: `if the ${name} takes, it stops guarding ${lost}`, squares: [guard, lost] };
+  }
+  if (paid <= 0) return null;
+  // A decoy: taking puts that piece where a fork or a skewer catches it.
+  const next = new Chess(after);
+  for (const m of next.moves({ verbose: true })) {
+    const hit = nameFork(after, m);
+    if (hit && hit.squares.includes(to) && VALUE_OF(next, hit, to) > paid) return { id: "decoy", name: "a decoy", why: `if the ${name} takes, ${m.san} is a fork`, squares: [guard] };
+  }
+  return null;
+}
+/** The fork in one move, without looking any further. */
+function nameFork(fen, m) {
+  const game = new Chess(m.after);
+  if (game.isGameOver() || shaky(game, m.to)) return null;
+  const them = game.turn();
+  const king = game.findPiece({ type: "k", color: them })[0];
+  const wins = best3(winnable(passTurn(m.after), m.to)).map(([s]) => s);
+  const squares = [...(game.attackers(king, m.color).includes(m.to) ? [king] : []), ...wins];
+  return squares.length > 1 ? { squares } : null;
+}
+/** What the fork wins at least: the best of its other targets, or the one on `to` if the king is another. */
+const VALUE_OF = (game, { squares }, to) => Math.max(0, ...squares.map((s) => WORTH[game.get(s)?.type] || 0)) - (squares.some((s) => game.get(s)?.type === "k") ? 0 : WORTH[game.get(to).type]);

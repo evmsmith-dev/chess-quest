@@ -82,6 +82,11 @@ export const PATH_ACTIONS = {
     ms: 1400, turn: { all: "100px 182px" }, off: { catch1: HIDDEN, catch2: HIDDEN }, on: { all: "transform:translateY(26px) scale(.88)" },
     play: [move("all", [0.16, "translateY(26px) scale(.88)"], [0.32, "translateY(8px) scale(.88)"], [0.42, "translateY(26px) scale(.88)"], [0.86, "translateY(26px) scale(.88)"]), ...[1, 2].flatMap((n) => [fade(`catch${n}`, [0.04, 0], [0.12 + n * 0.04, 1], [0.86, 1]), move(`catch${n}`, [0.04, "translateY(-60px)"], [0.3 + n * 0.04, "none"])])],
   },
+  // The magnet pulls a pawn in. Finished: it holds on to it.
+  "more-tactics": {
+    ms: 1300, turn: { magnet: "100px 60px", caught: "100px 150px" }, off: { caught: HIDDEN, pull: HIDDEN }, on: { pull: HIDDEN },
+    play: [move("magnet", [0.12, "rotate(-9deg)"], [0.26, "rotate(9deg)"], [0.4, "none"], [0.64, "none"], [0.72, "translateY(6px)"], [0.82, "none"]), fade("pull", [0.04, 0], [0.3, 0], [0.38, 1], [0.6, 1], [0.68, 0]), fade("caught", [0.04, 0], [0.3, 0], [0.4, 1], [0.95, 1]), move("caught", [0.3, "translateY(60px) scale(.8)"], [0.45, "translateY(46px) scale(.9)"], [0.68, "translateY(-4px)"], [0.78, "none"])],
+  },
   // The pawn gets to the top and becomes a queen. Finished: she stays.
   endgames: {
     ms: 1700, turn: { pawn: "86px 150px", queen: "86px 160px", burst: "86px 100px" }, off: { queen: HIDDEN, burst: HIDDEN }, on: { pawn: HIDDEN, burst: HIDDEN },
