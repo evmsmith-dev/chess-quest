@@ -107,3 +107,48 @@ test.describe("while screens slide", () => {
     }
   });
 });
+
+// An iPad held sideways is wider than the pages' column: the new screen used to start partway across, and the old one
+// stayed in sight beside it until it blinked out.
+test.describe("while screens slide on an iPad held sideways", () => {
+  test.use({ contextOptions: { reducedMotion: "no-preference" }, reducedMotion: "no-preference", viewport: { width: 1180, height: 820 } });
+  test("a screen comes from the edge, covers the old one, and nothing jumps at the end", async ({ page }) => {
+    await openApp(page, { storage: { ...STORAGE, settings: { badgePopups: false } } });
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000))); // the slide ends on a timer
+    // A minute long, so a busy machine can't miss it: held at its very start (0) or end (1).
+    await page.addStyleTag({ content: ".is-coming, .is-leaving { animation-duration: 60s !important; }" });
+    const hold = (part) => page.evaluate((part) => document.getAnimations().filter((a) => /^slide/.test(a.animationName)).forEach((a) => { a.pause(); a.currentTime = part * 59999.9; }), part);
+    const box = (selector) => page.locator(selector).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) }; });
+    const wide = await page.evaluate(() => document.documentElement.clientWidth);
+    const homeAtRest = await box("#home .home-header");
+    for (const id of ["learn", "challenges", "rules"]) {
+      await page.locator(OPEN[id]).click();
+      for (let i = 0; i < 100 && !(await page.locator(`#${id}.is-coming`).count()); i++) await page.clock.runFor(20); // the button's picture moves first
+      await hold(0);
+      expect((await box(`#${id}`)).left, `${id} starts at the edge`).toBeGreaterThanOrEqual(wide);
+      await hold(1);
+      const there = await box(`#${id}`);
+      expect(there.left, `${id} covers the left side`).toBeLessThanOrEqual(0);
+      expect(there.right, `${id} covers the right side`).toBeGreaterThanOrEqual(wide);
+      const title = await box(`#${id} .page-header h2`);
+      await page.clock.runFor(1500);
+      await expect(page.locator(".is-coming, .is-leaving")).toHaveCount(0);
+      expect(await box(`#${id} .page-header h2`), `${id}'s title when the slide is over`).toEqual(title);
+
+      // Back again, from further down the page: the pinned title leaves from where it was.
+      await page.evaluate(() => window.scrollTo(0, 150));
+      const before = await box(`#${id} .page-header h2`);
+      await page.evaluate(() => history.back());
+      await expect(page.locator("#home")).toHaveClass(/is-coming/);
+      await hold(0);
+      expect(await box(`#${id} .page-header h2`), `${id}'s title on the way out`).toEqual(before);
+      expect((await box(`#${id}`)).left).toBeLessThanOrEqual(0);
+      await hold(1);
+      expect((await box(`#${id}`)).left, `${id} is quite gone`).toBeGreaterThanOrEqual(wide);
+      expect(await box("#home .home-header"), "Home when the slide ends").toEqual(homeAtRest);
+      await page.clock.runFor(1500);
+      await expect(page.locator(".is-coming, .is-leaving")).toHaveCount(0);
+      expect(await box("#home .home-header"), "Home afterwards").toEqual(homeAtRest);
+    }
+  });
+});

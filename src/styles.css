@@ -89,7 +89,8 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .screen {
-  max-width: 560px;
+  --column: 560px; /* how wide the page gets; the rest of a wide screen is margin */
+  max-width: var(--column);
   margin: 0 auto;
   padding: calc(12px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
@@ -122,7 +123,14 @@ body:has(> :is(#home, #challenges, #achievements, #past-games, #rules, #learn:no
 
 /* Screens slide in from the right, and away again (slide() in src/ui/overlays.js). */
 html.is-sliding, html.is-sliding body { overflow-x: clip; }
-.screen.is-leaving { position: fixed; right: auto; bottom: auto; max-width: none; margin: 0; pointer-events: none; }
+/* While it slides, a screen is as wide as the page, with its margins inside it. On an iPad held sideways a screen as wide as
+   its column started partway across, and left the old one showing beside it until it blinked out. */
+.screen:is(.is-coming, .is-leaving) {
+  --margin: max(0px, (100% - var(--column)) / 2);
+  max-width: none; margin: 0;
+  padding-left: calc(max(16px, env(safe-area-inset-left)) + var(--margin)); padding-right: calc(max(16px, env(safe-area-inset-right)) + var(--margin));
+}
+.screen.is-leaving { position: fixed; right: auto; bottom: auto; pointer-events: none; }
 .screen.is-coming { position: relative; } .board-screen.is-coming { position: fixed; }
 .is-coming.is-forward, .is-leaving.is-back { z-index: 3; min-height: 100vh; background: var(--bg); }
 /* The screen on top hides what's under it, so it carries a board of its own, in line with the page's. */
@@ -351,7 +359,8 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .screen:not(.board-screen) > :is(.pinned, .page-header) { background: linear-gradient(var(--bg) calc(100% - 12px), transparent); }
 .pinned > .page-header { background: none; }
 .pinned > .page-header { margin: 0 0 12px; }
-.is-leaving > :is(.pinned, .page-header) { transform: translateY(var(--scrolled, 0)); }
+/* (Not sticky on the way out: Chrome would then move it down twice.) */
+.screen.is-leaving:not(.board-screen) > :is(.pinned, .page-header) { position: relative; top: var(--scrolled, 0); }
 .page-header h2 { flex: 1; text-align: center; margin: 0; font-size: 1.5rem; color: var(--primary-dark); }
 
 /* A unit folds: its title is the button. */
@@ -565,7 +574,7 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
   --bar-h: 34px;
   --mat-bar: 22px;
   --mat-h: 0px; /* the material bar with its margins, when it shows */
-  max-width: 760px;
+  --column: 760px;
   /* Pinned to the screen, so the page under it has no height and can't scroll. With a height of
      100dvh the page could still be dragged on a Galaxy S26 (perhaps it reports more than it shows). */
   position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: none;
@@ -1295,7 +1304,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 
 /* ---------- Larger screens ---------- */
 @media (min-width: 700px) {
-  .screen { max-width: 860px; }
+  .screen { --column: 860px; }
   .mode-list { grid-template-columns: repeat(2, 1fr); }
   .play-card, .home-tiles { grid-column: 1 / -1; }
   .play-choice { min-height: 72px; flex-direction: row; gap: 10px; font-size: 1.05rem; }
@@ -1303,7 +1312,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
   .practice-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .set-cards { grid-template-columns: repeat(2, 1fr); }
   .tier-title { grid-column: 1 / -1; }
-  .board-screen { max-width: 860px; }
+  .board-screen { --column: 860px; }
   .play-title h2 { font-size: 1.5rem; }
   .control { font-size: 1.08rem; min-height: 52px; }
   .board-screen { --bar-h: 40px; }
@@ -1322,7 +1331,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 @media (orientation: landscape) and (min-aspect-ratio: 5/4) {
   .board-screen {
     --bar-h: 28px;
-    max-width: none;
+    --column: 100%;
     grid-template-areas: "board header" "board side";
     grid-template-columns: auto minmax(240px, 440px);
     grid-template-rows: auto minmax(0, 1fr);
