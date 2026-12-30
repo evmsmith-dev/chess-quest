@@ -315,8 +315,8 @@ function renderChallenges() {
   const second = due ? tile("second-btn", "again", "Second chances", notes.second, ask("second-help", "Second chances")) : tile("second-card", "again", "Second chances", notes.second);
   const others = tile("drill-btn", "drill", "Speed drill", notes.drill) + tile("duel-btn", "duel", "Puzzle duel", notes.duel);
   const quick = `<div class="practice-tile is-wide"><button type="button" class="home-tile" id="quick-btn">
-      <img class="tile-icon" src="icons/home/quick.svg" alt="" width="44" height="44"><span><strong>Quick games</strong><small>Four short games</small></span>
-      <span class="quick-icons" aria-hidden="true">${["safe", "square", "rush", "route"].map((icon) => `<img src="icons/home/${icon}.svg" alt="" width="26" height="26">`).join("")}</span></button></div>`;
+      <img class="tile-icon" src="icons/home/quick.svg" alt="" width="44" height="44"><span><strong>Quick games</strong><small>Pick one and play</small></span>
+      <span class="quick-icons" aria-hidden="true">${["safe", "square", "rush", "route"].map((icon) => `<img src="icons/home/${icon}.svg" alt="" width="28" height="28">`).join("")}</span></button></div>`;
 
   const tiers = Object.keys(TIER_ICON).map((tier) => {
     const sets = SETS.filter((s) => s.tier === tier).map((set) => ({ set, status: setStatus(set.id) }));
