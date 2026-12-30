@@ -27,10 +27,18 @@ const toFind = (page) => page.locator(".ask-square").textContent();
 
 test("Quick games is the one green card on Challenges, like Today's quest on Home, and easy to read", async ({ page }) => {
   await openApp(page);
-  await page.locator("#challenges-btn").click();
+  const setTheme = (theme) => page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+  // Read while Home is showing: Safari keeps the old theme's color for a hidden page.
+  const quest = {};
   for (const theme of ["light", "dark"]) {
-    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
-    const { quick, quest, others, worst } = await page.evaluate(() => {
+    await setTheme(theme);
+    quest[theme] = await page.locator("#path-card").evaluate((e) => getComputedStyle(e).backgroundImage);
+  }
+  await page.locator("#challenges-btn").click();
+  await expect(page.locator("#quick-btn")).toBeVisible();
+  for (const theme of ["light", "dark"]) {
+    await setTheme(theme);
+    const { quick, others, worst } = await page.evaluate(() => {
       const background = (e) => getComputedStyle(e).backgroundImage;
       const rgb = (c) => c.match(/[\d.]+/g).map(Number);
       const light = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -42,9 +50,9 @@ test("Quick games is the one green card on Challenges, like Today's quest on Hom
         return (light([r, g, b].map((v, i) => v * a + green[i] * (1 - a))) + 0.05) / (light(green) + 0.05);
       });
       const others = [...document.querySelectorAll("#challenges .home-tile:not(#quick-btn), #challenges .unit")].map(background);
-      return { quick, quest: background(document.querySelector("#path-card")), others, worst: Math.min(...ratios) };
+      return { quick, others, worst: Math.min(...ratios) };
     });
-    expect(quick, theme).toBe(quest);
+    expect(quick, theme).toBe(quest[theme]);
     expect(others, theme).not.toContain(quick);
     expect(worst, `contrast, ${theme}`).toBeGreaterThanOrEqual(4.5);
   }
