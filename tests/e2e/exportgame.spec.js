@@ -105,3 +105,31 @@ test("closing the share sheet says nothing; if copying fails, the text is there 
   await expect(page.locator("#export-status")).toContainText("Select the text below");
   await expect(page.locator("#export-text")).toBeVisible();
 });
+
+test("the page stays still while a game is swiped, either way and on its way back", async ({ page }, info) => {
+  test.skip(!info.project.use.hasTouch || info.project.name === "ipad-safari", "needs a finger, and Chromium's way of moving one");
+  await open(page);
+  const box = await page.locator(".past-open").first().boundingBox();
+  const finger = await page.context().newCDPSession(page);
+  const touch = (type, x) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: box.y + box.height / 2 }] });
+  // How far the page could be moved sideways, and how far it has been.
+  const sideways = () => page.evaluate(() => {
+    const before = scrollX + visualViewport.offsetLeft;
+    scrollTo(500, scrollY);
+    return { before, room: scrollX, wider: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  const still = { before: 0, room: 0, wider: 0 };
+  for (const way of [1, -1]) {
+    const start = box.x + box.width / 2 - way * 100;
+    await touch("touchStart", start);
+    for (const part of [20, 60, 120, 200]) {
+      await touch("touchMove", start + way * part);
+      await expect(page.locator(".past-row").first()).toHaveClass(/is-swiping/);
+      expect(await sideways()).toEqual(still);
+    }
+    await touch("touchMove", start + way * 30); // not far enough, so it only slides back
+    await touch("touchEnd");
+    expect(await sideways()).toEqual(still);
+    await page.waitForTimeout(400);
+  }
+});
