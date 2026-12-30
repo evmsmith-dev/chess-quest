@@ -10,7 +10,7 @@ import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { alertPlayer, clearAlert, notificationPermission, enableNotifications } from "../ui/turnalert.js";
-import { startReview } from "./review.js";
+import { startReview, bestMoveCard } from "./review.js";
 import { PERPETUAL, perpetualBy } from "../lib/habits.js";
 import { addPastGame } from "../lib/pastgames.js";
 import { MINI_GAMES, miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
@@ -606,14 +606,17 @@ function finished() {
       : reason === "timeout" ? (won ? "Your opponent ran out of time." : "You ran out of time.")
       : reason === "checkmate" ? (won ? "You won by checkmate!" : "Your opponent won by checkmate. Good game!")
       : draw ? drawText(reason) + (reason === "repetition" && perpetualBy(O.game.history({ verbose: true })) ? PERPETUAL : "") : OUTCOME_TEXT[reason] || "";
+    const best = endCard();
     showResult({
+      best,
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : "Your opponent wins",
       text,
       rule: draw ? DRAW_RULE[reason]?.card : undefined,
       stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
       saved,
-      secondary: goalOf() ? ["🏠 Home", () => backToHome()] : ["🔍 Review game", reviewGame],
+      // The best-move card opens the review.
+      secondary: goalOf() || best ? ["🏠 Home", () => backToHome()] : ["🔍 Review game", reviewGame],
       primary: ["Rematch", rematchNow, rematchAsk()],
     });
   }, endPause(reason));
@@ -631,6 +634,30 @@ function friendStat() {
   return text ? [[`You vs ${friend.name}`, text]] : [];
 }
 
+/** What the review needs to know about the finished game. */
+function reviewed(mine) {
+  const name = opponentName();
+  return {
+    moves: mine.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")),
+    start: miniById(mine.mini).start,
+    colors: [mine.color],
+    nameOf: () => "You",
+    opponentOf: () => (name === "Opponent" ? "your opponent" : name),
+  };
+}
+
+/** The end screen's best-move card, as after a bot game. Worked out on this device; nothing is sent. */
+function endCard() {
+  const mine = O;
+  if (goalOf()) return null;
+  return bestMoveCard(reviewed(mine), {
+    moves: mine.game.history({ verbose: true }).filter((m) => m.color === mine.color).length,
+    stillWanted: () => O === mine,
+    onCheck: (check) => { mine.check = check; },
+    open: reviewGame,
+  });
+}
+
 /** The game review for a finished online game; Back returns to the game. */
 function reviewGame() {
   if (!O?.rec || O.rec.status !== "over" || goalOf()) return;
@@ -638,11 +665,8 @@ function reviewGame() {
   const name = opponentName();
   mine.reviewing = true;
   startReview({
-    moves: mine.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")),
-    start: miniById(mine.mini).start,
-    colors: [mine.color],
-    nameOf: () => "You",
-    opponentOf: () => (name === "Opponent" ? "your opponent" : name),
+    ...reviewed(mine),
+    check: mine.check,
     sub: `${isMini(mine.mini) ? miniById(mine.mini).name : "Online"} · vs ${name}`,
     orientation: board.orientation,
     practice: true,
