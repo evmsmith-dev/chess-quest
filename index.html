@@ -622,6 +622,7 @@
         <li><strong>A seat key</strong>, a random code that lets this device rejoin its own game or duel, is stored where nobody can read it.</li>
         <li><strong>Games and duels are deleted after 7 days.</strong> Player numbers are deleted after 30 days. Friend links (a private code only the two devices know) are deleted after 60 days without use.</li>
         <li><strong>Daily puzzle:</strong> if you have a saved friend or an online game or duel, solving it adds one to two anonymous counts for that day (solved, and solved on the first try). If you don't, nothing is sent.</li>
+        <li><strong>Sharing a past game</strong> sends nothing to us. The app writes the moves as text, without names or game codes, and it goes only where you choose to put it.</li>
       </ul>
       <h3>Services used</h3>
       <ul>
@@ -862,6 +863,25 @@
         <button type="button" id="duel-join-no" class="secondary">Not now</button>
         <button type="button" id="duel-join-play" class="primary">Play</button>
       </div>
+    </div>
+  </div>
+
+  <div id="export-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="export-title" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="export-title">Share this game</h2>
+      <p id="export-who" class="overlay-note"></p>
+      <div class="backup-actions">
+        <button type="button" id="export-share" class="install-setting-btn"></button>
+        <button type="button" id="export-copy" class="install-setting-btn"></button>
+      </div>
+      <p id="export-status" class="export-status" role="status"></p>
+      <p class="settings-note">It's the moves and a question about how to play better, for a coach, an analysis tool or another chess app. Names and game codes are left out.</p>
+      <details id="export-more" class="export-more">
+        <summary>See what's shared</summary>
+        <pre id="export-text" tabindex="0"></pre>
+      </details>
     </div>
   </div>
 

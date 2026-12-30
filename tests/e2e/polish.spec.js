@@ -40,7 +40,7 @@ const drag = (page, n, dx, dy = 0) => page.locator(".past-row").nth(n).evaluate(
 test("swiping a past game left asks, then deletes it; a short swipe or a scroll does nothing", async ({ page }) => {
   await openApp(page, { clock: false, storage: { pastGames } });
   await page.locator("#past-games-btn").click();
-  await expect(page.locator("#past-intro")).toContainText("Swipe one left to delete it.");
+  await expect(page.locator("#past-intro")).toContainText("Swipe one right to share it, or left to delete it.");
 
   expect((await drag(page, 1, -40)).bin).toBe("visible");
   await expect(page.locator("#confirm-overlay")).toBeHidden();
