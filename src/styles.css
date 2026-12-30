@@ -1408,6 +1408,8 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .past-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .past-day { margin: 8px 4px 0; color: var(--muted); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .past-row { position: relative; min-width: 0; display: flex; align-items: stretch; gap: 6px; touch-action: pan-y; }
+/* A game slid to the right sticks out past the edge. Without this the page grows wider, and the whole screen moves with the finger. */
+html:has(.past-row:is(.is-swiping, .is-back)), html:has(.past-row:is(.is-swiping, .is-back)) body { overflow-x: clip; }
 .past-row.is-swiping > button { transform: translateX(var(--dx, 0)); } .past-row.is-back > button { transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1); }
 .past-behind { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; border-radius: 16px; background: var(--danger-soft); color: var(--danger); visibility: hidden; }
 .is-swiping > .past-behind { visibility: visible; } .past-behind svg { width: 26px; height: 26px; transition: transform 0.15s; } .is-far > .past-behind svg { transform: scale(1.35); }
