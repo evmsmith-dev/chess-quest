@@ -1,7 +1,7 @@
 // The newer topics and the advanced bosses: every new lesson can be finished, and a boss that asks for a draw
 // knows when it's lost.
 import { test, expect } from "@playwright/test";
-import { openApp, pickLesson, pickChallenge, tapMove } from "./helpers.js";
+import { openApp, pickLesson, pickChallenge, pieceOn, square, tapMove, TODAY } from "./helpers.js";
 import { UNITS } from "../../src/content/lessons.js";
 import { solutions } from "../../src/lib/tasks.js";
 import { ADVANCED_BOSSES } from "../../src/content/bosses.js";
@@ -27,6 +27,54 @@ for (const unit of UNITS.filter((u) => NEW_UNITS.includes(u.id))) {
     });
   }
 }
+
+/** Opens the decoy task and plays its answer. The clock then stands still, so no move is missed on a slow machine. */
+async function solveDecoy(page) {
+  await openApp(page);
+  await page.locator("#learn-btn").click();
+  await pickLesson(page, "deflection");
+  await page.locator("#tip-overlay .primary").click();
+  await tapMove(page, "h1", "h8");
+  await page.locator("#ctl-next").click();
+  await expect(page.locator("#message")).toContainText("If Black's king stood on h8");
+  await page.clock.pauseAt(new Date(`${TODAY}T10:05:00`));
+  await tapMove(page, "h1", "h8");
+  await expect(page.locator("#message")).toContainText("a decoy");
+}
+const nextMove = (page) => page.clock.runFor(1500);
+
+test("a decoy plays out after the answer: the king takes, the knight forks and wins the queen", async ({ page }) => {
+  await solveDecoy(page);
+  expect(await pieceOn(page, "h8")).toBe("wr"); // time to read first
+  await nextMove(page);
+  expect(await pieceOn(page, "h8")).toBe("bk");
+  await nextMove(page);
+  expect(await pieceOn(page, "f7")).toBe("wn");
+  await expect(square(page, "h8")).toHaveClass(/is-check/);
+  await expect(square(page, "d8")).toHaveClass(/is-hint/); // the queen, attacked too
+  await page.getByRole("button", { name: "Tip card" }).click(); // it waits while a pop-up is open
+  await expect(page.locator("#tip-overlay")).toBeVisible();
+  await page.clock.runFor(5000);
+  expect(await pieceOn(page, "h8")).toBe("bk");
+  await page.locator("#tip-overlay .primary").click();
+  await expect(page.locator("#tip-overlay")).toBeHidden();
+  await nextMove(page);
+  expect(await pieceOn(page, "g8")).toBe("bk");
+  await nextMove(page);
+  expect(await pieceOn(page, "d8")).toBe("wn");
+  await expect(page.locator("#message")).toContainText("a decoy");
+});
+
+test("Next ends the moves shown after a decoy", async ({ page }) => {
+  await solveDecoy(page);
+  await nextMove(page);
+  await page.locator("#ctl-next").click();
+  const message = page.locator("#message");
+  await expect(message).toContainText("What's the difference");
+  await page.clock.runFor(8000);
+  await expect(message).toContainText("What's the difference");
+  await expect(message).not.toContainText("✅");
+});
 
 test("Réti's trick: the hints are steps in words, and running after the pawn loses", async ({ page }) => {
   test.setTimeout(90000);

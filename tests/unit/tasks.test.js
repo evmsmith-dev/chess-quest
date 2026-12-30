@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { starTargets, starMove, starPar, judgeMove, solutions, judgePuzzleMove } from "../../src/lib/tasks.js";
+import { Chess } from "chess.js";
+import { starTargets, starMove, starPar, judgeMove, solutions, judgePuzzleMove, parseUci } from "../../src/lib/tasks.js";
+import { ALL_LESSONS } from "../../src/content/lessons.js";
 import { explainIllegal } from "../../src/chess/rules.js";
 
 test("star tasks: only the chosen piece moves, the turn stays", () => {
@@ -67,4 +69,18 @@ test("puzzle moves: engine-found extra answers (accept, forced mate, wins too)",
   assert.equal(judgePuzzleMove(p, 2, after, "c4d6"), "done");
   assert.equal(judgePuzzleMove(p, 2, after, "g7h8"), "done");
   assert.equal(judgePuzzleMove(p, 2, after, "g7f6"), "wrong");
+});
+
+test("the decoy lesson plays out its fork: every reply is forced, and the queen is won", () => {
+  const task = ALL_LESSONS.find((l) => l.id === "deflection").tasks.find((t) => t.after);
+  const game = new Chess(task.fen);
+  game.move(parseUci(task.accept[0]));
+  assert.equal(game.moves().length, 1, "the king has to take");
+  game.move(parseUci(task.after[0]));
+  game.move(parseUci(task.after[1]));
+  assert.ok(game.inCheck());
+  assert.ok(game.moves({ verbose: true }).every((m) => m.piece === "k" && !m.captured), "nothing can take the knight");
+  game.move(parseUci(task.after[2]));
+  assert.equal(game.move(parseUci(task.after[3])).captured, "q");
+  assert.equal(game.moves({ verbose: true }).filter((m) => m.captured).length, 0, "the knight is safe on d8");
 });

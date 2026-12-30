@@ -64,6 +64,11 @@ for (const unit of UNITS) {
           if (!sols.length) fail(where, "no move solves it");
           for (const w of Object.keys(task.wrong || {})) if (sols.includes(w)) fail(where, `${w} is listed as wrong but solves it`);
           for (const r of Object.keys(task.successFor || {})) if (!sols.includes(r)) fail(where, `${r} has a success message but doesn't solve it`);
+          if (task.after) { // the moves shown after the answer: they start with the other side's reply, and end with the player's
+            if (sols.length !== 1) fail(where, "moves after the answer need a single answer");
+            if (task.after.length % 2) fail(where, "the moves after the answer should end with the player's");
+            for (const uci of [sols[0], ...task.after]) game.move(parseUci(uci)); // throws if one isn't legal
+          }
           if (task.goal === "safe" && sols.length === legal.size) fail(where, "every move is safe");
         } else if (task.type === "quiz") {
           if (task.fen) new Chess(task.fen, { skipValidation: true });
