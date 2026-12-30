@@ -24,6 +24,7 @@ import { board, useMode, explainMove, setTitle, setMessage, setControls, setBars
 import { findMoments } from "./review.js";
 import { playFromHere } from "./game.js";
 import { confirm } from "../ui/confirm.js";
+import { openExport } from "../ui/exportgame.js";
 import { miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { momentName } from "../lib/practice.js";
 
@@ -34,8 +35,9 @@ const uciMove = (uci) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotio
 // ---------- The list ----------
 
 let filter = "all";
-let editing = false; // Edit: every game has a bin instead of its ☆
+let editing = false; // Edit: every game has share and a bin instead of its ☆
 const BIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.500 7.500 12 3l4.500 4.500"/><path d="M5 12v6.500A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V12"/></svg>';
 const FILTERS = { all: () => true, bot: (g) => g.mode === "bot", online: (g) => g.mode === "online", kept: (g) => g.kept };
 
 const KIND = { all: "", bot: " bot", online: " online", kept: "" };
@@ -72,7 +74,7 @@ function renderList() {
   byId("past-edit").hidden = !all.length;
   byId("past-edit").textContent = editing ? "Done" : "Edit";
   byId("past-edit").setAttribute("aria-pressed", String(editing));
-  byId("past-intro").textContent = editing ? "Tap the bin beside a game to delete it from this device." : "Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game. Swipe one left to delete it.";
+  byId("past-intro").textContent = editing ? "Beside each game: the arrow shares it, and the bin deletes it from this device." : "Your last 30 games stay on this device. Tap one to watch it with Coach Knightly. ☆ keeps a game. Swipe one right to share it, or left to delete it.";
   const deleteAll = byId("past-delete-all");
   deleteAll.hidden = !editing || !games.some((g) => !g.kept);
   deleteAll.textContent = `Delete all${KIND[filter]} games`;
@@ -90,7 +92,7 @@ function renderList() {
       <button type="button" class="past-open" data-past-game="${g.id}"${editing ? " disabled" : ""}><span class="past-face" aria-hidden="true">${face}</span>
         <span class="past-text"><strong>${name}</strong><small>${kindOf(g)}</small></span>
         <span class="past-result is-${result.tone}">${result.text}</span></button>
-      ${editing ? `<button type="button" class="past-delete" data-past-delete="${g.id}" aria-label="Delete this game">${BIN}</button></li>` : `<button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button></li>`}`;
+      ${editing ? `<button type="button" class="past-share" data-past-share="${g.id}" aria-label="Share this game">${SHARE}</button><button type="button" class="past-delete" data-past-delete="${g.id}" aria-label="Delete this game">${BIN}</button></li>` : `<button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button></li>`}`;
   }).join("");
   const empty = byId("past-empty");
   empty.hidden = Boolean(games.length);
@@ -112,6 +114,12 @@ function askDelete(game, focusBack = () => byId("past-edit").focus()) {
   confirm("Delete this game?", text, "Delete", () => { deletePastGames([game.id]); renderList(); focusBack(); }, "Keep it");
 }
 
+/** Opens the pop-up that shares a game. */
+function share(game) {
+  const who = game.mode === "friend" ? `${nameOf(game, "w")} vs ${nameOf(game, "b")}` : `Against ${nameOf(game, game.you === "w" ? "b" : "w")}`;
+  openExport(game, `${who} · ${dayOf(game.date)} · ${resultOf(game).text}`);
+}
+
 /** Every game in the open tab, but not the ones kept with ★. */
 function askDeleteAll() {
   const shown = pastGames().filter(FILTERS[filter]);
@@ -127,6 +135,8 @@ byId("past-delete-all").addEventListener("click", askDeleteAll);
 byId("past-games").addEventListener("click", (e) => {
   const bin = e.target.closest("[data-past-delete]");
   if (bin) { const game = findPastGame(bin.dataset.pastDelete); if (game) askDelete(game); return; }
+  const out = e.target.closest("[data-past-share]");
+  if (out) { const game = findPastGame(out.dataset.pastShare); if (game) share(game); return; }
   const tab = e.target.closest("[data-past-filter]");
   if (tab) { filter = tab.dataset.pastFilter; renderList(); return; }
   const keep = e.target.closest("[data-past-keep]");
@@ -144,15 +154,16 @@ byId("past-games").addEventListener("click", (e) => {
 });
 
 // Swiping a game to the left shows a bin behind it. Far enough, and it asks to delete it, like the
-// bin in Edit does; the game slides back while it asks. Touch only: Edit works for everyone.
+// bin in Edit does; to the right there's an arrow, and far enough opens the pop-up that shares it.
+// The game slides back meanwhile. Touch only: Edit works for everyone.
 const SWIPE_ASK = 0.32; // of the row's width
-let swipe = null; // { row, id, x, y, dx, on }
+let swipe = null; // { row, id, x, y, on, right }
 let swiped = false; // the tap that ends a swipe doesn't open the game
 const endSwipe = () => {
   if (!swipe) return;
   const { row, on } = swipe;
   swipe = null;
-  row.classList.remove("is-swiping", "is-far");
+  row.classList.remove("is-swiping", "is-far", "is-right");
   row.style.removeProperty("--dx");
   if (on) { row.classList.add("is-back"); setTimeout(() => row.classList.remove("is-back"), 260); }
 };
@@ -160,21 +171,26 @@ byId("past-list").addEventListener("pointerdown", (e) => {
   swiped = false;
   const row = e.target.closest(".past-row");
   if (!row || editing || e.pointerType === "mouse" || !e.isPrimary) return;
-  swipe = { row, id: row.querySelector("[data-past-game]").dataset.pastGame, pointer: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+  swipe = { row, id: row.querySelector("[data-past-game]").dataset.pastGame, pointer: e.pointerId, x: e.clientX, y: e.clientY, on: false, right: null };
 });
 byId("past-list").addEventListener("pointermove", (e) => {
   if (!swipe || e.pointerId !== swipe.pointer) return;
-  const dx = Math.min(0, e.clientX - swipe.x);
+  const dx = e.clientX - swipe.x;
   if (!swipe.on) {
     if (Math.abs(e.clientY - swipe.y) > 12) { swipe = null; return; } // scrolling
-    if (dx > -12) return;
+    if (Math.abs(dx) < 12) return;
     swipe.on = true;
     swipe.row.setPointerCapture?.(e.pointerId);
-    if (!swipe.row.querySelector(".past-behind")) swipe.row.insertAdjacentHTML("afterbegin", `<span class="past-behind" aria-hidden="true">${BIN}</span>`);
+    if (!swipe.row.querySelector(".past-behind")) swipe.row.insertAdjacentHTML("afterbegin", `<span class="past-behind" aria-hidden="true"></span>`);
     swipe.row.classList.add("is-swiping");
   }
-  swipe.dx = dx;
-  const far = -dx > swipe.row.offsetWidth * SWIPE_ASK;
+  const right = dx > 0;
+  if (right !== swipe.right) {
+    swipe.right = right;
+    swipe.row.classList.toggle("is-right", right);
+    swipe.row.querySelector(".past-behind").innerHTML = right ? SHARE : BIN;
+  }
+  const far = Math.abs(dx) > swipe.row.offsetWidth * SWIPE_ASK;
   if (far && !swipe.row.classList.contains("is-far")) buzz("tap");
   swipe.row.classList.toggle("is-far", far);
   swipe.row.style.setProperty("--dx", `${dx}px`);
@@ -184,8 +200,9 @@ byId("past-list").addEventListener("pointerup", () => {
   swiped = true;
   setTimeout(() => { swiped = false; }, 350);
   const game = swipe.row.classList.contains("is-far") && findPastGame(swipe.id);
+  const { right } = swipe;
   endSwipe();
-  if (game) askDelete(game);
+  if (game) (right ? share : askDelete)(game);
 });
 byId("past-list").addEventListener("pointercancel", endSwipe); // the page took over, to scroll
 byId("past-list").addEventListener("click", (e) => { if (swiped) { e.stopPropagation(); swiped = false; } }, true);
