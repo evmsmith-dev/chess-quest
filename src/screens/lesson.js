@@ -16,13 +16,14 @@ import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setCo
 import { forcedPromotion, judgePromotion } from "../lib/promote.js";
 import { createHinter } from "./hints.js";
 import { TACTIC_LESSON } from "../lib/tactics.js";
-import { openOverlay, openScreen, currentScreen, backTo, goBack } from "../ui/overlays.js";
+import { anyOpen, openOverlay, openScreen, currentScreen, backTo, goBack } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 
 const byId = (id) => document.getElementById(id);
 const WRONG_SHOW_MS = 900;
+const AFTER_MS = 1500; // time to see each move that follows the answer
 
 let L = null; // the lesson in progress
 let hooks = { onChange: () => {} };
@@ -208,6 +209,7 @@ function miss(message) {
 }
 
 function finishLesson() {
+  L.token++; // ends any moves still being shown
   markPath("lesson");
   const stars = L.mistakes === 0 ? 3 : L.mistakes <= 2 ? 2 : 1;
   const progress = lessonProgress();
@@ -348,6 +350,7 @@ function moveTask(task) {
       if (verdict.ok) {
         board.setHighlights({ lastMove: [from, to], check: checkSquare(game), good: to, tick: to });
         succeed(task.successFor?.[uci] || task.successFor?.[uci.slice(0, 4)] || task.success || "Well done!");
+        if (task.after) { locked = true; playAfter(game, task.after); }
         return;
       }
       locked = true;
@@ -372,6 +375,25 @@ function moveTask(task) {
       if (piece && piece.color !== color && !locked && !exploreTheirs(game.fen(), square)) setMessage(`You're playing ${color === "w" ? "White" : "Black"} here. ${task.text}`, "info");
     },
   };
+}
+
+/**
+ * Shows the moves that follow the right answer, so the idea in the message is seen on the board. The piece the
+ * player takes next is lit. Next is there all the time, and ends it.
+ */
+function playAfter(game, moves) {
+  const { token } = L;
+  const step = (i) => {
+    if (!L || L.token !== token) return;
+    if (anyOpen()) { setTimeout(step, 300, i); return; } // wait while a pop-up is open
+    const move = game.move(parseUci(moves[i]));
+    const next = i % 2 ? moves[i + 2] : null; // odd moves are the player's
+    board.setPieces(piecesFromFen(game.fen()), { moves: animationFor(move) });
+    board.setHighlights({ lastMove: [move.from, move.to], check: checkSquare(game), hint: next ? [parseUci(next).to] : [] });
+    feelMove(move, game.inCheck());
+    if (i + 1 < moves.length) setTimeout(step, AFTER_MS, i + 1);
+  };
+  setTimeout(step, AFTER_MS, 0);
 }
 
 function solutionsFor(task, fen) {
