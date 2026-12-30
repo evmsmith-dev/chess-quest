@@ -8,6 +8,7 @@ import { liveCoach } from "../ui/characters.js";
 import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
 import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
+import { nearlyText, whyBetter } from "../lib/better.js";
 import { lessonReminders, lessonWords } from "../lib/habits.js";
 import { lessonById } from "../content/lessons.js";
 import { openingAt } from "../lib/openings.js";
@@ -241,7 +242,7 @@ async function notesFor(game, mine) {
     if (o) opening = { ply: i + 1, o };
   }
   if (opening) notes.push({ ply: opening.ply, kind: "opening", lesson: opening.o.lesson, text: `This is <strong>${opening.o.name}</strong>: ${opening.o.why}.` });
-  for (const m of [...found.best, ...found.habits, ...found.mistakes]) notes.push({ ...m, ply: m.ply + 1 });
+  for (const m of [...found.best, ...found.habits, ...found.better, ...found.mistakes]) notes.push({ ...m, ply: m.ply + 1 });
   notes.sort((a, b) => a.ply - b.ply);
   saveNotes(game.id, notes);
   return notes;
@@ -257,7 +258,8 @@ function say(html, tone = "", mood = "happy") {
   setMessage(`<div class="coached"><span class="coach-avatar small" data-mood="${mood}" aria-hidden="true">${(mood === "happy" && liveCoach()) || coachFace(48, mood)}</span><div class="coached-text">${html}</div></div>`, tone);
 }
 
-const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", habit: "👍 Smart habit", tactic: "⭐ Nice tactic!", tip: "💡 Good to know", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
+const LABEL = { great: "⭐ Great move!", good: "👍 Good move!", habit: "👍 Smart habit", tactic: "⭐ Nice tactic!", tip: "💡 Good to know", better: "💡 Even better", "missed-mate": "❗ Missed checkmate", "allowed-mate": "❌ Allowed checkmate", blunder: "❌ Big mistake", mistake: "⚠️ Mistake" };
+// (A tip is here too: it has a better move to look for.)
 const isMistake = (n) => n && !["opening", "great", "good", "habit", "tactic", "tip"].includes(n.kind);
 
 async function watch(id) {
@@ -377,12 +379,12 @@ function stopAt(note) {
   w.note = note;
   const words = `${note.text}${lessonWords(note, w.reminders[note.ply])}`;
   if (note.kind === "opening") say(words, "info");
-  else if (isMistake(note)) say(`<strong>${LABEL[note.kind]} · move ${note.number}</strong><span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${words}</span>`, note.kind === "mistake" ? "info" : "bad");
+  else if (isMistake(note)) say(`<strong>${LABEL[note.kind]} · move ${note.number}</strong><span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${words}</span>`, ["mistake", "better"].includes(note.kind) ? "info" : "bad");
   else {
     say(`${note.kind === "tip" ? "" : `<span class="coach-says">${coachLine("great")}</span>`}<strong>${LABEL[note.kind]}</strong> <span class="review-text">${escapeHtml(nameOf(w.game, note.color))} played <strong>${note.playedSan}</strong>. ${words}</span>`, note.kind === "tip" ? "info" : "good", note.kind === "tip" ? "happy" : "cheer");
     board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], good: note.played.slice(2, 4), check: checkSquare(w.position) });
   }
-  if (isMistake(note)) board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], bad: note.played.slice(2, 4), check: checkSquare(w.position) });
+  if (isMistake(note)) board.setHighlights({ lastMove: [note.played.slice(0, 2), note.played.slice(2, 4)], ...(note.kind === "better" ? {} : { bad: note.played.slice(2, 4) }), check: checkSquare(w.position) });
   controls();
 }
 
@@ -562,6 +564,9 @@ function tryIt() {
   controls();
 }
 
+/** Why the better move is better. A tip's reason may be the lesson's words alone. */
+const reasonFor = (m) => (m.kind === "better" ? `${whyBetter(m)}${lessonWords(m, W.reminders[m.ply])}` : m.text);
+
 function showBest() {
   const w = W;
   const m = w.note;
@@ -572,7 +577,7 @@ function showBest() {
   board.setPieces(piecesFromFen(g.fen()), { moves: animationFor(move) });
   board.setHighlights({ lastMove: [move.from, move.to], good: move.to, check: checkSquare(g) });
   feelMove(move, g.inCheck());
-  say(`💡 <strong>Better: ${m.lineSan ? m.lineSan.join(" ") : m.bestSan}</strong><span class="review-text">${m.text}</span>`, "good");
+  say(`💡 <strong>${m.kind === "better" ? "Even better" : "Better"}: ${m.lineSan ? m.lineSan.join(" ") : m.bestSan}</strong><span class="review-text">${reasonFor(m)}</span>`, "good");
 }
 
 const mode = {
@@ -595,14 +600,16 @@ const mode = {
       board.setHighlights({ lastMove: [from, to], good: to, check: checkSquare(w.game2) });
       play("correct");
       buzz("win");
-      say(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${m.text}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good", "cheer");
+      say(result.verdict === "best" ? `✅ <strong>That's it: ${move.san}!</strong> ${reasonFor(m)}` : `✅ <strong>${move.san} works too!</strong> It's as strong as ${m.bestSan}.`, "good", "cheer");
       return;
     }
     board.setMovable(null);
-    board.setHighlights({ lastMove: [from, to], bad: to, check: checkSquare(w.game2) });
-    play("wrong");
-    buzz("wrong");
-    say(result.mateMissed ? `❌ ${move.san} isn't it. There's a checkmate here. Try again, or tap 💡 Show.` : `❌ ${move.san} isn't better${result.lost ? `: it gives away about ${result.lost} point${result.lost === 1 ? "" : "s"}` : ""}. Try again, or tap 💡 Show.`, "bad");
+    // At a tip, a good move that isn't the best one gets no buzzer.
+    const tip = m.kind === "better";
+    board.setHighlights({ lastMove: [from, to], ...(tip ? {} : { bad: to }), check: checkSquare(w.game2) });
+    if (!tip) { play("wrong"); buzz("wrong"); }
+    if (tip) say(`${nearlyText(m, from + to + (move.promotion || ""), move.san)} Try again, or tap 💡 Show.`, "info");
+    else say(result.mateMissed ? `❌ ${move.san} isn't it. There's a checkmate here. Try again, or tap 💡 Show.` : `❌ ${move.san} isn't better${result.lost ? `: it gives away about ${result.lost} point${result.lost === 1 ? "" : "s"}` : ""}. Try again, or tap 💡 Show.`, "bad");
     const token = w.token;
     setTimeout(() => {
       if (W !== w || w.token !== token) return;
