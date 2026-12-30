@@ -81,7 +81,8 @@ test("the arrow in Edit does the same, and copies a game without the friend's na
   expect(text).not.toMatch(/Zebedee|K7QF2M/);
 });
 
-test("a computer saves a file instead", async ({ page }) => {
+test("a computer saves a file instead", async ({ page }, info) => {
+  test.skip(info.project.name === "ipad-safari", "an iPad has a share sheet, so it always shares");
   await open(page, { touch: false });
   await page.locator("#past-edit").click();
   await page.locator(".past-share").first().click();
