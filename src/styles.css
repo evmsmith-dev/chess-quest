@@ -497,7 +497,12 @@ html.large-text .home-hello { gap: 9px; } html.large-text .home-hello span { fon
 .practice-tile.is-wide { grid-column: 1 / -1; }
 .is-wide .home-tile { min-height: 64px; padding: 6px 14px; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; }
 .is-wide strong, .is-wide small { display: block; }
-.quick-icons { margin-left: auto; display: flex; gap: 8px; }
+.quick-icons { margin-left: auto; display: flex; gap: 6px; }
+/* Quick games: the one green card on Challenges, the same as Today's quest on Home. In a card like the others it was
+   taken for one more folded section. */
+#challenges #quick-btn { --muted: rgba(255, 255, 255, 0.93); background: linear-gradient(135deg, #2a7a5c, #1f5c45); border: 2px solid var(--accent); padding: 4px 12px; box-shadow: 0 10px 22px rgb(0 0 0 / 0.2); }
+:root[data-theme="dark"] #challenges #quick-btn { background: linear-gradient(135deg, #2a7a5c, #164534); }
+#quick-btn strong { color: #fff; }
 .practice-tile .second-help { top: 0; right: 0; margin: 0; }
 .set-count .bot-img, #drill-list .bot-img { width: 1.25em; height: 1.25em; vertical-align: -0.25em; }
 .set-card {
