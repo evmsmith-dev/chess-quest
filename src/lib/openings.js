@@ -1,6 +1,7 @@
 // The openings taught in Learn, recognized from the position, so other move orders count too.
 // The coach suggests them in this order when they're good moves, except those with `suggest: false`
-// (the Scandinavian has a lesson for each side, and is named but not recommended).
+// (the Scandinavian has a lesson for each side, and is named but not recommended; so is
+// Alekhine's Defense, which is harder to play).
 // `why` finishes "That's the Sicilian: …" and is true of the move that reaches the position.
 import { Chess } from "chess.js";
 
@@ -11,6 +12,7 @@ export const OPENINGS = [
   { id: "sicilian", name: "the Sicilian", lesson: "sicilian", why: "the pawn on c5 watches d4 from the side", lines: ["e4 c5"] },
   { id: "scandinavian", name: "the Scandinavian", lesson: "scandinavian", why: "the pawn on d5 challenges White's e4 pawn right away", suggest: false, lines: ["e4 d5"] },
   { id: "modern-scandinavian", name: "the Modern Scandinavian", lesson: "scandinavian-black", why: "the knight comes out first and gets ready to take back on d5", suggest: false, lines: ["e4 d5 exd5 Nf6"] },
+  { id: "alekhine", name: "Alekhine's Defense", lesson: "alekhine", why: "the knight attacks the e4 pawn and invites White to chase it", suggest: false, lines: ["e4 Nf6"] },
 ];
 
 const key = (fen) => fen.split(" ").slice(0, 2).join(" ");

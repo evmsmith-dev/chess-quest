@@ -73,6 +73,8 @@ export const LESSON_ART = {
   "healthy-pawns": ". wp . / . wp . / . . .",
   "stronger-side": ". . bk / . . wn / . wb wq",
 
+  alekhine: ". . bn / . . . / . wp .",
+
   "square-rule": ". . bk / . . . / wp . .",
   opposition: ". bk . / . . . / . wk .",
   "king-in-front": ". . . / . wk . / . wp .",
