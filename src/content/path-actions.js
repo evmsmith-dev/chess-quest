@@ -72,6 +72,11 @@ export const PATH_ACTIONS = {
     on: { book: `transform:${SHIFT}`, cover: "transform:scaleX(0)", inside: "transform:scaleX(-1)", leaf: "transform:scaleX(-.96)" },
     play: [move("book", [0.12, "translateX(0px) scale(1)"], [0.28, SHIFT], [0.86, SHIFT]), move("cover", [0.12, "scaleX(1)"], [0.27, "scaleX(0)"], [0.93, "scaleX(0)"]), move("inside", [0.12, "scaleX(0)"], [0.27, "scaleX(0)"], [0.4, "scaleX(-1)"], [0.86, "scaleX(-1)"]), move("leaf", [0.11, "scaleX(1)"], [0.46, "scaleX(1)"], [0.7, "scaleX(-.96)"], [0.86, "scaleX(-.96)"])],
   },
+  // The sail drops open and the ship rides the waves. Finished: it stays under sail.
+  "scandinavian-defense": {
+    ms: 1500, turn: { sail: "100px 28px", ship: "100px 170px" }, off: { sail: "transform:scaleY(.2)" },
+    play: [move("sail", [0.08, "scaleY(.2)"], [0.3, "scaleY(1.08)"], [0.4, "scaleY(.96)"], [0.5, "none"]), move("ship", [0.3, "none"], [0.44, "translate(6px,-5px) rotate(-5deg)"], [0.6, "translate(10px,2px) rotate(5deg)"], [0.76, "translate(5px,-3px) rotate(-3deg)"], [0.9, "none"]), move("waves", [0.3, "none"], [0.46, "translateX(-8px)"], [0.62, "translateX(7px)"], [0.78, "translateX(-4px)"], [0.9, "none"])],
+  },
   // The arrow hits the middle. Finished: it stays there.
   patterns: {
     ms: 1000, turn: { shaft: "94px 102px", rings: "94px 102px" }, off: { arrow: HIDDEN },

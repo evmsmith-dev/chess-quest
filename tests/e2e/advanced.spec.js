@@ -6,7 +6,7 @@ import { UNITS } from "../../src/content/lessons.js";
 import { solutions } from "../../src/lib/tasks.js";
 import { ADVANCED_BOSSES } from "../../src/content/bosses.js";
 
-const NEW_UNITS = ["smart-habits", "more-tactics", "simple-plans", "strategy", "attacking-king", "endgames-three"];
+const NEW_UNITS = ["smart-habits", "more-tactics", "simple-plans", "scandinavian-defense", "strategy", "attacking-king", "endgames-three"];
 
 for (const unit of UNITS.filter((u) => NEW_UNITS.includes(u.id))) {
   for (const lesson of unit.lessons) {
