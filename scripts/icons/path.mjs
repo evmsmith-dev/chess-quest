@@ -54,6 +54,7 @@ const PICTURES = {
   "simple-plans": ([shadow, post, first, second, shine1, shine2]) => shadow + post + part("first", first, shine1) + part("second", second, shine2),
   "alekhine-defense": ([shadow, left, dot1, right, dot2, top, dot3, shine3, shine1, shine2]) => shadow + part("top", top, dot3, shine3) + part("left", left, dot1, shine1) + part("right", right, dot2, shine2),
   endgames: ([shadow, climber, arrow]) => shadow + part("burst", '<circle cx="86" cy="100" r="70" fill="#ffe194"/>') + part("pawn", climber) + part("queen", `<g transform="translate(2 -2) scale(.84)">${queen.slice(1).join("")}</g>`) + part("arrow", arrow),
+  "rook-endgames": ([shadow, rook, ahead]) => shadow + part("rook", rook) + part("pawn", ahead) + glint("star", 147, 48, 26),
   "advanced-tactics": ([shadow, left, right, folds, light]) => shadow + part("left", left, light) + part("right", right) + folds
     + part("spark", folds.replace("<path", '<path pathLength="100"').replace(/stroke="#[^"]+"/, 'stroke="#ffe36b" stroke-dasharray="14 126"').replace(/ opacity="[^"]+"/, "")) + glint("glint1", 40, 40) + glint("glint2", 168, 62) + glint("glint3", 60, 140),
   "advanced-endgames": (s) => s.slice(0, 4).join("") + part("light", `<path d="${DOOR}" fill="#d98a2b"/>`) + part("guest", smallPawn(73, 129, 0.27))
@@ -76,7 +77,7 @@ const PICTURES = {
 export const DRAWINGS = {
   pieces: "home/play", capturing: "lists/scales", checkmate: "badges/crown", special: "badges/shining-star", endings: "badges/flag",
   plans: "badges/compass", "smart-habits": "badges/magnifier", openings: "badges/rocket", "opening-plans": "badges/map", "more-openings": "badges/book", "scandinavian-defense": "lists/longship", patterns: "home/challenges",
-  tactics: "badges/fork", "more-tactics": "lists/magnet", "simple-plans": "lists/signpost", "alekhine-defense": "lists/blocks", endgames: "badges/pawn-up", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
+  tactics: "badges/fork", "more-tactics": "lists/magnet", "simple-plans": "lists/signpost", "alekhine-defense": "lists/blocks", endgames: "badges/pawn-up", "rook-endgames": "lists/rook-push", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
   "attacking-king": "badges/storm", "endgames-three": "badges/summit",
   "bot-pip": "characters/pip", "bot-bramble": "characters/bramble", "bot-beginner": "characters/beginner", "boss-queen": "badges/queen", "game-square": "home/square", "game-safe": "home/safe",
 };

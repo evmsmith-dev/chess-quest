@@ -190,6 +190,23 @@ test("Simple plans: the lessons' own answers get the lessons' own words", () => 
   assert.equal(doubledIn("r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", "b5c6", "d8f6"), null);
 });
 
+test("the Tarrasch rule: named for a rook behind a passed pawn, yours or theirs, and only then", () => {
+  const [own, theirs, black, mate] = LESSONS_BY_ID["tarrasch-rule"];
+  assert.equal(planIn(own.fen, own.uci).text, "That puts the rook behind the passed pawn on a6: that's the Tarrasch rule.");
+  for (const { fen, uci } of [own, theirs, black]) {
+    assert.equal(planIn(fen, uci)?.lesson, "tarrasch-rule", uci);
+    assert.equal(habitInClue(fen, uci)?.lesson, "tarrasch-rule", uci);
+  }
+  assert.equal(habitInClue(mate.fen, mate.uci), null); // checkmate is the point there
+  const rule = (fen, uci) => planIn(fen, uci)?.id === "rook";
+  assert.ok(rule("6k1/5ppp/8/8/P6r/8/1R3PPP/6K1 w - - 0 40", "b2a2"));
+  assert.ok(!rule("6k1/5ppp/8/8/P6r/8/1R3PPP/6K1 w - - 0 40", "b2b1")); // not on the pawn's file
+  assert.ok(!rule("6k1/5ppp/8/P7/8/8/1r3PPP/R5K1 w - - 0 40", "a1a2")); // it was behind the pawn already
+  assert.ok(!rule("6k1/1p3ppp/8/P7/7r/8/1R3PPP/6K1 w - - 0 40", "b2a2")); // b7 can still stop the pawn: not passed
+  assert.ok(!rule("6k1/5ppp/8/P7/7r/N7/1R3PPP/6K1 w - - 0 40", "b2a2")); // the knight is in the way
+  assert.ok(!rule("3q2k1/5ppp/8/P7/7r/8/1R3PPP/3Q2K1 w - - 0 40", "b2a2")); // queens are still on
+});
+
 test("Simple plans: what's said is true in ordinary games, and a review shows at most two for each player", () => {
   let seed = 23;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -212,6 +229,11 @@ test("Simple plans: what's said is true in ordinary games, and a review shows at
           const was = moves.filter((o) => o.from === m.from).length;
           assert.match(plan.text, new RegExp(was ? `only ${was} square` : "no squares"));
           assert.ok(!after.moves({ verbose: true }).some((r) => r.to === m.to && r.piece === "p"), "a pawn can't just take it");
+        } else if (plan.id === "rook") {
+          // Checked with chess.js: without the pawn's color in mind, the rook sees the pawn, from the side it came from.
+          const pawn = after.get(plan.text.match(/passed pawn on ([a-h][1-8])/)[1]);
+          const [p, r] = [Number(plan.text.match(/passed pawn on [a-h]([1-8])/)[1]), Number(m.to[1])];
+          assert.ok(m.piece === "r" && pawn.type === "p" && (pawn.color === "w" ? r < p : r > p), `${m.before} ${uci}`);
         } else assert.match(plan.text, /: [3-9] pieces on the (king|queen)side, against (none|[1-9])\.$/);
       }
       g.move(m.san);

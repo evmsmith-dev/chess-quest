@@ -1,5 +1,5 @@
 // The ideas in "Simple plans", recognized in real games: waking up your worst piece, passed pawns,
-// doubled pawns, and playing where you're stronger. Facts about the board only: habits.js puts them
+// doubled pawns, and playing where you're stronger. And the Tarrasch rule, from "Rook endgames". Facts about the board only: habits.js puts them
 // into words. Pure functions.
 import { Chess } from "chess.js";
 import { passTurn, winnable } from "./tactics.js";
@@ -56,6 +56,37 @@ export function passedPawn(fen, uci) {
   if (move.promotion) return was ? "queen" : null;
   if (!isPassed(game, to)) return null;
   return was ? "pushed" : "made";
+}
+
+/** The passed pawn of either color that the rook on `square` stands behind, with nothing between them, or null. */
+function pawnAhead(game, square) {
+  for (const step of [1, -1]) {
+    for (let r = row(square) + step; r >= 1 && r <= 8; r += step) {
+      const met = game.get(square[0] + r);
+      if (!met) continue;
+      if (met.type === "p" && (met.color === "w") === (step === 1) && isPassed(game, square[0] + r)) return square[0] + r;
+      break;
+    }
+  }
+  return null;
+}
+/**
+ * The Tarrasch rule: the move puts a rook behind a passed pawn, { pawn, own }, or null. Only once the
+ * queens are off and the pawn is at least halfway, and not if the rook, or the player's own pawn, can simply be won.
+ */
+export function rookBehind(fen, uci) {
+  if (/q/i.test(fen.split(" ")[0])) return null;
+  const game = new Chess(fen);
+  const { from, to } = parse(uci);
+  if (game.get(from)?.type !== "r" || game.get(to)) return null;
+  const was = pawnAhead(game, from);
+  const move = game.move(parse(uci));
+  const pawn = pawnAhead(game, to);
+  if (!pawn || pawn === was || game.isGameOver()) return null;
+  const { color } = game.get(pawn);
+  if ((color === "w" ? row(pawn) : 9 - row(pawn)) < 4) return null;
+  const lost = winnable(game.fen());
+  return lost[to] || lost[pawn] ? null : { pawn, own: color === move.color };
 }
 
 const pawnsOn = (game, color, f) => men(game).filter((p) => p.type === "p" && p.color === color && file(p.square) === f);

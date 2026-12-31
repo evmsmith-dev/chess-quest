@@ -108,6 +108,11 @@ export const PATH_ACTIONS = {
     play: [move("pawn", [0.08, "none"], [0.18, "translateY(-16px)"], [0.24, "translateY(-14px)"], [0.36, "translateY(-32px) scale(1.05)"], [0.42, "translateY(-30px) scale(.9)"], [0.9, "none"]), fade("pawn", [0.08, 1], [0.38, 1], [0.44, 0], [0.88, 0]), fade("queen", [0.08, 0], [0.38, 0], [0.44, 1], [0.88, 1]), move("queen", [0.38, "scale(.5)"], [0.52, "scale(1.12)"], [0.6, "none"]),
       fade("burst", [0.38, 0], [0.44, 1], [0.64, 0]), move("burst", [0.38, "scale(.5)"], [0.64, "scale(1.25)"]), move("arrow", [0.2, "translateY(-12px)"], [0.42, "none"])],
   },
+  // The rook pushes the pawn along. Finished: a star waits at the end of the road.
+  "rook-endgames": {
+    ms: 1300, turn: { star: "147px 48px", rook: "55px 180px", pawn: "147px 180px" }, off: { star: HIDDEN },
+    play: [move("rook", [0.12, "translateX(-14px) rotate(-4deg)"], [0.28, "translateX(12px) rotate(3deg)"], [0.42, "none"]), move("pawn", [0.2, "none"], [0.34, "translateX(16px) rotate(8deg)"], [0.46, "translate(8px,-10px)"], [0.58, "none"]), fade("star", [0.02, 0], [0.5, 0], [0.58, 1]), move("star", [0.5, "scale(.2)"], [0.7, "scale(1.3) rotate(45deg)"], [0.84, "none"])],
+  },
   // A thought races through the brain. Finished: it's full of ideas.
   "advanced-tactics": {
     ms: 1300, turn: { left: "98px 90px", right: "102px 90px", glint1: "40px 40px", glint2: "168px 62px", glint3: "60px 140px" }, off: { spark: HIDDEN, glint1: HIDDEN, glint2: HIDDEN, glint3: HIDDEN },
