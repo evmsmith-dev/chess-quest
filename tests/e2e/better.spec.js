@@ -45,6 +45,9 @@ test("a replay in Past games stops at the tip too", async ({ page }) => {
   await openApp(page, { clock: false, storage: { pastGames: [game] } });
   await page.locator("#past-games-btn").click();
   await page.locator(".past-open").click();
+  // The game opens with 1...Nf6, which Learn has a lesson on: the replay names it first.
+  await expect(page.locator("#message")).toContainText("This is Alekhine's Defense", { timeout: 30000 });
+  await page.locator("#replay-play").click();
   await expect(page.locator("#message")).toContainText("Even better · move 2", { timeout: 30000 });
   await page.locator("#replay-try").click();
   await tapMove(page, "a7", "a6");
