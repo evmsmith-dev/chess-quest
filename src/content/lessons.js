@@ -667,6 +667,30 @@ export const UNITS = [
     ],
   },
   {
+    id: "scandinavian-defense",
+    title: "Playing 1...d5",
+    icon: "lists/longship",
+    lessons: [
+      {
+        id: "scandinavian-black",
+        title: "The Scandinavian",
+        tip: [
+          "Now you play the Scandinavian! After 1.e4, push 1...d5. White usually takes your pawn, and you have two good ways to win it back.",
+          "2...Qxd5 takes it back right away, but your queen has to move again when a knight attacks her. 2...Nf6 is the Modern Scandinavian: the knight comes out first and gets ready to take on d5.",
+        ],
+        tipFen: "rnbqkb1r/ppp1pppp/5n2/3P4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 1 3",
+        tipHighlight: ["d5", "f6"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", accept: ["d7d5"], text: "White played 1.e4. Start the Scandinavian: attack that pawn right away.", success: "d5: that's the Scandinavian! White has to decide what to do about the e4 pawn.", wrong: { e7e5: "A great move, but this lesson is the Scandinavian: attack the e4 pawn with a pawn of your own.", c7c5: "That's the Sicilian, a fine opening too. The Scandinavian attacks the e4 pawn with a pawn.", g8f6: "The knight attacks e4, but White can chase it with e5. Attack with a pawn instead.", d7d6: "Only one step? Go two, and your pawn attacks e4." }, wrongDefault: "Which pawn can attack e4 in one move?" },
+          { type: "move", goal: "exact", fen: "rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", accept: ["g8f6", "d8d5"], text: "White took your pawn. Take it back, or bring out a knight that gets ready to.", success: "Nf6, the Modern Scandinavian! Your knight attacks the d5 pawn, and your queen stays safe at home.", successFor: { d8d5: "Qxd5 wins the pawn back right away. Be ready to move your queen when White attacks her. 2...Nf6 is the other good way." }, wrong: { c7c6: "That offers a pawn: if White takes it, you're still a pawn behind. Take back on d5, or get a knight ready to.", e7e6: "That offers a pawn: if White takes it, you're still a pawn behind. Take back on d5, or get a knight ready to.", e7e5: "White can take that pawn in passing. Take back on d5, or get a knight ready to." }, wrongDefault: "Which piece can take on d5 now? Which knight move attacks d5?" },
+          { type: "move", goal: "exact", fen: "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3", accept: ["d5a5", "d5d6", "d5d8"], text: "This time you took back with the queen, and White's knight attacks her. Move her to a good, safe square.", success: "Qa5! She's safe, and she keeps an eye on White's side of the board. Now bring out your other pieces.", successFor: { d5d6: "Qd6! She's safe there and still near the middle. Now bring out your other pieces.", d5d8: "Qd8! Home is the safest square of all. Now bring out your other pieces." }, wrong: { d5c6: "Watch out! Bb5 would pin your queen to your king, and she'd be lost.", d5e5: "The check looks tempting, but White blocks it with Be2 and brings out a piece. Then your queen gets chased again.", d5e6: "The check looks tempting, but White blocks it with Be2 and brings out a piece. Then your queen gets chased again.", d5d4: "White plays Nf3 and attacks her again. Find a square where she can stay.", d5g2: "White's bishop on f1 protects that pawn, so you'd lose your queen." }, wrongDefault: "Look for a square where White can't take her or chase her easily: a5, d6 or d8." },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/ppp1pppp/5n2/1B1P4/8/8/PPPP1PPP/RNBQK1NR b KQkq - 2 3", accept: ["c8d7", "b8d7"], text: "You played 2...Nf6, and White gives check with the bishop. Block the check with a piece that still needs to come out.", success: "Bd7 blocks the check, brings out a piece and attacks White's bishop. Three jobs in one move!", successFor: { b8d7: "Nbd7 blocks the check and brings out a piece. Your other knight still attacks d5." }, wrong: { c7c6: "That blocks the check too, but White can take on c6 and stay a pawn ahead. Block with a piece.", f6d7: "That knight is already out, and it's needed on f6 to attack d5. Block with another piece.", b8c6: "White's d5 pawn can take your knight there! Block on d7 instead.", d8d7: "White's bishop would take your queen! Block with a smaller piece." }, wrongDefault: "The check comes along the line from b5 to e8. Which piece can step onto d7?" },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/ppp1pppp/8/3n4/3P4/5N2/PPP2PPP/RNBQKB1R b KQkq - 1 4", accept: ["c8g4", "c8f5"], text: "Your knight has won the pawn back. Before you play ...e6, bring out the bishop that ...e6 would shut in.", success: "Bg4! The bishop is out and pins White's knight to the queen. Now ...e6 won't lock it in.", successFor: { c8f5: "Bf5! The bishop is out in the open. Now ...e6 won't lock it in." }, wrong: { e7e6: "That's solid, but it shuts in your c8 bishop. Bring the bishop out first, then play ...e6.", c8e6: "There the bishop stands in the way of your e-pawn. Go further out.", c8d7: "It's out, but it can't see much from there. Go further out.", c8h3: "White's g2 pawn would just take it. Try g4 or f5." }, wrongDefault: "Move the c8 bishop out past the e6 square." },
+        ],
+      },
+    ],
+  },
+  {
     id: "patterns",
     title: "Checkmate patterns",
     icon: "home/challenges",

@@ -51,6 +51,8 @@ export const LESSON_ART = {
   sicilian: ". . . / bp . . / . . wp",
   "odd-openings": "?",
 
+  "scandinavian-black": ". . bn / wp . . / . . .",
+
   "back-rank": "wr . bk / . bp bp / . . .",
   smothered: ". br bk / wn bp bp / . . .",
   "teamwork-mates": ". . bk / . wq . / wb . .",

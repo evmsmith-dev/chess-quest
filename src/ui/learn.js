@@ -65,7 +65,7 @@ function unitHtml(unit, { progress, next, now, path }) {
   const doneHere = unit.lessons.filter((l) => progress[l.id]).length;
   const open = unitOpen.get(unit.id) ?? unit === now;
   const toEarn = doneHere === size ? starsLeft(unit.lessons, progress) : 0;
-  const count = toEarn ? `${homeIcon("star")} ${toEarn}<span class="visually-hidden"> star${toEarn === 1 ? "" : "s"}</span> to earn` : doneHere === size ? `${TICK} Done` : doneHere ? `${doneHere} of ${size}` : `${size} lessons`;
+  const count = toEarn ? `${homeIcon("star")} ${toEarn}<span class="visually-hidden"> star${toEarn === 1 ? "" : "s"}</span> to earn` : doneHere === size ? `${TICK} Done` : doneHere ? `${doneHere} of ${size}` : `${size} ${size === 1 ? "lesson" : "lessons"}`;
   const start = path && next && unit === now ? `<button type="button" class="primary path-start" data-start="${next.id}">Start: ${escapeHtml(next.title)}</button>` : "";
   // The path's level lines say what's advanced, so the tag is only for the list.
   const tier = unit.tier && !path ? `<span class="tier-tag">${unit.tier}</span>` : "";
