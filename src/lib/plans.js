@@ -1,5 +1,5 @@
 // The ideas in "Simple plans", recognized in real games: waking up your worst piece, passed pawns,
-// doubled pawns, and playing where you're stronger. And the Tarrasch rule, from "Rook endgames". Facts about the board only: habits.js puts them
+// doubled pawns, and playing where you're stronger. And the three ideas from "Rook endgames". Facts about the board only: habits.js puts them
 // into words. Pure functions.
 import { Chess } from "chess.js";
 import { passTurn, winnable } from "./tactics.js";
@@ -87,6 +87,45 @@ export function rookBehind(fen, uci) {
   if ((color === "w" ? row(pawn) : 9 - row(pawn)) < 4) return null;
   const lost = winnable(game.fen());
   return lost[to] || lost[pawn] ? null : { pawn, own: color === move.color };
+}
+
+/**
+ * "Cut off the king": the move puts a rook on a column between the enemy king and the player's own
+ * passed pawn, so the king can't cross: { rook, pawn }, or null. Queens off, and not a check.
+ */
+export function cutsOff(fen, uci) {
+  if (/q/i.test(fen.split(" ")[0])) return null;
+  const game = new Chess(fen);
+  const { from, to } = parse(uci);
+  if (game.get(from)?.type !== "r" || game.get(to)) return null;
+  const { color } = game.move(parse(uci));
+  if (game.isGameOver() || game.inCheck() || winnable(game.fen())[to]) return null;
+  const king = men(game).find((p) => p.type === "k" && p.color !== color).square;
+  const between = (square, pawn) => (file(square) - file(king)) * (file(square) - file(pawn)) < 0;
+  const wall = [-1, 0, 1].map((d) => row(king) + d).filter((r) => r >= 1 && r <= 8).map((r) => to[0] + r);
+  if (!wall.every((s) => game.attackers(s, color).includes(to))) return null;
+  const others = men(game).filter((p) => p.type === "r" && p.color === color && p.square !== to).map((p) => p.square);
+  const pawn = men(game).find((p) => p.type === "p" && p.color === color && isPassed(game, p.square) && between(to, p.square) && ![from, ...others].some((s) => between(s, p.square)));
+  return pawn ? { rook: to, pawn: pawn.square } : null;
+}
+
+const SLOW = 6; // squares: a rook without much to do
+const ACTIVE = 9;
+/** "Active rooks": a rook with little to do gets lots of squares and attacks an unprotected pawn: { was, now, pawn }, or null. Queens off. */
+export function activeRook(fen, uci) {
+  if (/q/i.test(fen.split(" ")[0])) return null;
+  const game = new Chess(fen);
+  const { from, to } = parse(uci);
+  if (game.get(from)?.type !== "r" || game.get(to) || game.inCheck()) return null;
+  const was = freedom(game)[from];
+  const attacks = (g, square) => men(g).filter((p) => p.type === "p" && p.color !== color && g.attackers(p.square, color).includes(square) && !g.attackers(p.square, p.color).length).map((p) => p.square);
+  const color = game.turn();
+  const old = attacks(game, from);
+  game.move(parse(uci));
+  if (was > SLOW || game.isGameOver() || game.inCheck() || winnable(game.fen())[to]) return null;
+  const now = freedom(new Chess(passTurn(game.fen())))[to];
+  const pawn = attacks(game, to).find((s) => !old.includes(s));
+  return pawn && now >= ACTIVE ? { was, now, pawn } : null;
 }
 
 const pawnsOn = (game, color, f) => men(game).filter((p) => p.type === "p" && p.color === color && file(p.square) === f);
