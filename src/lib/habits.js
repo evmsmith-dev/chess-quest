@@ -7,11 +7,11 @@
 import { Chess } from "chess.js";
 import { Position, matingMoves, uciString } from "../chess/engine.js";
 import { TACTIC_LESSON, VALUE, nameTactic, passTurn, winnable } from "./tactics.js";
-import { doubledBy, passedPawn, rookBehind, strongerSide, wokenPiece } from "./plans.js";
+import { activeRook, cutsOff, doubledBy, passedPawn, rookBehind, strongerSide, wokenPiece } from "./plans.js";
 import { lineTheme } from "./puzzle-themes.js";
 
 /** The lesson that teaches each habit. */
-export const HABIT_LESSON = { threat: "threats", forcing: "forcing-moves", ahead: "when-ahead", behind: "when-behind", "in-between": "in-between", perpetual: "perpetual", worst: "worst-piece", passed: "passed-pawns", doubled: "healthy-pawns", side: "stronger-side", rook: "tarrasch-rule" };
+export const HABIT_LESSON = { threat: "threats", forcing: "forcing-moves", ahead: "when-ahead", behind: "when-behind", "in-between": "in-between", perpetual: "perpetual", worst: "worst-piece", passed: "passed-pawns", doubled: "healthy-pawns", side: "stronger-side", rook: "tarrasch-rule", cutoff: "cut-off", active: "active-rook" };
 
 export const CLEAR_LEAD = 3; // points: a knight or a bishop
 const BIG = 3;
@@ -139,7 +139,7 @@ const A = { check: "a check", capture: "a capture", threat: "a threat" };
 const squares = (n) => (n ? `only ${n} square${n === 1 ? "" : "s"}` : "no squares");
 const PASSED = { made: "makes a passed pawn", pushed: "pushes a passed pawn", queen: "takes a passed pawn all the way" };
 /**
- * The idea from "Simple plans" (or the Tarrasch rule) behind a move, or null. Only facts, so it can also be said without the
+ * The idea from "Simple plans" or "Rook endgames" behind a move, or null. Only facts, so it can also be said without the
  * engine's view. `move` is what to call it: "That", or "Be6" for a move that wasn't played.
  */
 export function planIn(fen, uci, move = "That") {
@@ -147,6 +147,10 @@ export function planIn(fen, uci, move = "That") {
   if (passed) return named("passed", `${move} ${PASSED[passed]}: no enemy pawn can stop it.`);
   const rook = rookBehind(fen, uci);
   if (rook) return named("rook", `${move} puts the rook behind the passed pawn on ${rook.pawn}: that's the Tarrasch rule.`);
+  const cut = cutsOff(fen, uci);
+  if (cut) return named("cutoff", `${move} cuts off the king: the rook on ${cut.rook} is a wall between it and the passed pawn on ${cut.pawn}.`);
+  const active = activeRook(fen, uci);
+  if (active) return named("active", `${move} makes the rook active: it had ${squares(active.was)} to go to, now it has ${active.now}, and it attacks the pawn on ${active.pawn}.`);
   const woken = wokenPiece(fen, uci);
   if (woken) return named("worst", `${move} wakes up the worst piece: the ${woken.piece} had ${squares(woken.was)} to go to, and now it has ${woken.now}.`);
   const side = strongerSide(fen, uci);

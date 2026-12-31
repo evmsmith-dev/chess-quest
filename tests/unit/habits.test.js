@@ -207,6 +207,18 @@ test("the Tarrasch rule: named for a rook behind a passed pawn, yours or theirs,
   assert.ok(!rule("3q2k1/5ppp/8/P7/7r/8/1R3PPP/3Q2K1 w - - 0 40", "b2a2")); // queens are still on
 });
 
+test("Rook endgames: the lessons' own answers get the lessons' own words", () => {
+  for (const id of ["cut-off", "active-rook"]) for (const { fen, uci } of LESSONS_BY_ID[id]) {
+    assert.equal(planIn(fen, uci)?.lesson, id, `${fen} ${uci}`);
+    assert.equal(habitInClue(fen, uci)?.lesson, id, `${fen} ${uci}`);
+  }
+  const text = (id, n) => planIn(LESSONS_BY_ID[id][n].fen, LESSONS_BY_ID[id][n].uci).text;
+  assert.equal(text("cut-off", 0), "That cuts off the king: the rook on e3 is a wall between it and the passed pawn on c4.");
+  assert.match(text("active-rook", 0), /^That makes the rook active: it had only \d squares to go to, now it has \d+, and it attacks the pawn on b5\.$/);
+  // Already cut off: another move along the same column isn't news.
+  assert.notEqual(planIn("8/7k/8/8/4PK2/6R1/2r5/8 w - - 1 33", "g3g1")?.id, "cutoff");
+});
+
 test("Simple plans: what's said is true in ordinary games, and a review shows at most two for each player", () => {
   let seed = 23;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -234,6 +246,18 @@ test("Simple plans: what's said is true in ordinary games, and a review shows at
           const pawn = after.get(plan.text.match(/passed pawn on ([a-h][1-8])/)[1]);
           const [p, r] = [Number(plan.text.match(/passed pawn on [a-h]([1-8])/)[1]), Number(m.to[1])];
           assert.ok(m.piece === "r" && pawn.type === "p" && (pawn.color === "w" ? r < p : r > p), `${m.before} ${uci}`);
+        } else if (plan.id === "cutoff") {
+          // Wherever the king steps next, it isn't onto the rook's column or past it.
+          const [rook, pawn] = plan.text.match(/[a-h][1-8](?=[ .])/g).slice(-2);
+          const side = (s) => Math.sign(s.charCodeAt(0) - rook.charCodeAt(0));
+          assert.equal(rook, m.to);
+          const king = after.board().flat().find((p) => p?.type === "k" && p.color !== m.color).square;
+          assert.equal(side(king), -side(pawn), `${m.before} ${uci}`);
+          for (const k of after.moves({ verbose: true }).filter((r) => r.piece === "k" && !r.captured)) assert.equal(side(k.to), side(king), `${m.before} ${uci} ${k.san}`);
+        } else if (plan.id === "active") {
+          assert.match(plan.text, new RegExp(moves.filter((o) => o.from === m.from).length ? `only ${moves.filter((o) => o.from === m.from).length} square` : "no squares"));
+          const pawn = plan.text.match(/pawn on ([a-h][1-8])/)[1];
+          assert.ok(after.attackers(pawn, m.color).includes(m.to) && !after.attackers(pawn, after.turn()).length, `${m.before} ${uci}`);
         } else assert.match(plan.text, /: [3-9] pieces on the (king|queen)side, against (none|[1-9])\.$/);
       }
       g.move(m.san);

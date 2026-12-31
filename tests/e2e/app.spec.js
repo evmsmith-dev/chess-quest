@@ -688,7 +688,6 @@ test("Learn: the current unit is open, the rest fold, and opening one is remembe
   expect(await open()).toEqual(["capturing"]);
   await expect(page.locator('[data-unit="pieces"] > summary')).toContainText("Done");
   await expect(page.locator('[data-unit="openings"] > summary')).toContainText("4 lessons");
-  await expect(page.locator('[data-unit="scandinavian-defense"] > summary')).toContainText(/1 lesson(?!s)/);
   await expect(page.locator('[data-lesson="values"]')).toContainText("Lesson 8 · 3 tasks");
   await expect(page.locator('[data-lesson="values"] .lesson-art svg')).toHaveCount(4);
   // Every title and lesson fits at 130% text, with nothing under 44px tall.

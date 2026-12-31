@@ -51,6 +51,7 @@ export const LESSON_ART = {
   sicilian: ". . . / bp . . / . . wp",
   "odd-openings": "?",
 
+  "scandinavian-queen": "bq . . / . . . / . . wn",
   "scandinavian-black": ". . bn / wp . . / . . .",
 
   "back-rank": "wr . bk / . bp bp / . . .",
@@ -74,7 +75,11 @@ export const LESSON_ART = {
   "stronger-side": ". . bk / . . wn / . wb wq",
 
   "tarrasch-rule": ". wp . / . . . / . wr .",
+  "cut-off": ". . . / bk . wp / . wr .",
+  "active-rook": ". . . / wr . bp / . . .",
   alekhine: ". . bn / . . . / . wp .",
+  "kings-indian": "br bk . / bp bb bp / bn bp .",
+  "nimzo-indian": "bb . . / . wn . / . . .",
 
   "square-rule": ". . bk / . . . / wp . .",
   opposition: ". bk . / . . . / . wk .",
