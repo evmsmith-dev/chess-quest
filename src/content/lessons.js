@@ -1028,6 +1028,30 @@ export const UNITS = [
     ],
   },
   {
+    id: "rook-endgames",
+    title: "Rook endgames",
+    icon: "lists/rook-push",
+    lessons: [
+      {
+        id: "tarrasch-rule",
+        title: "The Tarrasch rule",
+        tip: [
+          "Rooks belong behind passed pawns. That's the Tarrasch rule, named after a great chess teacher, and it works for your own pawns and for your opponent's.",
+          "Behind your pawn, your rook protects it all the way and gets more room with every step. Behind your opponent's pawn, it can take the pawn, or the new queen, at the end of the road.",
+        ],
+        tipFen: "6k1/5ppp/r7/P7/8/8/5PPP/R5K1 w - - 0 40",
+        tipHighlight: ["a1", "a5"],
+        tasks: [
+          { type: "quiz", fen: "6k1/5ppp/r7/P7/8/8/5PPP/R5K1 w - - 0 40", highlight: ["a1", "a6"], text: "White has a passed pawn on a5. Which rook is doing better?", options: ["White's: it's behind the pawn", "Black's: it's in front of the pawn", "They're doing equally well"], answer: 0, explain: "White's rook can move up and down the a-file and still protect the pawn. Black's rook has to stay and block: if it leaves the a-file, the pawn runs." },
+          { type: "move", goal: "exact", fen: "6k1/5pp1/P1r5/8/8/7P/5RP1/4K3 w - - 0 47", accept: ["f2a2"], text: "Black's rook attacks your passed pawn. Use the Tarrasch rule!", success: "Ra2! Your rook protects the pawn from behind, and it will help it all the way to the end.", wrong: { a6a7: "Your pawn runs ahead alone: Black's rook checks on c1, goes to a1 and wins it. Bring your rook behind it first.", f2f6: "The f6 square is covered by Black's g7 pawn. Go behind your pawn.", f2b2: "Close! But the pawn is on the a-file, so Black's rook just takes it." }, wrongDefault: "Then Black takes your pawn on a6. Which square is behind it?" },
+          { type: "move", goal: "exact", fen: "3k4/P4ppp/8/8/5r2/6R1/5PPP/6K1 b - - 0 42", accept: ["f4a4"], text: "White's pawn is one step from becoming a queen! The Tarrasch rule works against it too.", success: "Ra4! If the pawn becomes a queen, your rook takes her from behind.", wrong: { d8c7: "Your king is too late: the pawn becomes a queen now. Use your rook.", f4f6: "Not from there: the pawn becomes a queen now, and your rook can't take her. Go behind the pawn." }, wrongDefault: "The pawn becomes a queen now. Put your rook on the a-file, behind it." },
+          { type: "move", goal: "exact", fen: "4r1k1/5ppp/2R5/8/p7/5KP1/5P1P/8 b - - 0 42", accept: ["e8a8"], text: "Now the passed pawn is yours. Where does your rook belong?", success: "Ra8! Black's pawns go down the board, so behind the a4 pawn is up here. Now it can run.", wrong: { a4a3: "Too soon: White's rook goes to a6 and gets behind your pawn first. That's your spot!", e8e4: "White's king takes your rook there. Go behind the pawn.", e8b8: "Close! But the pawn is on the a-file, so White's rook gets behind it first and wins it." }, wrongDefault: "White's rook wants to go to a6 and take your pawn. Get behind it first: which way does your pawn move?" },
+          { type: "move", goal: "mate", fen: "6k1/5ppp/8/8/P6r/8/1R3PPP/6K1 w - - 0 40", text: "Every rule has exceptions. Before you put your rook behind the a4 pawn, look at Black's king!", success: "Rb8 is checkmate! Look for checks, captures and threats first. When there's nothing better, rooks belong behind passed pawns.", wrong: { b2a2: "That's the Tarrasch rule, and it's a good move. But there's something much better: look at Black's back row." }, wrongDefault: "Black's king is shut in by its own pawns. Can your rook reach the back row?" },
+        ],
+      },
+    ],
+  },
+  {
     id: "advanced-tactics",
     title: "Tactics II",
     icon: "badges/brain",
