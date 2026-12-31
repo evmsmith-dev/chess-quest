@@ -1,6 +1,7 @@
 // What to do is written larger where there's room under the board, and never pushes anything off.
 import { test, expect } from "@playwright/test";
 import { openApp, pickLesson } from "./helpers.js";
+import { ALL_LESSONS } from "../../src/content/lessons.js";
 
 const screen = (page) => page.evaluate(() => {
   const side = document.querySelector("#play .side-col"), sub = document.getElementById("play-sub");
@@ -24,7 +25,7 @@ test("a lesson's task is larger on a tall phone, and goes back when the text is 
   await pickLesson(page, "defend-attack");
   await page.locator("#tip-overlay .primary").click();
   await expect.poll(() => screen(page)).toEqual({ roomy: true, scrolls: false, end: true, cut: false, size: 20 });
-  await expect(page.locator("#play-sub")).toHaveText("Attacking the king · 75 of 79");
+  await expect(page.locator("#play-sub")).toHaveText(`Attacking the king · ${ALL_LESSONS.findIndex((l) => l.id === "defend-attack") + 1} of ${ALL_LESSONS.length}`);
   // Tip card and Hint sit side by side: each has a picture of its own.
   const icons = await page.locator("#controls .line-icon").evaluateAll((all) => all.map((i) => i.innerHTML));
   expect(new Set(icons).size).toBe(2);
