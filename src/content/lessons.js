@@ -942,6 +942,30 @@ export const UNITS = [
     ],
   },
   {
+    id: "alekhine-defense",
+    title: "Playing 1...Nf6",
+    icon: "lists/blocks",
+    lessons: [
+      {
+        id: "alekhine",
+        title: "Alekhine's Defense",
+        tip: [
+          "1.e4 Nf6 is Alekhine's Defense. Your knight attacks the e4 pawn and invites White to chase it. White's pawns march forward, and then you attack them!",
+          "But wasn't there a rule about not moving the same piece twice? This opening breaks it on purpose: each time White chases, another pawn goes further out, where it's harder to protect.",
+        ],
+        tipFen: "rnbqkb1r/ppp1pppp/3p4/3nP3/3P4/8/PPP2PPP/RNBQKBNR w KQkq - 0 4",
+        tipHighlight: ["d5", "d6", "e5"],
+        tasks: [
+          { type: "move", goal: "exact", fen: "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", accept: ["g8f6"], text: "White played 1.e4. Start Alekhine's Defense: attack that pawn with a knight.", success: "Nf6! The knight attacks e4 and invites White to push the pawn.", wrong: { d7d5: "That's the Scandinavian: it attacks e4 with a pawn. This time, use a knight.", e7e5: "A great move, but this lesson is Alekhine's Defense: attack e4 with a knight.", b8c6: "That knight doesn't attack e4. The other one can.", g8h6: "From there the knight doesn't attack e4. Bring it toward the middle." }, wrongDefault: "Which knight can jump to a square that attacks e4?" },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/pppppppp/5n2/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", accept: ["f6d5"], text: "White's pawn attacks your knight. Move it to the best square in the middle.", success: "Nd5! It's safe there, and White's pawn has moved away from its friends.", wrong: { f6g8: "Safe, but then you've moved twice for nothing. Find a square in the middle.", f6e4: "It's in the middle, but White soon chases it with d3. There's a better square.", f6g4: "White's queen can take your knight there. Look in the middle.", f6h5: "White's queen can take your knight there. Look in the middle.", d7d5: "Your knight is attacked! Move it first." }, wrongDefault: "White's e5 pawn can take your knight. Which square in the middle is safe?" },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/pppppppp/8/3nP3/3P4/8/PPP2PPP/RNBQKBNR b KQkq - 0 3", accept: ["d7d6"], text: "White has two big pawns in the center. Attack the one on e5 with a pawn!", success: "d6! That's the plan: first they march forward, then you attack them. It opens the way for your c8 bishop too.", wrong: { f7f6: "That attacks e5 too, but it weakens your king. Use a different pawn.", e7e6: "Solid, but it doesn't attack e5, and it shuts in your c8 bishop.", d5b6: "No one is chasing your knight yet. Attack e5 with a pawn.", b8c6: "White can chase that knight too. Attack e5 with a pawn first." }, wrongDefault: "Which pawn can attack e5 without weakening your king?" },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/ppp1pppp/3p4/3nP3/2PP4/8/PP3PPP/RNBQKBNR b KQkq - 0 4", accept: ["d5b6"], text: "White chases your knight again. Where is it safe?", success: "Nb6! It's safe, and it attacks the c4 pawn. White has lots of pawns to look after now.", wrong: { d5b4: "Tricky! White plays Qa4+ and then d5, and one of your knights is in trouble. Find a calmer square.", d5f6: "White's e5 pawn can take your knight there.", d5f4: "White's bishop can take your knight there.", d5e3: "White can take your knight there.", d5c3: "White can take your knight there.", d6e5: "Your knight is attacked! White's c4 pawn would take it." }, wrongDefault: "White's c4 pawn can take your knight. Move it to a square no white piece attacks." },
+          { type: "move", goal: "exact", fen: "rnbqkb1r/ppp1pppp/3p4/3nP3/3P4/5N2/PPP2PPP/RNBQKB1R b KQkq - 1 4", accept: ["c8g4"], text: "This time White played 4.Nf3 to protect e5. Pin that knight to the queen!", success: "Bg4! Your bishop is out, and the knight that protects e5 is pinned.", wrong: { d6e5: "A good move too, but this task is the pin: line up a bishop with White's knight and queen.", c8f5: "The bishop is out, but it doesn't pin the knight. Look at the line from g4 to d1.", g7g6: "A good plan too, but this task is the pin: use your c8 bishop.", e7e6: "That shuts in your c8 bishop, the one that can pin the knight.", c8h3: "White's g2 pawn would just take it. Stop one square earlier." }, wrongDefault: "White's knight on f3 stands in front of the queen on d1. Which bishop can get on that line?" },
+        ],
+      },
+    ],
+  },
+  {
     id: "endgames",
     title: "Endgames",
     icon: "badges/pawn-up",

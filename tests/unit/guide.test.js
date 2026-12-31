@@ -5,9 +5,10 @@ import assert from "node:assert/strict";
 import { Chess } from "chess.js";
 import { Position, Searcher, uciString } from "../../src/chess/engine.js";
 import { clues, hintSteps, danger, foundIt, reallyLoses, CLUE_COUNT } from "../../src/lib/guide.js";
-import { openingAt } from "../../src/lib/openings.js";
+import { OPENINGS, openingAt } from "../../src/lib/openings.js";
 import { passTurn } from "../../src/lib/tactics.js";
 
+const isOpeningNote = (note) => OPENINGS.some((o) => note.startsWith(`That's ${o.name}:`));
 const searcher = new Searcher();
 const score = (fen, depth = 3) => searcher.rootScores(new Position(fen), { depth, timeMs: 5000 }).map((r) => ({ uci: uciString(r.move), score: r.score }));
 const after = (...sans) => { const c = new Chess(); for (const m of sans) c.move(m); return c.fen(); };
@@ -133,7 +134,7 @@ function check(fen, c) {
   const mover = g.get(c.uci.slice(0, 2));
   const says = c.steps.map((s) => s.say);
   assert.ok(c.steps.slice(0, 3).every((s) => !s.note), "the name waits for the last clue");
-  if (c.steps[3].note.startsWith("That's the ")) {
+  if (isOpeningNote(c.steps[3].note)) {
     const h = new Chess(fen);
     h.move(spec(c.uci));
     const o = openingAt(h.fen());
@@ -268,8 +269,8 @@ test("hints: every step of every puzzle and lesson gets true, useful hints for i
     const said = steps.map((s) => s.say).join(" / ");
     try {
       check(fen, clues(fen, [{ uci, score: 0 }], { last, name }));
-      if (steps[2].note && !steps[2].note.startsWith("That's the ")) checkTactic(fen, uci, steps[2].note);
-      if (taught[2].note && !taught[2].note.startsWith("That's the ")) checkTactic(fen, uci, taught[2].note);
+      if (steps[2].note && !isOpeningNote(steps[2].note)) checkTactic(fen, uci, steps[2].note);
+      if (taught[2].note && !isOpeningNote(taught[2].note)) checkTactic(fen, uci, taught[2].note);
       assert.equal(steps.length, 3);
       assert.ok(!/I found|undefined|null/.test(said));
       assert.deepEqual(steps.map((s) => s.hint), [[], [uci.slice(0, 2)], [uci.slice(0, 2), uci.slice(2, 4)]]);

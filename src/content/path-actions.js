@@ -97,6 +97,11 @@ export const PATH_ACTIONS = {
     ms: 1200, turn: { first: "100px 52px", second: "100px 104px" }, off: { second: HIDDEN },
     play: [move("first", [0.14, "scaleX(-1)"], [0.3, "scaleX(1)"], [0.42, "rotate(7deg)"], [0.54, "rotate(-4deg)"], [0.64, "none"]), fade("second", [0.04, 0], [0.4, 0], [0.48, 1], [0.95, 1]), move("second", [0.4, "translateY(-40px) scale(.7)"], [0.56, "none"], [0.66, "rotate(-7deg)"], [0.76, "rotate(4deg)"], [0.86, "none"])],
   },
+  // The blocks wobble, move apart, and the top one tips over. Finished: it rests between them.
+  "alekhine-defense": {
+    ms: 1300, turn: { top: "100px 86px", left: "69px 176px", right: "131px 176px" }, on: { top: "transform:translateY(8px) rotate(45deg)", left: "transform:translateX(-16px)", right: "transform:translateX(16px)" },
+    play: [move("top", [0.02, "none"], [0.14, "rotate(-6deg)"], [0.28, "rotate(7deg)"], [0.4, "none"], [0.58, "translateY(12px) rotate(52deg)"], [0.7, "translateY(6px) rotate(41deg)"], [0.8, "translateY(8px) rotate(45deg)"]), move("left", [0.02, "none"], [0.4, "none"], [0.56, "translateX(-18px)"], [0.7, "translateX(-16px)"]), move("right", [0.02, "none"], [0.4, "none"], [0.56, "translateX(18px)"], [0.7, "translateX(16px)"])],
+  },
   // The pawn gets to the top and becomes a queen. Finished: she stays.
   endgames: {
     ms: 1700, turn: { pawn: "86px 150px", queen: "86px 160px", burst: "86px 100px" }, off: { queen: HIDDEN, burst: HIDDEN }, on: { pawn: HIDDEN, burst: HIDDEN },
