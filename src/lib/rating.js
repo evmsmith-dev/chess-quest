@@ -1,10 +1,17 @@
-// The player's estimated rating: an Elo-style number from games against the bots, kept only on
-// this device. The bots' ratings are estimates (src/content/bots.js), so this is an estimate too,
-// and the app always says so ("≈742 (estimate)").
+// The player's estimated rating, from games against the bots, kept only on this device. The bots'
+// ratings are estimates (src/content/bots.js), so this is an estimate too, and the app always says
+// so ("≈742 (estimate)").
 //
-// Stored as "rating": { value, games, best, history: [{ t, r, bot, result }] } (newest last,
+// It's the strength that best explains the last WINDOW games taken together: who they were against
+// and how they went. (Until Dec 2026 each game moved it a fixed step, so it took some 50 games to
+// catch up with a player.) Before that many games, and when the results say little, it leans on
+// where the player was: the first rating, or the one from before those games.
+//
+// Stored as "rating": { v, value, games, best, was?, history: [{ t, r, bot, result }] } (newest last,
 // at most HISTORY_MAX entries). It starts from the one-time question's answer, or for players
-// from before ratings, from the strongest bot they've won against.
+// from before ratings, from the strongest bot they've won against. `best` counts once it has settled.
+// `v` is how it was worked out: an older one is worked out again, once, from the saved results
+// (rescored()), and `was` is what it used to say, until the player has read why it changed.
 import { readJson, writeJson } from "../storage.js";
 import { BOTS, BOT_START, botById } from "../content/bots.js";
 
@@ -17,6 +24,14 @@ export const PRACTICE_MOVES = 3;
 export const SHOWING_CLUE = 3;
 const SKIPPED_START = 400;
 const FLOOR = 100;
+const TOP = 3000;
+export const WINDOW = 30;
+const VERSION = 2;
+const LEAN = 200; // how far from where the player was the truth usually is (a standard deviation)
+const MAX_STEP = 100; // one game never moves it further: a first loss shouldn't look like a disaster
+const BOT_ERROR = 75; // the same for the bots' own ratings
+const SCORE = { win: 1, draw: 0.5, loss: 0 };
+const SLOPE = Math.LN10 / 400;
 
 /** The saved rating, or null if there isn't one yet. */
 export const savedRating = () => readJson("rating", null);
@@ -35,18 +50,70 @@ export function ensureRating() {
   const saved = savedRating();
   if (saved) return saved;
   const value = startingRating();
-  const fresh = { value, games: 0, best: value, history: [{ t: Date.now(), r: value, start: true }] };
+  const fresh = { v: VERSION, value, games: 0, best: value, history: [{ t: Date.now(), r: value, start: true }] };
   writeJson("rating", fresh);
   return fresh;
 }
 
-/** How fast it moves: quickly while it settles, then steadily. */
-const kFactor = (games) => (games < PROVISIONAL_GAMES ? 64 : games < 30 ? 32 : 20);
+/** The score to expect (0 to 1) against a bot rated `opponent`. */
+const expected = (value, opponent) => 1 / (1 + 10 ** ((opponent - value) / 400));
 
-/** The change for one game: `score` 1 (win), 0.5 (draw) or 0 (loss) against a bot rated `opponent`. */
-export function ratingChange(value, games, opponent, score) {
-  const expected = 1 / (1 + 10 ** ((opponent - value) / 400));
-  return Math.round(kFactor(games) * (score - expected));
+/** The results that count now, and where the player was before them. */
+function recent(history) {
+  const from = Math.max(1, history.length - WINDOW);
+  return { before: history[from - 1].r, games: history.slice(from).filter((h) => botById(h.bot) && h.result in SCORE) };
+}
+
+/** The strength that best explains the last games in `history` (its first entry is where it started). */
+export function fitRating(history) {
+  const { before, games } = recent(history);
+  // The more the results say "stronger" or "weaker", the further from `before`. This always falls as r rises.
+  const pull = (r) => (before - r) / LEAN ** 2 + games.reduce((sum, g) => sum + SLOPE * (SCORE[g.result] - expected(r, botById(g.bot).rating)), 0);
+  let [lo, hi] = [FLOOR, TOP];
+  while (hi - lo > 0.5) { const mid = (lo + hi) / 2; if (pull(mid) > 0) lo = mid; else hi = mid; }
+  return Math.round((lo + hi) / 2);
+}
+
+/** Where the player's real strength probably is (4 times in 5): { low, high }, in tens. */
+export function ratingRange({ value, history }) {
+  const known = recent(history).games.reduce((sum, g) => { const e = expected(value, botById(g.bot).rating); return sum + SLOPE ** 2 * e * (1 - e); }, 1 / LEAN ** 2);
+  const off = 1.28 * Math.sqrt(1 / known + BOT_ERROR ** 2);
+  return { low: Math.max(FLOOR, Math.round((value - off) / 10) * 10), high: Math.round((value + off) / 10) * 10 };
+}
+
+/** The rating after one more game. A win never lowers it and a loss never raises it, whichever old game drops out. */
+function withGame(rating, entry) {
+  const fit = Math.min(rating.value + MAX_STEP, Math.max(rating.value - MAX_STEP, fitRating([...rating.history, entry])));
+  const r = entry.result === "win" ? Math.max(rating.value, fit) : entry.result === "loss" ? Math.min(rating.value, fit) : fit;
+  const games = rating.games + 1;
+  // While it settles it jumps about, so the best only counts from then on.
+  const best = games <= PROVISIONAL_GAMES ? r : Math.max(rating.best, r);
+  return { ...rating, value: r, games, best, history: [...rating.history, { ...entry, r }] };
+}
+
+/** A rating worked out the old way, worked out again from its saved results. Others come back as they are. */
+export function rescored(rating) {
+  if (!rating || rating.v === VERSION || !rating.history?.length) return rating;
+  const [first, ...rest] = rating.history;
+  const played = rest.filter((h) => botById(h.bot) && h.result in SCORE);
+  if (!played.length) return { ...rating, v: VERSION };
+  const earlier = Math.max(0, rating.games - played.length); // longer ago than the history goes
+  const start = { v: VERSION, value: first.r, games: earlier, best: first.r, history: [first] };
+  const next = played.reduce((state, { t, bot, result }) => withGame(state, { t, bot, result }), start);
+  return next.value === rating.value ? next : { ...next, was: rating.value };
+}
+
+/** Once, when the app opens: brings a rating from before up to date. */
+export function updateRating() {
+  const saved = savedRating();
+  const next = rescored(saved);
+  if (next !== saved) writeJson("rating", next);
+}
+
+/** The player has read why it changed. */
+export function ratingChangeRead() {
+  const { was, ...rating } = savedRating() || {};
+  if (was !== undefined) writeJson("rating", rating);
 }
 
 /** `shownMoves`: how many of the player's moves the coach showed. */
@@ -55,15 +122,12 @@ export const isPracticeGame = (shownMoves) => shownMoves >= PRACTICE_MOVES;
 /** Records a finished game against a bot. Returns { before, after, delta, provisional }. */
 export function recordRatedGame(botId, result) {
   const bot = botById(botId);
-  const current = ensureRating();
+  const current = rescored(ensureRating());
   if (!bot) return null;
-  const score = result === "win" ? 1 : result === "draw" ? 0.5 : 0;
-  const delta = ratingChange(current.value, current.games, bot.rating, score);
-  const after = Math.max(FLOOR, current.value + delta);
-  const history = [...current.history, { t: Date.now(), r: after, bot: bot.id, result }].slice(-HISTORY_MAX);
-  const next = { value: after, games: current.games + 1, best: Math.max(current.best, after), history };
+  const next = withGame(current, { t: Date.now(), bot: bot.id, result });
+  next.history = next.history.slice(-HISTORY_MAX);
   writeJson("rating", next);
-  return { before: current.value, after, delta: after - current.value, provisional: next.games < PROVISIONAL_GAMES };
+  return { before: current.value, after: next.value, delta: next.value - current.value, provisional: next.games < PROVISIONAL_GAMES };
 }
 
 /** "≈742" (with "?" while provisional). */

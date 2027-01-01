@@ -24,7 +24,7 @@ import { newGame, newFriendGame, askToReplace, resumeGame, savedGame, savedFrien
 import { startLesson, lessonProgress, nextLesson, setLessonHooks, startBoss, bossProgress } from "./screens/lesson.js";
 import { BOSSES, OPENING_BOSSES, ADVANCED_BOSSES } from "./content/bosses.js";
 import { BOTS, BOT_START, botById, botWins, nextUpBot } from "./content/bots.js";
-import { savedRating, ensureRating, ratingText, recentChange, goodMatch, PROVISIONAL_GAMES } from "./lib/rating.js";
+import { savedRating, ensureRating, ratingText, recentChange, goodMatch, ratingRange, updateRating, ratingChangeRead, PROVISIONAL_GAMES } from "./lib/rating.js";
 import { openOnlineGame, askToLeaveOnline, savedOnlineGame, setOnlineHooks, friends, saveFriends, toast, friendRecords, forgetFriendRecord } from "./screens/online.js";
 import { getBackend, onlineConfigured } from "./online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "./online/connection.js";
@@ -616,13 +616,18 @@ function ratingChartSvg(history) {
 function openRating() {
   const rating = savedRating() || ensureRating();
   byId("rating-value").textContent = ratingText(rating);
+  const { low, high } = ratingRange(rating);
+  byId("rating-range").hidden = !rating.games;
+  byId("rating-range").textContent = `Probably between ${low} and ${high}`;
+  byId("rating-changed").hidden = rating.was === undefined;
+  byId("rating-changed").innerHTML = rating.was === undefined ? "" : `<strong>It used to say ≈${rating.was}.</strong> We compared the bots with real players and found a fairer way to work it out. Your games and results are the same.`;
   byId("rating-chart").innerHTML = ratingChartSvg(rating.history);
   byId("rating-stats").hidden = false;
-  byId("rating-stats").innerHTML = [["Best", `≈${rating.best}`], ["Rated games", rating.games], ["Status", rating.games < PROVISIONAL_GAMES ? `Settling (${PROVISIONAL_GAMES - rating.games} more)` : "Settled"]]
+  byId("rating-stats").innerHTML = [...(rating.games < PROVISIONAL_GAMES ? [] : [["Best", `≈${rating.best}`]]), ["Rated games", rating.games], ["Status", rating.games < PROVISIONAL_GAMES ? `Settling (${PROVISIONAL_GAMES - rating.games} more)` : "Settled"]]
     .map(([label, value]) => `<div class="result-stat"><span>${label}</span><strong>${value}</strong></div>`).join("");
   const match = goodMatch(rating);
   byId("rating-match").innerHTML = match ? `🎯 A good match for you: <strong>${botFace(match.id)} ${match.name} the ${match.kind}</strong> (≈${match.rating}).` : "";
-  openOverlay("rating-overlay", { focus: "#rating-overlay .overlay-close" });
+  openOverlay("rating-overlay", { focus: "#rating-overlay .overlay-close", onClose: ratingChangeRead });
 }
 byId("rating-btn").addEventListener("click", openRating);
 byId("past-games-btn").addEventListener("click", openPastGames);
@@ -1196,6 +1201,7 @@ async function start() {
   if (!hapticsAvailable()) document.querySelector("#fold-sound strong").textContent = "Sound";
   initInstall();
   initLook();
+  updateRating();
   renderHome();
   renderRules();
   await Promise.all([loadPieceSprite(), loadPuzzles()]);

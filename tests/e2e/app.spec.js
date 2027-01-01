@@ -804,7 +804,7 @@ test("bot ladder: the one-time question picks the first bot, every bot is open, 
   // The finer points wait under "More options".
   await expect(page.locator("#bot-plays")).toBeHidden();
   await page.locator("#newgame-more summary").click();
-  await expect(page.locator("#bot-plays")).toContainText("Sunny the otter · Beginner · rated ≈600 (estimate).");
+  await expect(page.locator("#bot-plays")).toContainText("Sunny the otter · Beginner · rated ≈700 (estimate).");
   await expect(page.locator("#bot-plays")).toContainText("knows the rules but misses tricks");
   // Any bot can be picked, even the top one.
   await page.locator('#bot-picker [data-bot="intermediate"]').click();
@@ -884,23 +884,41 @@ test("your rating: starts from the question, changes after a bot game, and shows
   await expect(page.locator("#rating-btn")).toBeVisible();
   await expect(page.locator("#rating-summary")).toContainText("≈600?");
   await expect(page.locator("#rating-btn")).toContainText("estimate");
-  // Win against Sunny (≈600): one move from checkmate.
+  // Win against Sunny (≈700): one move from checkmate.
   await page.evaluate(() => localStorage.setItem("chessQuest_current", JSON.stringify({ level: "beginner", color: "w", coach: false, undo: false, hints: false, moves: ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"] })));
   await page.reload();
   await page.locator("#continue-btn").click();
   await tapMove(page, "h5", "f7");
   await expect(page.locator("#result-stats")).toContainText("Rating (est.)");
-  await expect(page.locator("#result-stats")).toContainText("≈632?");
-  await expect(page.locator("#result-stats")).toContainText("+32");
+  await expect(page.locator("#result-stats")).toContainText("≈700?");
+  await expect(page.locator("#result-stats")).toContainText("+100");
   await page.locator("#result-overlay .overlay-close").click();
   await page.goBack();
-  await expect(page.locator("#rating-summary")).toContainText("≈632? estimate");
+  await expect(page.locator("#rating-summary")).toContainText("≈700? estimate");
   await page.locator("#rating-btn").click();
-  await expect(page.locator("#rating-value")).toHaveText("≈632?");
-  await expect(page.locator("#rating-chart svg")).toHaveAttribute("aria-label", /from 600 to 632 over 1 game/);
+  await expect(page.locator("#rating-value")).toHaveText("≈700?");
+  await expect(page.locator("#rating-chart svg")).toHaveAttribute("aria-label", /from 600 to 700 over 1 game/);
   await expect(page.locator("#rating-stats")).toContainText("Settling (9 more)");
   await expect(page.locator("#rating-overlay")).toContainText("isn't an official rating");
-  await expect(page.locator("#rating-match")).toContainText("A good match for you: Shelly");
+  await expect(page.locator("#rating-match")).toContainText("A good match for you: Sunny");
+});
+
+test("a rating from before is worked out again, and the pop-up says so once", async ({ page }) => {
+  // 40 games: half of them against Bramble, mostly won, and half against Sunny, mostly lost.
+  const history = [{ t: 1, r: 400, start: true }, ...Array.from({ length: 40 }, (_, i) => ({ t: i + 2, r: 462, bot: i % 2 ? "bramble" : "beginner", result: i % 2 ? (i % 10 === 1 ? "loss" : "win") : i % 10 === 0 ? "win" : "loss" }))];
+  await openApp(page, { storage: { rating: { value: 462, games: 40, best: 530, history } } });
+  const now = (await savedValue(page, "rating")).value;
+  expect(now).toBeGreaterThan(480);
+  expect(now).toBeLessThan(620);
+  await expect(page.locator("#rating-summary")).toHaveText(`≈${now} estimate`);
+  await page.locator("#rating-btn").click();
+  await expect(page.locator("#rating-range")).toHaveText(/^Probably between \d+0 and \d+0$/);
+  await expect(page.locator("#rating-changed")).toContainText("It used to say ≈462.");
+  await page.locator("#rating-overlay .overlay-close").click();
+  await expect(page.locator("#rating-overlay")).toBeHidden();
+  await page.locator("#rating-btn").click();
+  await expect(page.locator("#rating-value")).toHaveText(`≈${now}`);
+  await expect(page.locator("#rating-changed")).toBeHidden();
 });
 
 test("Advanced challenges: the three new sets are listed, and a three-move puzzle can be solved", async ({ page }) => {
