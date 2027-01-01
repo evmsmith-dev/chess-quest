@@ -521,7 +521,9 @@ export function cancelConfirm() { if (confirming) answerConfirm(false); }
 
 /** The game menu (⋯ More). Online games show only what applies to them. */
 /** `practice`: a game started with Play from here, which has no New game. */
-export function openGameMenu({ online = false, practice = false, bot = false } = {}) {
+/** `friend`: the opponent in an online game can still be saved as a friend. */
+export function openGameMenu({ online = false, practice = false, bot = false, friend = false } = {}) {
+  byId("menu-friend").hidden = !friend;
   byId("menu-lively").hidden = !bot;
   byId("menu-overlay").dataset.kind = online ? "online" : "game";
   for (const id of ["menu-draw", "menu-resign", "menu-new"]) byId(id).hidden = online;
@@ -585,9 +587,20 @@ export function setBestCard({ kind, html }) {
   byId("result-best").innerHTML = html;
 }
 
-export function showResult({ emoji, title, text, stats = [], checks = [], stars = null, primary, secondary, rule, lesson, detail = "", saved = false, bot = null, best = null, onClose }) {
+/** The end screen's "Add Fox as a friend": { html, asked, onClick }, or null. It opens on top, so the result is still there afterwards. */
+export function setResultFriend(friend) {
+  const button = byId("result-friend");
+  button.hidden = !friend;
+  if (!friend) return;
+  button.innerHTML = friend.html;
+  button.classList.toggle("is-asked", friend.asked);
+  button.onclick = friend.onClick;
+}
+
+export function showResult({ emoji, title, text, stats = [], checks = [], stars = null, primary, secondary, rule, lesson, detail = "", saved = false, bot = null, best = null, friend = null, onClose }) {
   document.querySelector("#result-overlay .overlay-card").classList.remove("is-counting");
   byId("result-saved").hidden = !saved; // a game kept in Past games
+  setResultFriend(friend);
   byId("result-emoji").textContent = emoji;
   // Stars land one at a time, in place of the picture.
   byId("result-emoji").hidden = stars !== null || Boolean(bot);

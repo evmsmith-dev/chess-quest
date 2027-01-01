@@ -78,6 +78,7 @@ export async function createLocalBackend() {
       saveSeat(code, colorOf(next, uid));
       return { color: colorOf(next, uid) };
     },
+    readGame: async (code) => read(code),
     watch(code, cb) {
       if (!listeners.has(code)) listeners.set(code, new Set());
       listeners.get(code).add(cb);

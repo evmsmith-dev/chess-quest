@@ -126,6 +126,10 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
       await saveSeat(code, color);
       return { color };
     },
+    /** The game as it is now, or null if it's gone. Throws if the server can't be asked. */
+    async readGame(code) {
+      return (await get(gameRef(code))).val();
+    },
     watch(code, cb) {
       return onValue(gameRef(code), (snapshot) => cb(snapshot.val()), () => cb(null));
     },
