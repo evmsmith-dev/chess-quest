@@ -1607,10 +1607,16 @@ html.big-coords .coord { font-size: 1rem; font-weight: 700; } /* nothing else is
   .result-card:has(.best-card:not([hidden])) > .result-stats { grid-area: 1 / 2; margin: 0 48px 8px 0; align-self: end; }
   .result-card:has(.best-card:not([hidden])) > .best-card { grid-area: 2 / 2 / 4 / 3; }
   .result-card:has(.best-card:not([hidden])) > .result-saved { grid-area: 4 / 2; }
-  /* (Without a best move: room for Add friend above the pinned buttons.) */
-  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-saved { display: none; }
-  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-stats { margin: 6px 0 0; }
-  .result-card:has(> .best-card[hidden]) > .add-friend { margin-top: 8px; }
+  /* Without a best move, Add friend goes beside the result, so it's whole above the pinned buttons. */
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) { width: min(100%, 640px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-items: center; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-emoji { grid-area: 1 / 1; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > h2 { grid-area: 2 / 1; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-text { grid-area: 3 / 1; margin: 0; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-stats { grid-area: 1 / 2; margin: 0 48px 0 0; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-saved { grid-area: 2 / 2; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .add-friend { grid-area: 3 / 2; margin: 0; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-rule { grid-row: 4; grid-column: 1 / 3; margin: 0 auto; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-actions { grid-area: 5 / 1 / 6 / 3; }
   .result-card:has(.best-card:not([hidden])) > .add-friend { grid-area: 4 / 1; margin: 6px 0 0; }
   .result-card:has(.best-card:not([hidden])) > .result-rule { grid-row: 5; margin-top: 0; }
   .result-card:has(.best-card:not([hidden])) > .result-actions { grid-area: 6 / 1 / 7 / 3; }
