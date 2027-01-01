@@ -3,23 +3,23 @@
 // test backend), and both phones check every move with the same rules, so a tampered app can't
 // sneak in an illegal one. There are no names and no chat: players pick a drawn animal as their avatar.
 import { Chess, targetsFor, animationFor, checkSquare, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
-import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, setResultFriend, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { formatClock, clockHtml, showClocks, lowTimeWarning } from "../lib/clock.js";
-import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
+import { openScreen, currentScreen, backToHome, isOpen } from "../ui/overlays.js";
 import { readJson, writeJson } from "../storage.js";
 import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { alertPlayer, clearAlert, notificationPermission, enableNotifications } from "../ui/turnalert.js";
 import { startReview, bestMoveCard } from "./review.js";
 import { PERPETUAL, perpetualBy } from "../lib/habits.js";
-import { addPastGame } from "../lib/pastgames.js";
+import { addPastGame, nameOpponent } from "../lib/pastgames.js";
 import { MINI_GAMES, miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
 import { MAX_PREMOVES, plannedPieces, premoveTargets, withPieceLeft } from "../lib/premove.js";
-import { getBackend } from "../online/backend.js";
-import { isOffline, onConnectionChange } from "../online/connection.js";
-import { moveList, GAME_DAYS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
+import { getBackend, onlineConfigured } from "../online/backend.js";
+import { isOffline, onConnectionChange, withTimeout } from "../online/connection.js";
+import { moveList, colorOf, GAME_DAYS, GAME_LIFETIME_MS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
 import { avatarFace } from "../ui/faces.js";
 import { openOverlay, closeTopThen } from "../ui/overlays.js";
 import { confirm, askStart } from "../ui/confirm.js";
@@ -117,24 +117,22 @@ function syncFriendLink(rec) {
   toast(`Friend link with ${entry.name} updated, so your challenges reach each other.`);
 }
 
-/** Counts the finished game toward the record with this friend (once), if they're saved. */
-function countForFriend() {
-  const id = friendIdOf();
-  const rec = O?.rec;
+/** Counts a finished game toward the record with the friend `id` (once), if they're saved. */
+function countGame(id, code, color, rec) {
   if (!id || !friendByPair(id) || rec?.status !== "over" || !rec.result) return;
   const all = friendRecords();
   const record = all[id] || { w: 0, l: 0, d: 0, codes: [] };
-  if (record.codes.includes(O.code)) return;
+  if (record.codes.includes(code)) return;
   const { winner } = rec.result;
   if (winner === "draw") record.d++;
-  else if (winner === O.color) record.w++;
+  else if (winner === color) record.w++;
   else record.l++;
-  record.codes = [...record.codes, O.code].slice(-30);
+  record.codes = [...record.codes, code].slice(-30);
   all[id] = record;
   writeJson("friendRecords", all);
   hooks.onChange();
 }
-
+const countForFriend = () => countGame(friendIdOf(), O?.code, O?.color, O?.rec);
 
 /** Opens the game `code`, where this device plays `color`. `friendName` when it's a challenge. */
 export async function openOnlineGame(code, color, { friendName = null, inviteId = null, friendId = null } = {}) {
@@ -382,7 +380,11 @@ function update(rec) {
   showNewReaction(rec);
   syncFriendLink(rec);
   // The other player just saved this one as a friend: say so, even over the result pop-up.
-  if (previous && !previous.friendPair && theyAddedMe()) toast("Your opponent saved you as a friend. Add them too!");
+  if (previous && !previous.friendPair && theyAddedMe()) {
+    const mine = O;
+    // During a game there's a button to add them. Afterwards the end screen and the buttons under the board have it.
+    toast("Your opponent saved you as a friend. Add them too!", rec.status === "playing" ? { label: "Add", onClick: () => { if (O === mine) addFriend(); } } : null);
+  }
   // This device's seat now shows a different player number: Firebase replaced ours (after 30
   // days). Take the seat back with the seat key, once; the next update shows the result.
   if (rec.players?.[O.color] && rec.players[O.color] !== O.backend.uid && rec.status !== "over") {
@@ -549,7 +551,7 @@ function render() {
     else setMessage(tell + waitingMessage(away));
   }
   setControls([
-    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ online: true }) },
+    { label: "⋯ More", ariaLabel: "Game menu", onClick: () => openGameMenu({ online: true, friend: canAddFriend() }) },
     { label: "🤝 Draw", id: "ctl-draw", onClick: offerDraw, disabled: rec.drawOffer === O.color },
     { label: "🏳️ Resign", onClick: resign },
     ...reactButton(),
@@ -562,12 +564,22 @@ function render() {
  */
 const theyAddedMe = () => Boolean(O?.rec?.friendPair && !friendByPair(O.rec.friendPair) && O.rec.friendPair !== O.myPair);
 
+const canAddFriend = () => !friendByPair(friendIdOf());
+
+/** "Add Fox as a friend": they have no name yet, so it's their avatar's. */
+const addFriendHtml = (face, asked = false) => {
+  const animal = AVATAR_NAMES[AVATARS.indexOf(face)] || "your opponent";
+  return `${avatarFace(face)}<span>${asked ? `${animal === "your opponent" ? "They" : animal} saved you. Add them too!` : `Add ${animal} as a friend`}</span>`;
+};
+const resultFriend = () => (canAddFriend() ? { html: addFriendHtml(avatarOf(O.rec, opponent()), theyAddedMe()), asked: theyAddedMe(), onClick: addFriend } : null);
+
 function resultControls() {
+  if (O.resultShown) setResultFriend(resultFriend());
   const rec = O.rec;
   const addBack = theyAddedMe();
   // (The review looks for chess mistakes, so not when there's another way to win.)
   const buttons = goalOf() ? [] : [{ label: "🔍 Review", id: "ctl-review", onClick: reviewGame }];
-  if (!friendByPair(friendIdOf())) buttons.push({ label: "👤 Add friend", id: "ctl-friend", kind: addBack ? "primary" : undefined, onClick: addFriend });
+  if (canAddFriend()) buttons.push({ label: "👤 Add friend", id: "ctl-friend", kind: addBack ? "primary" : undefined, onClick: addFriend });
   else buttons.unshift({ label: "🏠 Home", onClick: () => backToHome() });
   const rematchKind = addBack ? undefined : "primary";
   if (rec.rematch && rec.rematch !== O.startedRematch) buttons.push({ label: "🔁 Join rematch", kind: "primary", onClick: () => askStart(rematchAsk(), () => joinRematch(rec.rematch)) });
@@ -596,8 +608,12 @@ function finished() {
     opponent: { name: opponentName(), avatar: O.rec.players?.[opp] ? avatarOf(O.rec, opp) : "🙂" },
     moves: O.game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion || "")),
   }));
-  setTimeout(() => {
-    if (!O || !O.shownResult) return;
+  const mine = O;
+  const show = () => {
+    if (O !== mine) return;
+    // Someone giving their opponent a nickname finishes that first.
+    if (isOpen("addfriend-overlay")) { setTimeout(show, 300); return; }
+    O.resultShown = true;
     play(won ? "win" : draw ? "draw" : "lose");
     buzz(won ? "win" : "lose");
     if (won) window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
@@ -615,11 +631,13 @@ function finished() {
       rule: draw ? DRAW_RULE[reason]?.card : undefined,
       stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
       saved,
+      friend: resultFriend(),
       // The best-move card opens the review.
       secondary: goalOf() || best ? ["🏠 Home", () => backToHome()] : ["🔍 Review game", reviewGame],
       primary: ["Rematch", rematchNow, rematchAsk()],
     });
-  }, endPause(reason));
+  };
+  setTimeout(show, endPause(reason));
 }
 
 function opponentName() {
@@ -846,27 +864,49 @@ async function startRematch() {
 
 // ---------- Adding a friend ----------
 
-let pendingFriend = null;
+const FRIEND_TIMEOUT_MS = 10000;
+const NO_CONNECTION = "Couldn't add the friend. Check your internet connection.";
+let pendingFriend = null; // { id, avatar, uid, code, color, rec, done }: who the pop-up is about
+let addingFriend = false; // one tap at a time
 
-/** Saves this opponent as a friend: both devices end up with the same private friend link. */
+/** The friend link of a game, made now if it has none. Both devices end up with the same one. */
+async function linkOf({ backend, code, rec }, started = () => {}) {
+  if (rec.friendPair) return rec.friendPair;
+  const fresh = await withTimeout(backend.createPair(), FRIEND_TIMEOUT_MS);
+  started(fresh);
+  if (await withTimeout(backend.setFriendPair(code, fresh), FRIEND_TIMEOUT_MS)) return fresh;
+  // If the other player added first, use their link instead.
+  const theirs = (await withTimeout(backend.readGame(code), FRIEND_TIMEOUT_MS))?.friendPair;
+  if (!theirs) throw new Error("refused");
+  return theirs;
+}
+
+const otherSide = (color) => (color === "w" ? "b" : "w");
+
+/** Saves this opponent as a friend, during the game or after it. */
 async function addFriend() {
-  if (!O?.rec) return;
+  if (!O?.rec || addingFriend) return;
   const mine = O;
-  let id = mine.rec.friendPair;
+  if (isOffline()) { toast(NO_CONNECTION); return; }
+  addingFriend = true;
+  let id;
   try {
-    if (!id) {
-      const fresh = await mine.backend.createPair();
-      // If the other player added first, use their link instead.
-      mine.myPair = fresh; // this device started the link: no "they saved you" prompt for it
-      id = (await mine.backend.setFriendPair(mine.code, fresh)) ? fresh : mine.rec?.friendPair || fresh;
-    }
-    mine.myPair = id;
+    // (myPair: this device started the link, so there's no "they saved you" for it.)
+    id = await linkOf(mine, (fresh) => { mine.myPair = fresh; });
   } catch {
-    setMessage("Couldn't add the friend. Check your internet connection.", "bad");
+    toast(NO_CONNECTION);
     return;
-  }
-  const avatar = Math.max(0, AVATARS.indexOf(avatarOf(mine.rec, opponent())));
-  pendingFriend = { id, avatar };
+  } finally { addingFriend = false; }
+  if (O !== mine) return;
+  askNickname({ id, code: mine.code, color: mine.color, rec: mine.rec, done: () => { if (O === mine) render(); } });
+}
+
+/** Asks for the friend's nickname (or which saved friend it is), in the Add friend pop-up. */
+function askNickname({ id, code, color, rec, done }) {
+  const face = avatarOf(rec, otherSide(color));
+  const avatar = Math.max(0, AVATARS.indexOf(face));
+  const uid = rec.players?.[otherSide(color)];
+  pendingFriend = { id, avatar, code, color, rec, done, ...(uid && uid !== rec.players?.[color] ? { uid } : {}) };
   byId("friend-name").value = "";
   byId("friend-name").placeholder = `${AVATAR_NAMES[avatar]} friend`;
   byId("addfriend-avatar").innerHTML = avatarFace(AVATARS[avatar]);
@@ -876,36 +916,77 @@ async function addFriend() {
   openOverlay("addfriend-overlay", { focus: "#friend-name" });
 }
 
+/** The friend is on this device now: counts the game, names them in Past games and says so. */
+function friendSaved({ id, code, color, rec, done }, name, text) {
+  const live = O?.code === code;
+  if (live) O.friendId = id;
+  countGame(id, code, color, live ? O.rec : rec);
+  nameOpponent(code, name);
+  toast(text);
+  done();
+}
+
 // "This is Micah": the opponent is a friend saved from another game. Move that friend onto this
 // game's link, so both devices share it.
 byId("existing-friend-list").addEventListener("click", (event) => {
   const button = event.target.closest("[data-same-friend]");
   const entry = button && friends().find((f) => f.id === button.dataset.sameFriend);
   if (!entry || !pendingFriend) return;
-  const uid = O?.rec?.players?.[opponent()];
-  const id = pendingFriend.id;
-  relinkFriend(entry, id, uid && uid !== O?.backend.uid ? uid : undefined);
+  const pending = pendingFriend;
   pendingFriend = null;
-  if (O) { O.friendId = id; countForFriend(); }
-  closeTopThen(() => {
-    toast(`${entry.name} is linked to this game. Challenges will reach them.`);
-    if (O) render();
-  });
+  relinkFriend(entry, pending.id, pending.uid);
+  closeTopThen(() => friendSaved(pending, entry.name, `${entry.name} is linked to this game. Challenges will reach them.`));
 });
 
 byId("save-friend").addEventListener("click", () => {
   if (!pendingFriend) return;
-  const typed = byId("friend-name").value.replace(/[<>&"'`]/g, "").trim().slice(0, 16);
-  const uid = O?.rec?.players?.[opponent()];
-  const friend = { ...pendingFriend, name: typed || `${AVATAR_NAMES[pendingFriend.avatar]} friend`, added: Date.now(), ...(uid && uid !== O?.backend.uid ? { uid } : {}) };
-  saveFriends([...friends().filter((f) => f.id !== friend.id), friend]);
+  const pending = pendingFriend;
   pendingFriend = null;
-  if (O?.rec?.friendPair === friend.id || !O?.friendId) { if (O) O.friendId = friend.id; countForFriend(); }
-  closeTopThen(() => {
-    toast(`${friend.name} saved. Challenge them from Play online.`);
-    if (O) render();
-  });
+  const typed = byId("friend-name").value.replace(/[<>&"'`]/g, "").trim().slice(0, 16);
+  const { id, avatar, uid } = pending;
+  const friend = { id, avatar, name: typed || `${AVATAR_NAMES[avatar]} friend`, added: Date.now(), ...(uid ? { uid } : {}) };
+  saveFriends([...friends().filter((f) => f.id !== id), friend]);
+  closeTopThen(() => friendSaved(pending, friend.name, `${friend.name} saved. Challenge them from Play online.`));
 });
+byId("menu-friend").addEventListener("click", () => closeTopThen(addFriend));
+
+// ---------- Adding a friend from Past games ----------
+
+/**
+ * The button under a past online game while its opponent can still be added, or "": the game has to
+ * be on the server, for the link both devices share, and that's GAME_DAYS days.
+ */
+export function pastFriendHtml(game, now = Date.now()) {
+  if (game.mode !== "online" || !game.code || game.noFriend || !onlineConfigured() || now - game.date > GAME_LIFETIME_MS) return "";
+  // A friend's record lists the games played with them.
+  if (Object.entries(friendRecords()).some(([id, r]) => friendByPair(id) && r.codes?.includes(game.code))) return "";
+  return addFriendHtml(game.opponent?.avatar);
+}
+
+/** Adds the opponent of a past online game. `done(gone)` runs when they're saved, or the game is gone. */
+export async function addPastFriend(game, done) {
+  if (addingFriend) return;
+  if (isOffline()) { toast(NO_CONNECTION); return; }
+  addingFriend = true;
+  const screen = currentScreen();
+  try {
+    const backend = await withTimeout(getBackend(), FRIEND_TIMEOUT_MS);
+    const rec = await withTimeout(backend.readGame(game.code), FRIEND_TIMEOUT_MS);
+    if (!rec || rec.expires < backend.serverNow()) { toast("That game has expired. Play them again to add them."); done(true); return; }
+    const color = game.you;
+    if (colorOf(rec, backend.uid) !== color) throw new Error("not-mine");
+    const uid = rec.players?.[otherSide(color)];
+    const about = { code: game.code, color, rec, done: () => done(false) };
+    const known = friends().find((f) => f.uid && f.uid === uid) || friendByPair(rec.friendPair);
+    const id = await linkOf({ backend, code: game.code, rec });
+    if (known) {
+      relinkFriend(known, id, uid);
+      friendSaved({ ...about, id }, known.name, `${known.name} is already your friend.`);
+    } else if (currentScreen() === screen && !isOpen("addfriend-overlay")) askNickname({ ...about, id });
+  } catch {
+    toast(NO_CONNECTION);
+  } finally { addingFriend = false; }
+}
 byId("friend-name").addEventListener("keydown", (e) => { if (e.key === "Enter") byId("save-friend").click(); });
 
 const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

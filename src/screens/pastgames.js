@@ -6,7 +6,7 @@
 // ♟ Play from here starts a practice game at the moment on the board (playFromHere in game.js).
 import { liveCoach } from "../ui/characters.js";
 import { Chess, targetsFor, animationFor, checkSquare, piecesFromFen, DRAW_RULE } from "../chess/rules.js";
-import { pastGames, findPastGame, setKept, deletePastGames, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
+import { pastGames, findPastGame, setKept, deletePastGames, noFriend, saveNotes, resultOf, MAX_KEPT } from "../lib/pastgames.js";
 import { judgeTry } from "../lib/review.js";
 import { nearlyText, whyBetter } from "../lib/better.js";
 import { lessonReminders, lessonWords } from "../lib/habits.js";
@@ -22,6 +22,7 @@ import { play } from "../ui/audio.js";
 import { buzz } from "../ui/haptics.js";
 import { board, useMode, explainMove, setTitle, setMessage, setControls, setBars, checkDots, setReplayMoves, feelMove, choosePromotion, isPromotionMove } from "./boardscreen.js";
 import { findMoments } from "./review.js";
+import { pastFriendHtml, addPastFriend } from "./online.js";
 import { playFromHere } from "./game.js";
 import { confirm } from "../ui/confirm.js";
 import { openExport } from "../ui/exportgame.js";
@@ -67,6 +68,12 @@ function kindOf(game) {
   return `${game.mode === "online" ? "Online" : "Bot"} · you played ${side} · ${moves}`;
 }
 
+/** Under an online game for a week, until the opponent is a friend. */
+function friendButton(game) {
+  const html = pastFriendHtml(game);
+  return html ? `<button type="button" class="add-friend" data-past-friend="${game.id}">${html}</button>` : "";
+}
+
 function renderList() {
   const all = pastGames();
   const games = all.filter(FILTERS[filter]);
@@ -92,7 +99,7 @@ function renderList() {
       <button type="button" class="past-open" data-past-game="${g.id}"${editing ? " disabled" : ""}><span class="past-face" aria-hidden="true">${face}</span>
         <span class="past-text"><strong>${name}</strong><small>${kindOf(g)}</small></span>
         <span class="past-result is-${result.tone}">${result.text}</span></button>
-      ${editing ? `<button type="button" class="past-share" data-past-share="${g.id}" aria-label="Share this game">${SHARE}</button><button type="button" class="past-delete" data-past-delete="${g.id}" aria-label="Delete this game">${BIN}</button></li>` : `<button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button></li>`}`;
+      ${editing ? `<button type="button" class="past-share" data-past-share="${g.id}" aria-label="Share this game">${SHARE}</button><button type="button" class="past-delete" data-past-delete="${g.id}" aria-label="Delete this game">${BIN}</button></li>` : `<button type="button" class="past-keep${g.kept ? " is-kept" : ""}" data-past-keep="${g.id}" aria-pressed="${Boolean(g.kept)}" aria-label="${g.kept ? "Kept: tap to let it go" : "Keep this game"}">${g.kept ? "★" : "☆"}</button>${friendButton(g)}</li>`}`;
   }).join("");
   const empty = byId("past-empty");
   empty.hidden = Boolean(games.length);
@@ -137,6 +144,12 @@ byId("past-games").addEventListener("click", (e) => {
   if (bin) { const game = findPastGame(bin.dataset.pastDelete); if (game) askDelete(game); return; }
   const out = e.target.closest("[data-past-share]");
   if (out) { const game = findPastGame(out.dataset.pastShare); if (game) share(game); return; }
+  const add = e.target.closest("[data-past-friend]");
+  if (add) {
+    const game = findPastGame(add.dataset.pastFriend);
+    if (game) addPastFriend(game, (gone) => { if (gone) noFriend(game.id); renderList(); });
+    return;
+  }
   const tab = e.target.closest("[data-past-filter]");
   if (tab) { filter = tab.dataset.pastFilter; renderList(); return; }
   const keep = e.target.closest("[data-past-keep]");

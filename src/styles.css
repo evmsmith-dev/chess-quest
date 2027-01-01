@@ -1440,6 +1440,14 @@ html:has(.past-row:is(.is-swiping, .is-back)), html:has(.past-row:is(.is-swiping
 :root[data-theme="dark"] .past-keep.is-kept { color: #ffc83d; }
 .past-edit { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--primary-soft); color: var(--primary-dark); font-weight: 700; }
 .past-delete { flex: none; width: 48px; display: grid; place-items: center; border: 0; border-radius: 16px; background: var(--danger-soft); color: var(--danger); }
+/* "Add Fox as a friend": on the end screen of an online game, and under one in Past games. */
+.add-friend { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; margin: 12px 0 0; padding: 6px 14px; border: 2px solid transparent; border-radius: 16px; background: var(--primary-soft); color: var(--primary-dark); font: inherit; font-weight: 700; }
+.add-friend[hidden] { display: none; }
+.add-friend img { flex: none; width: 30px; height: 30px; }
+.add-friend.is-asked { border-color: var(--accent); } /* they saved this player first */
+.add-friend:disabled { opacity: 0.6; }
+.past-row:has(> .add-friend) { flex-wrap: wrap; }
+.past-row > .add-friend { flex: 1 0 100%; margin: 0; min-height: 44px; }
 .past-delete svg { width: 24px; height: 24px; }
 .past-open:disabled { opacity: 1; color: inherit; cursor: default; }
 .past-delete-all { display: block; width: 100%; min-height: 44px; margin: 0 0 4px; border: 0; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-weight: 700; }
@@ -1599,6 +1607,11 @@ html.big-coords .coord { font-size: 1rem; font-weight: 700; } /* nothing else is
   .result-card:has(.best-card:not([hidden])) > .result-stats { grid-area: 1 / 2; margin: 0 48px 8px 0; align-self: end; }
   .result-card:has(.best-card:not([hidden])) > .best-card { grid-area: 2 / 2 / 4 / 3; }
   .result-card:has(.best-card:not([hidden])) > .result-saved { grid-area: 4 / 2; }
+  /* (Without a best move: room for Add friend above the pinned buttons.) */
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-saved { display: none; }
+  .result-card:has(> .best-card[hidden]):has(> .add-friend:not([hidden])) > .result-stats { margin: 6px 0 0; }
+  .result-card:has(> .best-card[hidden]) > .add-friend { margin-top: 8px; }
+  .result-card:has(.best-card:not([hidden])) > .add-friend { grid-area: 4 / 1; margin: 6px 0 0; }
   .result-card:has(.best-card:not([hidden])) > .result-rule { grid-row: 5; margin-top: 0; }
   .result-card:has(.best-card:not([hidden])) > .result-actions { grid-area: 6 / 1 / 7 / 3; }
 }

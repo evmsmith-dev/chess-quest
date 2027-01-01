@@ -57,6 +57,24 @@ export function deletePastGames(ids) {
   writeJson(KEY, list.filter((g) => !gone.has(g.id)));
 }
 
+/** The opponent of the online game `code` was saved as a friend: their nickname, on this device only. */
+export function nameOpponent(code, name) {
+  const list = pastGames();
+  const games = list.filter((g) => g.code === code && g.opponent);
+  if (!games.length) return;
+  for (const g of games) g.opponent = { ...g.opponent, name };
+  writeJson(KEY, list);
+}
+
+/** The online game is off the server, so its opponent can't be added as a friend any more. */
+export function noFriend(id) {
+  const list = pastGames();
+  const game = list.find((g) => g.id === id);
+  if (!game) return;
+  game.noFriend = true;
+  writeJson(KEY, list);
+}
+
 /** Stores Coach Knightly's comments, so the game isn't checked again next time. */
 export function saveNotes(id, notes) {
   const list = pastGames();
