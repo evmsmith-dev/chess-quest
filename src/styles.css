@@ -1186,6 +1186,8 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .bot-plays { margin: 2px 0 10px; line-height: 1.35; }
 .estimate-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px; background: var(--primary-soft); vertical-align: middle; }
 .rating-big { font-size: 2rem; margin: 2px 0 6px; }
+.rating-range { margin: -2px 0 8px; color: var(--muted); font-weight: 600; }
+.rating-changed { margin: 0 0 10px; padding: 10px 14px; border: 2px solid var(--accent); border-radius: 14px; font-size: 0.95rem; }
 .rating-chart svg { width: 100%; height: 120px; display: block; }
 .rating-line { stroke: var(--primary); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .rating-grid { stroke: currentColor; opacity: 0.15; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }

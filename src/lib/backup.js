@@ -17,7 +17,7 @@ import { OPENING_BOSSES } from "../content/bosses.js";
 import { DAILY_KEEP_DAYS } from "./progress.js";
 import { addDays, dateKey } from "./random.js";
 import { QUICK_GOALS } from "./quick.js";
-import { HISTORY_MAX } from "./rating.js";
+import { HISTORY_MAX, rescored } from "./rating.js";
 import { MAX_CARDS, MAX_DONE, WAIT_DAYS, idOf } from "./second.js";
 import { DEFAULT_SETTINGS } from "./settings.js";
 import { parseUci } from "./tasks.js";
@@ -56,7 +56,10 @@ function cleanRating(v) {
     ...(typeof h.bot === "string" && botById(h.bot) ? { bot: h.bot } : {}),
     ...(["win", "draw", "loss"].includes(h.result) ? { result: h.result } : {}),
   })).slice(-HISTORY_MAX);
-  return history.length ? { value, games, best: Math.max(best, value), history } : null;
+  if (!history.length) return null;
+  // A backup from before Dec 2026 is worked out again, so that two ratings can be compared.
+  const { was, ...rating } = rescored({ ...(v.v === 2 ? { v: 2 } : {}), value, games, best: Math.max(best, value), history });
+  return rating;
 }
 
 /** A Second chances card, if it's a real position whose moves can be played. */

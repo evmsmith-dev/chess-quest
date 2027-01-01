@@ -12,12 +12,15 @@
 //   about     one short line about its personality
 //   plays     its strength in plain words (no ratings: they'd only be guesses)
 //   hello     what the bot says when a game starts (friendly, never mocking)
-//   rating    an ESTIMATE of its strength on a people's rating scale (not measured against rated
-//             players): used for the player's estimated rating and shown as "≈". Hoot to Tide
-//             were checked against Stockfish at set strengths (scripts/stockfish-rating.mjs,
-//             Dec 2026: Hoot ≈1215, Ember ≈1400, Skye ≈1700, Atlas ≈1945, Tide ≈2385, each ±100;
-//             Stockfish's scale is a computer one, roughly like people's around 1500). Pip to
-//             Shelly are below Stockfish's weakest setting, so theirs are still guesses.
+//   rating    an ESTIMATE of its strength on a people's rating scale: used for the player's estimated
+//             rating and shown as "≈". Hoot to Tide were checked against Stockfish at set strengths
+//             (scripts/stockfish-rating.mjs, Dec 2026: Hoot ≈1215, Ember ≈1400, Skye ≈1700, Atlas
+//             ≈1945, Tide ≈2385, each ±100; Stockfish's scale is a computer one, roughly like
+//             people's around 1500). Pip to Shelly are below Stockfish's weakest setting, so they were
+//             compared with people: in 23,793 positions from Lichess games, whose mistakes cost as
+//             much as theirs? (scripts/bots-vs-people.mjs, Jan 2027: Pip ≈200, Bramble ≈380, Sunny
+//             ≈700, Shelly ≈900 on Lichess's scale. Hoot and Ember came out 150 to 300 above their
+//             Stockfish numbers there, so the two scales don't quite match.)
 //   engine    { level, ...overrides } for chooseMove in src/chess/engine.js
 //   helpers   whether a game starts Guided (Coach Knightly helps) with take-backs, or on your own
 //   tier      "core" bots make up the Ladder climber badge, "advanced" bots the Summit badge
@@ -63,7 +66,7 @@ export const BOTS = [
     about: "Plays for fun and slips up now and then.",
     plays: "Like someone who knows the rules but misses tricks.",
     hello: "Hi! Ready for a fun game?",
-    rating: 600,
+    rating: 700,
     engine: { level: "beginner" },
     helpers: true,
     tier: "core",
@@ -78,7 +81,7 @@ export const BOTS = [
     about: "Slow and steady. Guards its pieces.",
     plays: "Like a player who protects pieces but misses some tactics.",
     hello: "Let's take our time and play carefully.",
-    rating: 800,
+    rating: 900,
     engine: { level: "beginner", depth: 2, noise: 90, blunder: 0.08, mateChance: 0.9 },
     helpers: true,
     tier: "core",
