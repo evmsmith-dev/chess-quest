@@ -69,6 +69,9 @@ export const LESSON_ART = {
   "in-between": ". bk . / . . . / wn . bq",
   perpetual: "bk . . / . . . / . . wq",
 
+  french: ". bp . / bp . . / wp wp .",
+  "caro-kann": "bp . . / . bp . / . wp wp",
+
   "worst-piece": ". bp . / bp bp . / bb . .",
   "passed-pawns": ". . . / . wp . / . wr .",
   "healthy-pawns": ". wp . / . wp . / . . .",

@@ -16,6 +16,8 @@ export const OPENINGS = [
   { id: "scandinavian-main", name: "the Scandinavian main line", lesson: "scandinavian-queen", why: "the queen took the pawn back and found a safe square on a5", suggest: false, lines: ["e4 d5 exd5 Qxd5 Nc3 Qa5"] },
   { id: "kings-indian", name: "the King's Indian", lesson: "kings-indian", why: "the bishop on g7 looks through the middle, and Black can castle soon", lines: ["d4 Nf6 c4 g6 Nc3 Bg7", "d4 Nf6 c4 g6 Nf3 Bg7"] },
   { id: "nimzo-indian", name: "the Nimzo-Indian", lesson: "nimzo-indian", why: "the bishop pins the knight, so it's harder for White to take the middle", lines: ["d4 Nf6 c4 e6 Nc3 Bb4"] },
+  { id: "french", name: "the French Defense", lesson: "french", why: "the pawn on e6 gets ready to back up a pawn on d5", lines: ["e4 e6"] },
+  { id: "caro-kann", name: "the Caro-Kann", lesson: "caro-kann", why: "the pawn on c6 gets ready to back up a pawn on d5", lines: ["e4 c6"] },
 ];
 
 const key = (fen) => fen.split(" ").slice(0, 2).join(" ");

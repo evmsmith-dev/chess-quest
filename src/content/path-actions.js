@@ -92,6 +92,11 @@ export const PATH_ACTIONS = {
     ms: 1300, turn: { magnet: "100px 60px", caught: "100px 150px" }, off: { caught: HIDDEN, pull: HIDDEN }, on: { pull: HIDDEN },
     play: [move("magnet", [0.12, "rotate(-9deg)"], [0.26, "rotate(9deg)"], [0.4, "none"], [0.64, "none"], [0.72, "translateY(6px)"], [0.82, "none"]), fade("pull", [0.04, 0], [0.3, 0], [0.38, 1], [0.6, 1], [0.68, 0]), fade("caught", [0.04, 0], [0.3, 0], [0.4, 1], [0.95, 1]), move("caught", [0.3, "translateY(60px) scale(.8)"], [0.45, "translateY(46px) scale(.9)"], [0.68, "translateY(-4px)"], [0.78, "none"])],
   },
+  // The last three bricks drop into place. Finished: the wall is whole.
+  "solid-defenses": {
+    ms: 1300, turn: { brick1: "41px 92px", brick2: "100px 92px", brick3: "159px 92px" }, off: { brick1: HIDDEN, brick2: HIDDEN, brick3: HIDDEN },
+    play: [1, 2, 3].flatMap((n) => { const t = n * 0.18 - 0.1; return [fade(`brick${n}`, [0.04, 0], [t, 0], [t + 0.06, 1], [0.95, 1]), move(`brick${n}`, [t, "translateY(-56px)"], [t + 0.2, "none"], [t + 0.26, "scale(1.06,.86)"], [t + 0.36, "none"])]; }),
+  },
   // The signpost swings round and points the way. Finished: both signs are up.
   "simple-plans": {
     ms: 1200, turn: { first: "100px 52px", second: "100px 104px" }, off: { second: HIDDEN },
