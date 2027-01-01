@@ -617,6 +617,7 @@ function openRating() {
   const rating = savedRating() || ensureRating();
   byId("rating-value").textContent = ratingText(rating);
   const { low, high } = ratingRange(rating);
+  byId("rating-how").open = false;
   byId("rating-range").hidden = !rating.games;
   byId("rating-range").textContent = `Probably between ${low} and ${high}`;
   byId("rating-changed").hidden = rating.was === undefined;

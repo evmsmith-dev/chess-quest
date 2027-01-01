@@ -899,7 +899,17 @@ test("your rating: starts from the question, changes after a bot game, and shows
   await expect(page.locator("#rating-value")).toHaveText("≈700?");
   await expect(page.locator("#rating-chart svg")).toHaveAttribute("aria-label", /from 600 to 700 over 1 game/);
   await expect(page.locator("#rating-stats")).toContainText("Settling (9 more)");
-  await expect(page.locator("#rating-overlay")).toContainText("isn't an official rating");
+  // The explanation is folded away, and always folded again the next time.
+  const how = page.locator("#rating-how");
+  await expect(how.locator("ul")).toBeHidden();
+  await expect(page.locator("#rating-overlay .estimate-tag")).toBeVisible();
+  await how.locator("summary").click();
+  await expect(how).toContainText("isn't an official rating");
+  await expect(how.locator("li").first()).toBeInViewport();
+  expect((await how.locator("summary").boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.locator("#rating-overlay .overlay-close").click();
+  await page.locator("#rating-btn").click();
+  await expect(how.locator("ul")).toBeHidden();
   await expect(page.locator("#rating-match")).toContainText("A good match for you: Sunny");
 });
 
