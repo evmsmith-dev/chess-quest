@@ -1193,7 +1193,9 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .rating-grid { stroke: currentColor; opacity: 0.15; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .rating-dot { fill: var(--accent); }
 .rating-axis { font-size: 0.8rem; opacity: 0.75; margin: 4px 0 8px; text-align: center; }
-.rating-note { font-size: 0.85rem; opacity: 0.85; }
+.rating-how summary { min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--primary-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.rating-how summary::-webkit-details-marker { display: none; }
+.rating-how ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
 /* The game chooser: a slim row in a pop-up, and the "Which game?" list. */
 .game-row, .game-choice { display: flex; align-items: center; width: 100%; text-align: left; border-radius: 16px; background: var(--bg); color: var(--text); }
 .game-row { gap: 12px; min-height: 60px; margin: 0 0 14px; padding: 6px 14px 6px 8px; border: 2px solid var(--border); }
