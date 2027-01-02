@@ -119,6 +119,33 @@ test("mini games: picked when the game is made, never changed, and won only by t
   await assertSucceeds(win("GHJKMN", "bob", "e2e4", "e7e5", "checks", "b"));
 });
 
+test("ratings: your own, rounded, once, at the start of a full chess game", async () => {
+  const mine = (uid, color, code = "ABCDEF") => as(uid).ref(`games/${code}/ratings/${color}`);
+  await seed("games/ABCDEF", playing());
+  await assertFails(mine("bob", "w").set(500)); // someone else's
+  await assertFails(mine("carol", "w").set(500)); // not a player
+  for (const bad of [512, 0, 3100, "500", -100]) await assertFails(mine("alice", "w").set(bad));
+  await assertFails(as("alice").ref("games/ABCDEF/ratings/x").set(500));
+  await assertSucceeds(mine("alice", "w").set(500));
+  await assertFails(mine("alice", "w").set(600)); // not changed later
+  await assertFails(mine("alice", "w").remove()); // nor taken away, by either player
+  await assertFails(as("bob").ref("games/ABCDEF/ratings").remove());
+  await assertSucceeds(mine("bob", "b").set(900));
+  // Moves and results leave them as they are.
+  const { ratings } = (await as("alice").ref("games/ABCDEF").once("value")).val();
+  await assertSucceeds(as("alice").ref("games/ABCDEF").update({ moves: "e2e4", ply: 1, ratings }));
+  await assertSucceeds(as("bob").ref("games/ABCDEF").update({ status: "over", result: { winner: "w", reason: "resigned" } }));
+  // While waiting for the other player is fine; too late, a finished game or a mini game isn't.
+  await seed("games/BCDEFG", waiting());
+  await assertSucceeds(mine("alice", "w", "BCDEFG").set(500));
+  await seed("games/CDEFGH", playing({ moves: "e2e4 e7e5 g1f3", ply: 3 }));
+  await assertFails(mine("alice", "w", "CDEFGH").set(500));
+  await seed("games/DEFGHJ", playing({ status: "over", result: { winner: "w", reason: "resigned" } }));
+  await assertFails(mine("alice", "w", "DEFGHJ").set(500));
+  await seed("games/EFGHJK", playing({ mini: "race" }));
+  await assertFails(mine("alice", "w", "EFGHJK").set(500));
+});
+
 test("results: resigning, draws by agreement and checkmate are checked", async () => {
   await seed("games/ABCDEF", playing());
   await assertFails(as("alice").ref("games/ABCDEF").update({ status: "over", result: { winner: "w", reason: "resigned" } }));

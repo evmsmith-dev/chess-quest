@@ -53,7 +53,7 @@ function cleanRating(v) {
   const history = v.history.filter((h) => isObject(h) && time(h.t) !== null && count(h.r, 4000) !== null).map((h) => ({
     t: h.t, r: h.r,
     ...(h.start === true ? { start: true } : {}),
-    ...(typeof h.bot === "string" && botById(h.bot) ? { bot: h.bot } : {}),
+    ...(typeof h.bot === "string" && botById(h.bot) ? { bot: h.bot } : count(h.vs, 3000) >= 100 ? { vs: h.vs } : {}), // (an online game: only how strong they were)
     ...(["win", "draw", "loss"].includes(h.result) ? { result: h.result } : {}),
   })).slice(-HISTORY_MAX);
   if (!history.length) return null;

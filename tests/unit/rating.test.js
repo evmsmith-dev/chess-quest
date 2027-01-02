@@ -10,7 +10,7 @@ globalThis.localStorage = {
 };
 globalThis.dispatchEvent ||= () => true;
 globalThis.navigator ||= {};
-const { ensureRating, recordRatedGame, fitRating, ratingRange, rescored, updateRating, ratingChangeRead, ratingText, isPracticeGame, goodMatch, startingRating, HISTORY_MAX } = await import("../../src/lib/rating.js");
+const { ensureRating, recordRatedGame, fitRating, ratingRange, rescored, updateRating, ratingChangeRead, recordOnlineGame, ratingSettled, ratingText, isPracticeGame, goodMatch, startingRating, HISTORY_MAX } = await import("../../src/lib/rating.js");
 const { botById } = await import("../../src/content/bots.js");
 const set = (key, value) => localStorage.setItem(`chessQuest_${key}`, JSON.stringify(value));
 const get = (key) => JSON.parse(localStorage.getItem(`chessQuest_${key}`));
@@ -124,4 +124,24 @@ test("a good match is the bot just above the player's rating", () => {
 
 test("three moves shown by the coach make it a practice game", () => {
   assert.deepEqual([0, 1, 2, 3, 10].map(isPracticeGame), [false, false, false, true, true]);
+});
+
+test("a rated online game counts like a bot game, once, by the opponent's rating", () => {
+  const rating = { v: 2, value: 600, games: 12, best: 600, history: [START] };
+  set("rating", rating);
+  const strong = recordOnlineGame("ABCDEF", 900, "win");
+  assert.ok(strong.delta > 0);
+  assert.equal(recordOnlineGame("ABCDEF", 900, "win"), null); // the same game again
+  assert.equal(get("rating").games, 13);
+  assert.equal(get("rating").history.at(-1).vs, 900);
+  assert.equal(JSON.stringify(get("rating")).includes("ABCDEF"), false); // no game code in what's backed up
+  set("rating", rating);
+  assert.ok(recordOnlineGame("BCDEFG", 300, "win").delta < strong.delta);
+  set("rating", rating);
+  assert.ok(recordOnlineGame("CDEFGH", 300, "loss").delta < 0);
+  // The same strength as a bot, the same result.
+  assert.equal(fitRating([START, { t: 2, r: 0, vs: botById("beginner").rating, result: "win" }]), step([START], "beginner", "win"));
+  assert.equal(ratingSettled({ games: 9 }), false);
+  assert.equal(ratingSettled({ games: 10 }), true);
+  assert.equal(ratingSettled(null), false);
 });

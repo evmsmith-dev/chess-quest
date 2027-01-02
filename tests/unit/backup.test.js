@@ -39,7 +39,7 @@ const PLAYER = {
   achievements: { "first-lesson": 100 },
   secondChances: { cards: [CARD], done: ["8/8/8/8/8/8/8/K1k5 w - -"] },
   trainer: { rating: 820, tried: 30, solved: 21, streak: 2, best: 7, top: 910, recent: ["abc1", "x9"] },
-  rating: { v: 2, value: 640, games: 12, best: 700, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 640, bot: "beginner", result: "win" }] },
+  rating: { v: 2, value: 640, games: 12, best: 700, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 630, bot: "beginner", result: "win" }, { t: 3, r: 640, vs: 700, result: "win" }] },
   botStart: "skipped",
   gamePrefs: { level: "beginner", color: "w", coach: true, undo: true, hints: true },
   settings: { largeText: true, board: "wood" },

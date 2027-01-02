@@ -11,6 +11,8 @@
 //   status,                    // "waiting" (for the second player), "playing" or "over"
 //   mini,                      // optional: a mini game's id ("race", …; src/lib/minigames.js)
 //   result: { winner, reason } // winner "w" | "b" | "draw"
+//   ratings: { w, b },         // optional: a player's estimated rating to the nearest 100, sent only if
+//                              // they chose "Count toward your rating"; the game counts if both did
 //   drawOffer,                 // "w" or "b" while a draw offer is open
 //   rematch,                   // code of the rematch game, once someone starts one
 //   presence: { w, b },        // true while that player has the game open
@@ -176,6 +178,20 @@ const other = (color) => (color === "w" ? "b" : "w");
  * A move can only end the game as a win for the player making it (checkmate, or the mini game's goal), or as a draw.
  * database.rules.json applies the same checks on the server.
  */
+/** A rating as it's sent: to the nearest 100, so it says no more than it needs to. */
+export const roughRating = (value) => Math.min(3000, Math.max(100, Math.round(value / 100) * 100));
+const RATING_BY_PLY = 2; // sent at the start, so nobody decides once they see how the game goes
+const isRating = (n) => Number.isInteger(n) && n >= 100 && n <= 3000;
+
+/** True while `color`'s rating can still be added to the game. */
+export const canAddRating = (game, color) => Boolean(game && color && !game.mini && game.status !== "over" && game.ply <= RATING_BY_PLY && game.ratings?.[color] === undefined);
+export function withRating(game, uid, rating) {
+  const color = colorOf(game, uid);
+  return canAddRating(game, color) && isRating(rating) ? { ...game, ratings: { ...game.ratings, [color]: rating } } : null;
+}
+/** Does the game count toward both players' ratings? (Full chess, and both sent theirs.) */
+export const isRated = (game) => Boolean(game && !game.mini && isRating(game.ratings?.w) && isRating(game.ratings?.b));
+
 export function withMove(game, uid, ply, uci, result = null, now = Date.now()) {
   if (!game || game.status !== "playing" || game.ply !== ply) return null;
   const mover = turnOf(game);

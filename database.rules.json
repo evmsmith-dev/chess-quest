@@ -9,7 +9,7 @@
       ".read": "auth != null && query.orderByChild == 'expires' && query.endAt <= now && query.limitToFirst <= 25",
       "$code": {
         ".read": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/)",
-        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && ((!data.exists() && (newData.child('players/w').val() === auth.uid || newData.child('players/b').val() === auth.uid)) || (data.exists() && !newData.exists() && data.child('expires').val() < now) || (data.exists() && (data.child('players/w').val() === auth.uid || data.child('players/b').val() === auth.uid)) || (data.exists() && newData.exists() && data.child('status').val() === 'waiting' && ((!data.child('players/w').exists() && newData.child('players/w').val() === auth.uid) || (!data.child('players/b').exists() && newData.child('players/b').val() === auth.uid))) || (data.exists() && newData.exists() && ((newData.child('players/w').val() === auth.uid && root.child('seats/' + $code + '/w/' + newData.child('reclaimWith').val()).exists()) || (newData.child('players/b').val() === auth.uid && root.child('seats/' + $code + '/b/' + newData.child('reclaimWith').val()).exists())))) && (!newData.exists() || !data.child('mini').exists() || newData.child('mini').exists())",
+        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && ((!data.exists() && (newData.child('players/w').val() === auth.uid || newData.child('players/b').val() === auth.uid)) || (data.exists() && !newData.exists() && data.child('expires').val() < now) || (data.exists() && (data.child('players/w').val() === auth.uid || data.child('players/b').val() === auth.uid)) || (data.exists() && newData.exists() && data.child('status').val() === 'waiting' && ((!data.child('players/w').exists() && newData.child('players/w').val() === auth.uid) || (!data.child('players/b').exists() && newData.child('players/b').val() === auth.uid))) || (data.exists() && newData.exists() && ((newData.child('players/w').val() === auth.uid && root.child('seats/' + $code + '/w/' + newData.child('reclaimWith').val()).exists()) || (newData.child('players/b').val() === auth.uid && root.child('seats/' + $code + '/b/' + newData.child('reclaimWith').val()).exists())))) && (!newData.exists() || !data.child('mini').exists() || newData.child('mini').exists()) && (!newData.exists() || !data.child('ratings/w').exists() || newData.child('ratings/w').exists()) && (!newData.exists() || !data.child('ratings/b').exists() || newData.child('ratings/b').exists())",
         ".validate": "newData.hasChildren(['created', 'expires', 'players', 'moves', 'ply', 'status'])",
         "created": {
           ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || newData.val() === data.val())"
@@ -79,6 +79,11 @@
         },
         "mini": {
           ".validate": "newData.isString() && newData.val().matches(/^(race|middle|checks|rooks)$/) && ((!data.exists() && !data.parent().exists()) || newData.val() === data.val())"
+        },
+        "ratings": {
+          "$color": {
+            ".validate": "$color.matches(/^(w|b)$/) && newData.isNumber() && (newData.val() === data.val() || (!data.exists() && newData.val() >= 100 && newData.val() <= 3000 && newData.val() % 100 === 0 && newData.parent().parent().child('players/' + $color).val() === auth.uid && newData.parent().parent().child('ply').val() <= 2 && newData.parent().parent().child('status').val() !== 'over' && !newData.parent().parent().child('mini').exists()))"
+          }
         },
         "clock": {
           ".validate": "newData.isNumber() && (newData.val() === 300000 || newData.val() === 600000 || newData.val() === 900000) && (!data.exists() || newData.val() === data.val()) && (data.exists() || !data.parent().exists())"

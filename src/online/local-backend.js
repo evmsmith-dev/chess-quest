@@ -2,7 +2,7 @@
 // announced over a BroadcastChannel, so two tabs in one browser can play each other exactly like
 // two phones would through Firebase. Each tab is its own player (its id is in sessionStorage).
 // It applies the same checks as the server rules, via the shared helpers in common.js.
-import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, colorOf, PAIR_LIFETIME_MS } from "./common.js";
+import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, withRating, colorOf, PAIR_LIFETIME_MS } from "./common.js";
 import { isMini } from "../lib/minigames.js";
 import { newDuelRecord, withDuelJoin, withDuelScore, sideOf, scoreRecord } from "./duel-record.js";
 
@@ -118,6 +118,7 @@ export async function createLocalBackend() {
       if (g.reactions?.[color] && now < g.reactions[color].t + 2000) return null;
       return { ...g, reactions: { ...g.reactions, [color]: { i: index, t: now } } };
     }),
+    shareRating: (code, color, rating) => transact(code, (g) => withRating(g, uid, rating)),
     setRematch: (code, newCode) => transact(code, (g) => (g && !g.rematch && colorOf(g, uid) ? { ...g, rematch: newCode } : null)),
     setPresence(code, color) {
       presence.push([code, color]);

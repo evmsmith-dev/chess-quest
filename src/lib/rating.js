@@ -1,4 +1,5 @@
-// The player's estimated rating, from games against the bots, kept only on this device. The bots'
+// The player's estimated rating, from games against the bots, and online games if both players chose
+// that (Settings → Online games), kept on this device. The bots'
 // ratings are estimates (src/content/bots.js), so this is an estimate too, and the app always says
 // so ("≈742 (estimate)").
 //
@@ -7,7 +8,8 @@
 // catch up with a player.) Before that many games, and when the results say little, it leans on
 // where the player was: the first rating, or the one from before those games.
 //
-// Stored as "rating": { v, value, games, best, was?, history: [{ t, r, bot, result }] } (newest last,
+// Stored as "rating": { v, value, games, best, was?, history: [{ t, r, bot, result }] }
+// (an online game has `vs`, the opponent's rounded rating, instead of `bot`) (newest last,
 // at most HISTORY_MAX entries). It starts from the one-time question's answer, or for players
 // from before ratings, from the strongest bot they've won against. `best` counts once it has settled.
 // `v` is how it was worked out: an older one is worked out again, once, from the saved results
@@ -58,17 +60,20 @@ export function ensureRating() {
 /** The score to expect (0 to 1) against a bot rated `opponent`. */
 const expected = (value, opponent) => 1 / (1 + 10 ** ((opponent - value) / 400));
 
+/** How strong the opponent of a game in the history was, or null if it can't count. */
+const opponentRating = (h) => (h.result in SCORE ? botById(h.bot)?.rating ?? h.vs ?? null : null);
+
 /** The results that count now, and where the player was before them. */
 function recent(history) {
   const from = Math.max(1, history.length - WINDOW);
-  return { before: history[from - 1].r, games: history.slice(from).filter((h) => botById(h.bot) && h.result in SCORE) };
+  return { before: history[from - 1].r, games: history.slice(from).filter((h) => opponentRating(h) !== null) };
 }
 
 /** The strength that best explains the last games in `history` (its first entry is where it started). */
 export function fitRating(history) {
   const { before, games } = recent(history);
   // The more the results say "stronger" or "weaker", the further from `before`. This always falls as r rises.
-  const pull = (r) => (before - r) / LEAN ** 2 + games.reduce((sum, g) => sum + SLOPE * (SCORE[g.result] - expected(r, botById(g.bot).rating)), 0);
+  const pull = (r) => (before - r) / LEAN ** 2 + games.reduce((sum, g) => sum + SLOPE * (SCORE[g.result] - expected(r, opponentRating(g))), 0);
   let [lo, hi] = [FLOOR, TOP];
   while (hi - lo > 0.5) { const mid = (lo + hi) / 2; if (pull(mid) > 0) lo = mid; else hi = mid; }
   return Math.round((lo + hi) / 2);
@@ -76,7 +81,7 @@ export function fitRating(history) {
 
 /** Where the player's real strength probably is (4 times in 5): { low, high }, in tens. */
 export function ratingRange({ value, history }) {
-  const known = recent(history).games.reduce((sum, g) => { const e = expected(value, botById(g.bot).rating); return sum + SLOPE ** 2 * e * (1 - e); }, 1 / LEAN ** 2);
+  const known = recent(history).games.reduce((sum, g) => { const e = expected(value, opponentRating(g)); return sum + SLOPE ** 2 * e * (1 - e); }, 1 / LEAN ** 2);
   const off = 1.28 * Math.sqrt(1 / known + BOT_ERROR ** 2);
   return { low: Math.max(FLOOR, Math.round((value - off) / 10) * 10), high: Math.round((value + off) / 10) * 10 };
 }
@@ -95,11 +100,11 @@ function withGame(rating, entry) {
 export function rescored(rating) {
   if (!rating || rating.v === VERSION || !rating.history?.length) return rating;
   const [first, ...rest] = rating.history;
-  const played = rest.filter((h) => botById(h.bot) && h.result in SCORE);
+  const played = rest.filter((h) => opponentRating(h) !== null);
   if (!played.length) return { ...rating, v: VERSION };
   const earlier = Math.max(0, rating.games - played.length); // longer ago than the history goes
   const start = { v: VERSION, value: first.r, games: earlier, best: first.r, history: [first] };
-  const next = played.reduce((state, { t, bot, result }) => withGame(state, { t, bot, result }), start);
+  const next = played.reduce((state, { r, ...game }) => withGame(state, game), start);
   return next.value === rating.value ? next : { ...next, was: rating.value };
 }
 
@@ -122,9 +127,24 @@ export const isPracticeGame = (shownMoves) => shownMoves >= PRACTICE_MOVES;
 /** Records a finished game against a bot. Returns { before, after, delta, provisional }. */
 export function recordRatedGame(botId, result) {
   const bot = botById(botId);
+  return bot ? record({ bot: bot.id, result }) : null;
+}
+
+/** Has it settled? Only then is it sent to an online opponent. */
+export const ratingSettled = (rating) => Boolean(rating && rating.games >= PROVISIONAL_GAMES);
+
+const RATED_CODES = 50;
+/** Records a rated online game against someone rated about `vs`, once per game code. Same answer as recordRatedGame(). */
+export function recordOnlineGame(code, vs, result) {
+  const codes = readJson("ratedOnline", []);
+  if (codes.includes(code)) return null;
+  writeJson("ratedOnline", [...codes, code].slice(-RATED_CODES));
+  return record({ vs, result });
+}
+
+function record(game) {
   const current = rescored(ensureRating());
-  if (!bot) return null;
-  const next = withGame(current, { t: Date.now(), bot: bot.id, result });
+  const next = withGame(current, { t: Date.now(), ...game });
   next.history = next.history.slice(-HISTORY_MAX);
   writeJson("rating", next);
   return { before: current.value, after: next.value, delta: next.value - current.value, provisional: next.games < PROVISIONAL_GAMES };
