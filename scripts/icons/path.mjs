@@ -51,6 +51,7 @@ const PICTURES = {
   patterns: ([shadow, ...s]) => shadow + part("rings", s.slice(0, 4)) + part("arrow", part("shaft", s.slice(4))),
   tactics: ([shadow, ...fork]) => shadow + part("all", fork, part("catch1", smallPawn(24, -66, 0.42)), part("catch2", `<g style="filter:brightness(.42)">${smallPawn(92, -66, 0.42)}</g>`)),
   "more-tactics": ([shadow, ...magnet]) => shadow + part("pull", '<path d="M46 152 V166 M154 152 V166" stroke="#ffc83d" stroke-width="9" stroke-linecap="round"/>') + part("caught", smallPawn(64, 100, 0.36)) + part("magnet", magnet),
+  "solid-defenses": ([shadow, ...bricks]) => shadow + bricks.slice(3, 10).join("") + bricks.slice(0, 3).map((brick, i) => part(`brick${i + 1}`, brick, i ? "" : bricks[10])).join(""),
   "simple-plans": ([shadow, post, first, second, shine1, shine2]) => shadow + post + part("first", first, shine1) + part("second", second, shine2),
   "alekhine-defense": ([shadow, left, dot1, right, dot2, top, dot3, shine3, shine1, shine2]) => shadow + part("top", top, dot3, shine3) + part("left", left, dot1, shine1) + part("right", right, dot2, shine2),
   endgames: ([shadow, climber, arrow]) => shadow + part("burst", '<circle cx="86" cy="100" r="70" fill="#ffe194"/>') + part("pawn", climber) + part("queen", `<g transform="translate(2 -2) scale(.84)">${queen.slice(1).join("")}</g>`) + part("arrow", arrow),
@@ -77,7 +78,7 @@ const PICTURES = {
 export const DRAWINGS = {
   pieces: "home/play", capturing: "lists/scales", checkmate: "badges/crown", special: "badges/shining-star", endings: "badges/flag",
   plans: "badges/compass", "smart-habits": "badges/magnifier", openings: "badges/rocket", "opening-plans": "badges/map", "more-openings": "badges/book", "scandinavian-defense": "lists/longship", patterns: "home/challenges",
-  tactics: "badges/fork", "more-tactics": "lists/magnet", "simple-plans": "lists/signpost", "alekhine-defense": "lists/blocks", endgames: "badges/pawn-up", "rook-endgames": "lists/rook-push", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
+  tactics: "badges/fork", "more-tactics": "lists/magnet", "solid-defenses": "lists/wall", "simple-plans": "lists/signpost", "alekhine-defense": "lists/blocks", endgames: "badges/pawn-up", "rook-endgames": "lists/rook-push", "advanced-tactics": "badges/brain", "advanced-endgames": "badges/castle", strategy: "badges/bulb",
   "attacking-king": "badges/storm", "endgames-three": "badges/summit",
   "bot-pip": "characters/pip", "bot-bramble": "characters/bramble", "bot-beginner": "characters/beginner", "boss-queen": "badges/queen", "game-square": "home/square", "game-safe": "home/safe",
 };

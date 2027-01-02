@@ -34,6 +34,9 @@ test("openings are recognized, in any move order, and only at the move that make
   assert.equal(name("d4 Nf6 c4 g6 Nc3 Bg7"), "kings-indian");
   assert.equal(name("d4 Nf6 c4 g6 Nc3 d5"), undefined); // the Grünfeld
   assert.equal(name("c4 Nf6 Nc3 e6 d4 Bb4"), "nimzo-indian");
+  assert.equal(name("e4 e6"), "french");
+  assert.equal(name("e4 c6"), "caro-kann");
+  assert.equal(name("e4 e6 d4 d5"), undefined); // named once, at the move that makes it
   assert.equal(name("e4 Nf6 Nc3 d5 exd5"), undefined);
   for (const line of ["e4", "e4 e5", "d4 d5", "e4 c5 Nf3", "d4 c5", "e4 e5 Nf3 Nc6 Bb5", "d4 d5 c4 e6"]) assert.equal(name(line), undefined, line);
 });

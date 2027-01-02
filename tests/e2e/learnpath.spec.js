@@ -220,7 +220,7 @@ test.describe("with motion", () => {
   const running = (page, stop) => page.locator(`${stop} .path-picture`).evaluate((svg) => svg.getAnimations({ subtree: true }).length);
 
   test("every stop's picture has an action of its own, and settles again", async ({ page }) => {
-    test.setTimeout(90000); // 23 pictures
+    test.setTimeout(90000); // 24 pictures
     await openLearn(page, { lessons: done(TOPICS(9)), pipHatched: true });
     for (const picture of await page.locator("#unit-list .path-stop").all()) {
       const svg = picture.locator(".path-picture");
