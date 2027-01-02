@@ -216,8 +216,14 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
         return true;
       } catch { return false; }
     },
-    async clearInvite(id) {
-      try { await remove(ref(db, `pairs/${id}/invite`)); return true; } catch { return false; }
+    /** Takes away the challenge on a friend link; with `code`, only if it's still the one for that game. */
+    async clearInvite(id, code = null) {
+      try {
+        // (null deletes it; undefined leaves a newer challenge alone.)
+        if (code) { await runTransaction(ref(db, `pairs/${id}/invite`), (inv) => (inv === null || inv.code === code ? null : undefined), { applyLocally: false }); return true; }
+        await remove(ref(db, `pairs/${id}/invite`));
+        return true;
+      } catch { return false; }
     },
     watchPair(id, cb) {
       return onValue(pairRef(id), (snap) => cb(snap.val()), () => cb(null));

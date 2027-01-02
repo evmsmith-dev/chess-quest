@@ -6,7 +6,7 @@ import { board, useMode, setTitle, setMessage, setControls, openGameMenu, endPau
 import { CORNERS_BOT, SIDE, endMessage, explain, explore, feelLast, label, moveText, nextSide, showEnd, showPlayers, showPosition } from "./cornersview.js";
 import { friends, joinLink, toast, notifyOffer, reactButton, popReaction } from "./online.js";
 import { loadCornerPieces, sideMark } from "../ui/board.js";
-import { openScreen, currentScreen, backToHome } from "../ui/overlays.js";
+import { openOverlay, openScreen, currentScreen, backToHome, closeTop, isOpen } from "../ui/overlays.js";
 import { confirm, askStart } from "../ui/confirm.js";
 import { avatarFace, botFace } from "../ui/faces.js";
 import { alertPlayer, clearAlert } from "../ui/turnalert.js";
@@ -18,7 +18,7 @@ import { PIECE_WORD } from "../chess/rules.js";
 import { SEATS, botMove, inCheck, indexOf, movesFrom, nameOf, newCorners, piecesOf, playMove, replay, tryMove } from "../lib/corners.js";
 import { getBackend } from "../online/backend.js";
 import { isOffline, onConnectionChange } from "../online/connection.js";
-import { AVATARS, AVATAR_NAMES, GAME_DAYS, REACTIONS, avatarOf } from "../online/common.js";
+import { AVATARS, AVATAR_NAMES, GAME_DAYS, INVITE_FRESH_MS, REACTIONS, avatarOf } from "../online/common.js";
 import { PEOPLE_NEEDED, botPlays, cornerMoves, sideOf, tooLong } from "../online/corners-record.js";
 
 const byId = (id) => document.getElementById(id);
@@ -31,7 +31,7 @@ let N = null; // the game on screen: a view (cornersview.js) with { code, backen
 let onChange = () => {};
 export function setOnlineCornersHooks(h) { onChange = h.onChange; }
 
-/** The game this device is in: { code }. */
+/** The game this device is in: { code, invited }. `invited`: { [friend link]: when }, the friends asked from here. */
 export const savedOnlineCorners = () => readJson("onlineCorners", null);
 const forget = (code) => { if (savedOnlineCorners()?.code === code) writeJson("onlineCorners", null); onChange(); };
 export const inOnlineCorners = () => Boolean(N);
@@ -48,7 +48,8 @@ export async function openOnlineCorners(code) {
   if (isOffline()) throw new Error("offline");
   const backend = await getBackend();
   if (!backend) return;
-  writeJson("onlineCorners", { code });
+  const saved = savedOnlineCorners();
+  writeJson("onlineCorners", { code, invited: saved?.code === code ? saved.invited || {} : {} });
   onChange();
   loadCornerPieces();
   if (N) leave();
@@ -109,6 +110,7 @@ const myTurn = () => playing() && !N.sending && N.game.p.turn === N.me && !N.bot
 function update(rec) {
   if (N.gone) return;
   if (!rec) {
+    withdrawInvites(N);
     N.rec = null;
     board.setMovable(null);
     say(N.seen?.status === "waiting" ? "This game was cancelled by the player who made it." : `This game no longer exists. Online games are deleted after ${GAME_DAYS} days.`, "info");
@@ -136,7 +138,9 @@ function update(rec) {
   syncMoves(cornerMoves(rec));
   if (rec.status !== "playing") cancelConfirm();
   N.seen = { status: rec.status, turn: N.game.p.turn, mine: myTurn(), people: SIDE.filter((s) => rec.players?.[s]).length, rematch: rec.rematch || null };
+  if (rec.status !== "waiting" || N.seen.people === 4) withdrawInvites(N); // nobody else can join
   render();
+  drawInvites();
   showNewReactions(rec);
   if (before) alertIfNeeded(before, N.seen);
   botTurn();
@@ -314,6 +318,7 @@ function lobby() {
   say(`Send everyone this code, or share the link:<span class="game-code" aria-label="Game code ${[...N.code].join(" ")}">${N.code}</span>${list}<span class="corner-next">${next}</span>${maker ? "" : notifyOffer()}`);
   buttons([
     maker ? { label: "✕ Cancel", id: "ctl-cancel", ariaLabel: "Cancel game", onClick: cancelGame } : { label: "✕ Leave", id: "ctl-cancel", ariaLabel: "Leave game", onClick: goAway },
+    ...(friends().length && here < 4 ? [{ label: "👤 Invite", id: "ctl-invite", ariaLabel: "Invite friends", onClick: openInvites }] : []),
     { label: "📤 Share link", id: "ctl-share", kind: more > 0 ? "primary" : undefined, onClick: share },
     ...(maker ? [{ label: "▶ Start", id: "ctl-start", kind: more > 0 ? undefined : "primary", disabled: more > 0, onClick: start }] : []),
   ]);
@@ -326,6 +331,52 @@ byId("message").addEventListener("click", async (e) => {
   if (!(await N.backend.sitCorners(N.code, side)) && N === mine) toast("Someone just sat there.");
 });
 
+// ---------- Inviting saved friends ----------
+// An invitation is a challenge on the friend link, like the one to a game for two, with this game's code.
+
+const invitedAt = (id) => savedOnlineCorners()?.invited?.[id] || 0;
+function rememberInvited(code, invited) {
+  const saved = savedOnlineCorners();
+  if (saved?.code === code) writeJson("onlineCorners", { ...saved, invited });
+}
+
+function openInvites() {
+  drawInvites(true);
+  openOverlay("invitefriends-overlay", { focus: "[data-invite]" });
+}
+function drawInvites(opening = false) {
+  if (!opening && !isOpen("invitefriends-overlay")) return;
+  if (!opening && (N.rec?.status !== "waiting" || N.seen.people === 4)) { closeTop(); return; } // it has started, or everyone is here
+  const here = Object.values(N.rec.players || {});
+  const row = (f) => {
+    const state = f.uid && here.includes(f.uid) ? "Here" : Date.now() - invitedAt(f.id) < INVITE_FRESH_MS ? "✓ Invited" : "";
+    return `<li><span class="friend-avatar" aria-hidden="true">${avatarFace(AVATARS[f.avatar] || "🙂")}</span><span class="friend-name">${escapeHtml(f.name)}</span>${state ? `<span class="invite-state">${state}</span>` : `<button type="button" class="primary" data-invite="${escapeHtml(f.id)}" aria-label="Invite ${escapeHtml(f.name)}">Invite</button>`}</li>`;
+  };
+  const html = friends().map(row).join("");
+  if (byId("invitefriends-list").innerHTML !== html) byId("invitefriends-list").innerHTML = html;
+}
+byId("invitefriends-list").addEventListener("click", async (e) => {
+  const button = e.target.closest("[data-invite]");
+  const friend = button && friends().find((f) => f.id === button.dataset.invite);
+  if (!friend || !N) return;
+  const mine = N;
+  button.disabled = true;
+  const ok = await mine.backend.invite(friend.id, mine.code);
+  if (ok) rememberInvited(mine.code, { ...savedOnlineCorners()?.invited, [friend.id]: Date.now() });
+  else { button.disabled = false; toast(`Couldn't invite ${friend.name}. ${NO_CONNECTION}`); }
+  // The game may have filled up or been left while that was on its way.
+  if (ok && (N !== mine || N.rec?.status !== "waiting")) { mine.backend.clearInvite(friend.id, mine.code); return; }
+  drawInvites();
+});
+
+/** Takes back the invitations that haven't been answered: nobody can join any more. */
+function withdrawInvites({ backend, code }) {
+  const saved = savedOnlineCorners();
+  if (saved?.code !== code || !Object.keys(saved.invited || {}).length) return;
+  for (const id of Object.keys(saved.invited)) backend.clearInvite(id, code);
+  rememberInvited(code, {});
+}
+
 async function start() {
   const mine = N;
   if (!(await N.backend.startCorners(N.code)) && N === mine) toast(`Couldn't start the game. ${NO_CONNECTION}`);
@@ -334,7 +385,7 @@ async function start() {
 async function goAway() {
   const mine = N;
   mine.gone = true;
-  if (await mine.backend.leaveCorners(mine.code)) { forget(mine.code); backToHome(() => toast("You left the game.")); return; }
+  if (await mine.backend.leaveCorners(mine.code)) { withdrawInvites(mine); forget(mine.code); backToHome(() => toast("You left the game.")); return; }
   mine.gone = false;
   if (N === mine && mine.rec) { update(mine.rec); toast("The game may have just started. Have another look."); }
 }

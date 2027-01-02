@@ -119,6 +119,15 @@ const OPENERS = {
     }, await page.evaluate(() => Date.now()));
     await page.reload();
   },
+  "invitefriends-overlay": async (page) => {
+    await page.evaluate(() => localStorage.setItem("chessQuest_friends", JSON.stringify([{ id: "ABCDEFGHJKMNPQRS", name: "Maximiliana Rose", avatar: 2, added: 1 }, { id: "BCDEFGHJKMNPQRST", name: "Ben", avatar: 3, added: 1 }])));
+    await page.reload();
+    await page.locator("#online-btn").click();
+    await page.locator("#online-overlay .game-row").click();
+    await page.locator(".game-choice", { hasText: "Four corners" }).click();
+    await page.locator("#online-create").click();
+    await page.locator("#ctl-invite").click();
+  },
   "react-overlay": async (page) => {
     const guest = await page.context().newPage();
     await openApp(guest);

@@ -229,3 +229,63 @@ test("another game asks first, but a game of another kind costs nothing", async 
   await ana.locator("#online-create").click();
   await expect(ana.locator("#confirm-text")).toContainText("one online game of Four corners at a time");
 });
+
+// ---------- Inviting saved friends ----------
+
+const LINK = { ben: "ABCDEFGHJKMNPQRS", cleo: "BCDEFGHJKMNPQRST" };
+const friend = (id, name, avatar = 2) => ({ id, name, avatar, added: 1 });
+const invite = async (page, name) => {
+  await page.locator("#ctl-invite").click();
+  await page.getByRole("button", { name: `Invite ${name}` }).click();
+  await expect(page.locator("#invitefriends-list li", { hasText: name })).toContainText("Invited");
+  await page.locator("#invitefriends-overlay").getByRole("button", { name: "Done" }).click();
+};
+
+test("inviting saved friends: it pops up for them, they join with a tap, and it shows their nickname", async ({ browser }) => {
+  const devices = [];
+  const ana = await device(browser, devices, { friends: [friend(LINK.ben, "Ben"), friend(LINK.cleo, "Cleo")] });
+  await create(ana, "🐼");
+  const ben = await device(browser, devices, { friends: [friend(LINK.ben, "Mum")] }); // has the app open already
+  await invite(ana, "Ben");
+  await expect(ben.locator("#challenge-text")).toHaveText("Mum invited you to Four corners, a game for 3 or 4 players!");
+  await fits(ana);
+  await ben.locator("#challenge-join").click();
+  await expect(ben.locator("#play-title")).toHaveText("Four corners");
+  await expect(message(ben)).toContainText("Mum"); // who the invitation came from
+  await expect(message(ana)).toContainText("One more person needed.");
+  await invite(ana, "Cleo");
+  const cleo = await device(browser, devices, { friends: [friend(LINK.cleo, "Ana")] }); // opens it later
+  await cleo.locator("#challenge-overlay").getByRole("button", { name: "Not now" }).click();
+  await expect(cleo.locator("#invite-text")).toContainText("invited you to Four corners");
+  await cleo.locator("#invite-join").click();
+  await expect(message(ana)).toContainText("Start now and");
+  await expect(cleo.locator("#invite-card")).toBeHidden();
+  await ana.locator("#ctl-start").click();
+  await expect(message(ana)).toContainText("It's your turn.");
+});
+
+test("an invitation goes when the game starts or is cancelled, and a game of chess is still a challenge", async ({ browser }) => {
+  const devices = [];
+  const ana = await device(browser, devices, { friends: [friend(LINK.ben, "Ben")] });
+  const code = await create(ana, "🐼");
+  const ben = await device(browser, devices, { friends: [friend(LINK.ben, "Ana")] });
+  await invite(ana, "Ben");
+  await ben.locator("#challenge-overlay").getByRole("button", { name: "Not now" }).click();
+  await expect(ben.locator("#invite-card")).toBeVisible();
+  for (const avatar of ["🦉", "🐸"]) await join(await device(browser, devices), code, avatar);
+  await ana.locator("#ctl-start").click();
+  await expect(ben.locator("#invite-card")).toBeHidden();
+  await ana.locator("#play [data-back]").first().click();
+  await ana.evaluate(() => localStorage.removeItem("chessQuest_onlineCorners"));
+  await create(ana, "🐼");
+  await invite(ana, "Ben");
+  await expect(ben.locator("#challenge-overlay")).toBeVisible();
+  await ben.locator("#challenge-overlay").getByRole("button", { name: "Not now" }).click();
+  await ana.locator("#ctl-cancel").click();
+  await ana.waitForTimeout(600);
+  await ana.locator("#confirm-ok").click();
+  await expect(ben.locator("#invite-card")).toBeHidden();
+  await ana.locator("#online-btn").click();
+  await ana.locator("[data-challenge]").click();
+  await expect(ben.locator("#challenge-text")).toHaveText("Ana challenged you to a game!");
+});
