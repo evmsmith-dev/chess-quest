@@ -136,7 +136,7 @@ export async function createLocalBackend() {
       write(`pair:${id}`, { ...read(`pair:${id}`), expires: Date.now() + PAIR_LIFETIME_MS, invite: { code, by: uid, at: Date.now(), ...(isMini(mini) ? { mini } : {}) } });
       return true;
     },
-    clearInvite: (id) => transact(`pair:${id}`, (p) => (p ? { ...p, invite: undefined } : null)),
+    clearInvite: (id, code = null) => transact(`pair:${id}`, (p) => (p && (!code || p.invite?.code === code) ? { ...p, invite: undefined } : null)),
     watchPair(id, cb) {
       const key = `pair:${id}`;
       if (!listeners.has(key)) listeners.set(key, new Set());

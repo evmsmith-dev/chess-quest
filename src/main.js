@@ -704,7 +704,7 @@ function renderOnline() {
   const corners = cornersPicked();
   byId("online-corners").hidden = !corners;
   byId("online-two").hidden = corners;
-  byId("online-note").innerHTML = corners ? 'Three or four people, each on their own device: one of you creates a game and sends everyone the code. With three, a bot plays the fourth army. <button type="button" id="online-corners-help" class="link-button">How it works</button>' : "Play someone on another device: one of you creates a game and sends the code. No names, no chat.";
+  byId("online-note").innerHTML = corners ? `Three or four people, each on their own device: one of you creates a game and sends everyone the code. With three, a bot plays the fourth army.${friends().length ? " Once it's created, you can invite your saved friends." : ""} <button type="button" id="online-corners-help" class="link-button">How it works</button>` : "Play someone on another device: one of you creates a game and sends the code. No names, no chat.";
   for (const b of document.querySelectorAll("[data-online-teams]")) b.setAttribute("aria-pressed", String(Boolean(b.dataset.onlineTeams) === onlineTeams));
   const list = friends();
   byId("friends-section").hidden = !list.length || corners;
@@ -785,7 +785,7 @@ const errorText = (error) => (error?.message === "offline" ? OFFLINE_ERROR
   : cornersPicked() && /permission/i.test(error?.message) ? "Four corners can't be played online just yet. You can play it with friends here."
   : isMini(onlineGame.get()) && /permission/i.test(error?.message) ? `${miniById(onlineGame.get()).name} can't be played online just yet. Try Full chess.` : CONNECT_ERROR);
 /** "Sam challenged you to a game!", or which mini game it is. */
-const inviteText = (inv) => (isMini(inv.mini) ? `${inv.friend.name} challenged you to a mini game: ${miniById(inv.mini).name}!` : `${inv.friend.name} challenged you to a game!`);
+const inviteText = (inv) => (inv.corners ? `${inv.friend.name} invited you to Four corners, a game for 3 or 4 players!` : isMini(inv.mini) ? `${inv.friend.name} challenged you to a mini game: ${miniById(inv.mini).name}!` : `${inv.friend.name} challenged you to a game!`);
 
 // ---------- Challenges from friends (shown on Home) ----------
 // With friends saved, the app listens to their private friend links; a fresh challenge (less
@@ -819,6 +819,17 @@ async function watchFriends() {
   }
 }
 
+// An invitation holds only a game's code. Is it a game of Four corners? That's looked up once for each
+// code, and the invitation shows when the answer is there: null if it's a game for two.
+const cornersInvites = new Map(); // code → "asking", null or the game
+async function askKind(code) {
+  cornersInvites.set(code, "asking");
+  const rec = await withTimeout(inviteBackend.readCorners(code), TIMEOUT_MS).catch((error) => (/permission/i.test(error?.message) ? null : undefined));
+  if (rec === undefined) { cornersInvites.delete(code); return; } // no connection: asked again in a while
+  cornersInvites.set(code, rec);
+  renderInvite();
+}
+
 function currentInvite() {
   if (!inviteBackend) return null;
   const dismissed = readJson("dismissedInvites", []);
@@ -828,8 +839,11 @@ function currentInvite() {
     const inv = value?.invite;
     const friend = friends().find((f) => f.id === id);
     if (!inv || !friend || inv.by === inviteBackend.uid || now - inv.at > INVITE_FRESH_MS || dismissed.includes(inv.code)) continue;
-    if (savedOnlineGame()?.code === inv.code) continue;
-    if (!best || inv.at > best.at) best = { ...inv, id, friend };
+    if (savedOnlineGame()?.code === inv.code || savedOnlineCorners()?.code === inv.code) continue;
+    const corners = isMini(inv.mini) ? null : cornersInvites.get(inv.code);
+    if (corners === undefined) askKind(inv.code);
+    if (corners === undefined || corners === "asking") continue;
+    if (!best || inv.at > best.at) best = { ...inv, id, friend, corners: Boolean(corners) };
   }
   return best;
 }
@@ -840,7 +854,7 @@ function renderInvite() {
   if (!inv) return;
   byId("invite-avatar").innerHTML = avatarFace(AVATARS[inv.friend.avatar] || "🙂");
   byId("invite-text").textContent = inviteText(inv);
-  if (byId("invite-card").dataset.code !== inv.code) alertPlayer("A friend challenged you", `${inv.friend.name} wants to play. Tap to open Chess Quest.`);
+  if (byId("invite-card").dataset.code !== inv.code) alertPlayer(inv.corners ? "A friend invited you" : "A friend challenged you", `${inv.friend.name} wants to play. Tap to open Chess Quest.`);
   byId("invite-card").dataset.code = inv.code;
   popInvite(inv);
 }
@@ -857,6 +871,15 @@ async function joinInvite(button) {
   if (isOffline()) { toast(OFFLINE_ERROR); return; }
   if (button) button.disabled = true;
   try {
+    if (inv.corners) {
+      await withTimeout(inviteBackend.joinCorners(inv.code, onlineAvatar), TIMEOUT_MS);
+      inviteBackend.clearInvite(inv.id, inv.code);
+      dismissInvite(inv.code);
+      // Their player number, so the game shows the nickname this player gave them.
+      if (inv.friend.uid !== inv.by) saveFriends(friends().map((f) => (f.id === inv.id ? { ...f, uid: inv.by } : f)));
+      await openOnlineCorners(inv.code);
+      return;
+    }
     const { color } = await withTimeout(inviteBackend.join(inv.code, onlineAvatar), TIMEOUT_MS);
     inviteBackend.clearInvite(inv.id);
     dismissInvite(inv.code);
@@ -864,13 +887,15 @@ async function joinInvite(button) {
   } catch (error) {
     if (error?.message === "timeout") { toast(CONNECT_ERROR); return; }
     dismissInvite(inv.code);
-    toast("That challenge isn't available any more.");
+    toast(error?.message === "started" ? "They've started without you. Ask them for the next one!" : error?.message === "full" && inv.corners ? "That game already has four players." : "That challenge isn't available any more.");
   } finally {
     if (button) button.disabled = false;
   }
 }
-byId("invite-join").addEventListener("click", () => askToLeaveOnline(() => joinInvite(byId("invite-join"))));
-byId("challenge-join").addEventListener("click", () => askToLeaveOnline(() => closeTopThen(() => joinInvite(null))));
+/** Joining costs the place in another game of the same kind, so that's asked first. */
+const askBeforeInvite = (go) => { const inv = currentInvite(); (inv?.corners ? askToLeaveCorners : askToLeaveOnline)(go, inv?.code); };
+byId("invite-join").addEventListener("click", () => askBeforeInvite(() => joinInvite(byId("invite-join"))));
+byId("challenge-join").addEventListener("click", () => askBeforeInvite(() => closeTopThen(() => joinInvite(null))));
 
 // A new challenge pops up wherever the player is (once per challenge), not only on Home's card.
 // During a game it's a banner instead, so the game isn't covered.
@@ -880,7 +905,7 @@ function popInvite(inv) {
   if (currentScreen() === "play") {
     poppedInvites.add(inv.code);
     pushBanner({
-      html: `<strong>${avatarFace(AVATARS[inv.friend.avatar] || "🙂")} ${escapeHtml(inv.friend.name)} challenged you!</strong><small>Tap to see the challenge.</small>`,
+      html: `<strong>${avatarFace(AVATARS[inv.friend.avatar] || "🙂")} ${escapeHtml(inv.friend.name)} ${inv.corners ? "invited you to Four corners" : "challenged you"}!</strong><small>Tap to see ${inv.corners ? "it" : "the challenge"}.</small>`,
       onTap: () => backToHome(() => showChallengePopup()),
       ms: 20000,
       coach: false,
