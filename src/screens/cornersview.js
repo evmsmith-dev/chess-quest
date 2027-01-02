@@ -62,8 +62,8 @@ export function showPlayers(v, { face = () => "", note = () => "", waiting = fal
   const tag = (corner) => {
     const seat = (corner + turned()) % 4;
     const now = over ? over.winners.includes(seat) : !waiting && seat === p.turn;
-    const words = note(seat) || (v.teams ? `Team ${(seat % 2) + 1}` : "");
-    return `<span class="corner-tag${now ? " is-now" : ""}" data-seat="${seat}"${now && !over ? ' aria-current="true"' : ""}>${sideMark(SIDE[seat])}${v.bots[seat] ? botFace(CORNERS_BOT.id) : face(seat)}<strong>${v.names[seat]}</strong>${words ? `<small>${words}</small>` : ""}</span>`;
+    const said = note(seat);
+    return `<span class="corner-tag${now ? " is-now" : ""}" data-seat="${seat}"${now && !over ? ' aria-current="true"' : ""}>${sideMark(SIDE[seat])}${v.bots[seat] ? botFace(CORNERS_BOT.id) : face(seat)}<strong>${v.bots[seat] ? CORNERS_BOT.name : v.names[seat]}</strong>${said ? `<small>${said}</small>` : v.teams ? `<small class="corner-team">Team ${(seat % 2) + 1}</small>` : ""}</span>`;
   };
   setCornerBars([tag(1), tag(2), tag(0), tag(3)]);
 }

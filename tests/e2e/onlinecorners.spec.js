@@ -70,6 +70,8 @@ const fits = async (page) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await page.evaluate(() => [...document.querySelectorAll("#play .corner-tag, #play .control, #play .corner-spot")].filter((el) => el.offsetParent)
     .filter((el) => { const r = el.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map((el) => el.textContent))).toEqual([]);
+  // Animals' names are short enough to be read in full.
+  expect(await page.evaluate(() => [...document.querySelectorAll("#play .corner-tag strong")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))).toEqual([]);
 };
 
 test("before the start: one code for everyone, places to choose, and only the maker starts it", async ({ browser }) => {

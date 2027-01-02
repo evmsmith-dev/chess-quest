@@ -1225,6 +1225,7 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .corner-tag small { flex: none; font-size: 0.8rem; white-space: nowrap; }
 .corner-tag.is-now { border-color: var(--accent); background: var(--card); color: var(--text); }
 .corner-tag .bot-img { width: 1.5em; height: 1.5em; }
+@media (orientation: landscape) and (max-height: 500px) { .corner-team { display: none; } .corner-tag { gap: 4px; padding-right: 6px; } } /* a small board: the names come first */
 /* Online, before the start: who sits where. Partners are in one column. */
 .corner-spots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
 .corner-spots small { color: var(--muted); font-weight: 700; }

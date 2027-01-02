@@ -3,6 +3,8 @@
 // rules (.github/workflows/rules.yml). "demo-" projects never touch the real Firebase project.
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { newCornersRecord, withBot, withCornerMove, withNewSeat, withSeat, withStart, withoutSeat } from "../../src/online/corners-record.js";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 
 const TS = { ".sv": "timestamp" }; // the server's time, as Firebase fills it in
@@ -448,4 +450,34 @@ test("Four corners: reactions, being there, the next game, and tidying up", asyn
   await assertFails(as("dave").ref("corners/ABCDEF").remove());
   await seed("corners/ABCDEF/expires", now() - 1000);
   await assertSucceeds(as("dave").ref("corners/ABCDEF").remove());
+});
+
+// The app changes a game by writing all of it back (a transaction): the same code, against the rules.
+test("Four corners: what the app itself writes is accepted, from the first player to the last move", async () => {
+  const code = "corners/ABCDEF";
+  const write = async (uid, change) => {
+    const ref = as(uid).ref(code);
+    const next = change((await ref.once("value")).val());
+    assert.ok(next, "the app would send this");
+    await assertSucceeds(ref.set(next));
+  };
+  await assertSucceeds(as("alice").ref(code).set({ ...newCornersRecord({ uid: "alice", avatar: "🐼", teams: true, now: now() }), created: TS }));
+  await assertSucceeds(as("alice").ref(`${code}/presence/r`).set(true));
+  await write("bob", (g) => withSeat(g, "bob", "🦊", null, now()));
+  await write("bob", (g) => withNewSeat(g, "bob", "v"));
+  await write("carol", (g) => withSeat(g, "carol", "🦉", null, now()));
+  await write("carol", (g) => withoutSeat(g, "carol"));
+  await write("carol", (g) => withSeat(g, "carol", "🦉", "y", now()));
+  await write("alice", (g) => withStart(g, "alice", now()));
+  await assertSucceeds(as("bob").ref(`${code}/reactions/v`).set({ i: 0, t: TS }));
+  await write("alice", (g) => withCornerMove(g, "alice", { ply: 0, move: "b1c3", turn: "u" }, now()));
+  await write("carol", (g) => withCornerMove(g, "carol", { ply: 1, move: "b7c7", turn: "y" }, now())); // for the bot
+  await write("carol", (g) => withBot(g, "carol", "y", true, now()));
+  await write("bob", (g) => withCornerMove(g, "bob", { ply: 2, move: "h7h6", turn: "v" }, now()));
+  await write("carol", (g) => withBot(g, "carol", "y", false, now()));
+  await seed(`${code}/lastMoveAt`, now() - 301000);
+  await write("alice", (g) => withBot(g, "alice", "v", true, now()));
+  await write("bob", (g) => withBot(g, "bob", "v", false, now()));
+  await write("bob", (g) => withCornerMove(g, "bob", { ply: 3, move: "g1f1", turn: "r", over: true }, now()));
+  await assertSucceeds(as("carol").ref(`${code}/rematch`).set("GHJKMN"));
 });
