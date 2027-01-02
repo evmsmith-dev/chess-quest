@@ -3,9 +3,14 @@
 import { test, expect } from "@playwright/test";
 import { openApp, tapMove, pieceOn, square } from "./helpers.js";
 
+// Closed after every test: several Safaris left open, test after test, use up the machine's memory.
+const open = [];
+test.afterEach(async () => { await Promise.all(open.splice(0).map((context) => context.close())); });
+
 async function device(browser, devices, storage = {}, path = "index.html") {
   const { viewport, isMobile, hasTouch, deviceScaleFactor, reducedMotion, baseURL } = test.info().project.use;
   const context = await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor, reducedMotion, serviceWorkers: "block", baseURL });
+  open.push(context);
   const page = await context.newPage();
   await page.exposeFunction("__toServer", (data) => Promise.all(devices.filter((d) => d !== page && !d.isClosed()).map((d) => d.evaluate((m) => window.__fromServer?.(m), data).catch(() => {}))));
   await page.addInitScript(() => {
