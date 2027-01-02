@@ -1208,6 +1208,24 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .game-choice { gap: 14px; padding: 8px; border: 2px solid transparent; }
 .game-choice .mini-board { width: 84px; flex: none; }
 .game-choice[aria-checked="true"] { border-color: var(--primary); background: var(--primary-soft); }
+/* Four corners. --side colors the pieces and marks of each army (vendor/pieces/corners.svg). */
+.side-r { --side: #e5484d; } .side-u { --side: #3f8fe8; } .side-y { --side: #f6b93b; } .side-v { --side: #a667e0; }
+.side-mark { fill: #fff; }
+.side-badge { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.25em; fill: var(--side); }
+#friend-corners .segmented { margin-bottom: 10px; }
+.corners-players { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 12px; }
+.corners-team { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.corners-team legend { padding: 0 0 6px; color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+.corners-players .name-field .corners-color { display: inline-flex; align-items: center; gap: 8px; width: 6em; }
+.corners-players .name-field .corners-pip { flex: 1; width: auto; min-height: 48px; display: flex; align-items: center; gap: 8px; }
+.corners-rules { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.4; }
+.corner-tag { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 50%; height: 100%; padding: 0 10px 0 6px; border: 2px solid transparent; border-radius: 999px; color: var(--muted); }
+.corner-tag + .corner-tag { margin-left: auto; }
+.corner-tag strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.corner-tag small { flex: none; font-size: 0.8rem; white-space: nowrap; }
+.corner-tag.is-now { border-color: var(--accent); background: var(--card); color: var(--text); }
+.corners-winners { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+.corners-winners svg { width: 64px; height: 64px; }
 .botstart-options { display: grid; gap: 8px; margin: 8px 0; }
 .result-stats.is-row { flex-wrap: nowrap; gap: 8px; }
 .result-stats.is-row .result-stat { flex: 1 1 auto; min-width: 0; padding: 8px 6px; } .result-stats.is-row .result-stat strong { font-size: 1.15rem; white-space: nowrap; }

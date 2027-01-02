@@ -77,6 +77,12 @@ const OPENERS = {
     await page.locator("#friend-btn").click();
     await page.locator("#friend-overlay .game-row").click();
   },
+  "corners-overlay": async (page) => {
+    await page.locator("#friend-btn").click();
+    await page.locator("#friend-overlay .game-row").click();
+    await page.locator(".game-choice", { hasText: "Four corners" }).click();
+    await page.locator("#corners-help").click();
+  },
   "newgame-overlay": async (page) => page.locator("#new-game-btn").click(),
   "rating-overlay": async (page) => {
     await page.evaluate(() => localStorage.setItem("chessQuest_rating", JSON.stringify({ v: 2, was: 612, value: 640, games: 3, best: 660, history: [{ t: 1, r: 600, start: true }, { t: 2, r: 632 }, { t: 3, r: 660 }, { t: 4, r: 640 }] })));

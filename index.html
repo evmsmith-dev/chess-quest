@@ -59,6 +59,7 @@
 
     <button type="button" id="continue-btn" class="continue-card" hidden></button>
     <button type="button" id="continue-friend-btn" class="continue-card" hidden></button>
+    <button type="button" id="continue-corners-btn" class="continue-card" hidden></button>
     <button type="button" id="continue-online-btn" class="continue-card" hidden></button>
     <button type="button" id="duel-card" class="continue-card duel-card" hidden></button>
     <section id="invite-card" class="invite-card" role="status" aria-live="polite" hidden>
@@ -518,17 +519,55 @@
       <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
       <h2 id="friend-heading">Play a friend</h2>
       <div id="friend-game"></div>
+      <div id="friend-two">
       <p class="overlay-note">Take turns on this device. White moves first.</p>
       <div class="name-fields">
         <label class="name-field"><span>⚪ White</span><input type="text" id="name-w" maxlength="16" placeholder="White" autocomplete="off" enterkeyhint="next"></label>
         <label class="name-field"><span>⚫ Black</span><input type="text" id="name-b" maxlength="16" placeholder="Black" autocomplete="off" enterkeyhint="done"></label>
       </div>
       <button type="button" id="swap-names" class="link-button">⇄ Swap sides</button>
+      </div>
+      <!-- Four corners: three or four players (src/screens/corners.js). -->
+      <div id="friend-corners" class="corners-setup" hidden>
+        <p class="overlay-note">Take turns on this device, clockwise. Red moves first. <button type="button" id="corners-help" class="link-button">How it works</button></p>
+        <div class="segmented" role="group" aria-label="Players">
+          <button type="button" data-corners-people="4">4 people</button>
+          <button type="button" data-corners-people="3">3 people<small>and a bot</small></button>
+        </div>
+        <div class="segmented" role="group" aria-label="How to play">
+          <button type="button" data-corners-teams="yes">Teams<small>2 against 2</small></button>
+          <button type="button" data-corners-teams="">Everyone<small>for themselves</small></button>
+        </div>
+        <div id="corners-players" class="corners-players"></div>
+        <div id="corners-bot" hidden>
+          <p class="setting-label" id="corners-bot-label">Which color does the bot play?</p>
+          <div class="segmented" role="group" aria-labelledby="corners-bot-label" id="corners-bot-sides"></div>
+        </div>
+      </div>
       <div class="toggles">
         <label class="toggle"><span>Turn the board for each player<small>Best when you pass the device back and forth</small></span><input type="checkbox" role="switch" id="opt-autoflip"></label>
         <label class="toggle"><span>Take-backs<small>Undo the last move</small></span><input type="checkbox" role="switch" id="opt-friend-undo"></label>
       </div>
       <div class="result-actions"><button type="button" id="start-friend-btn" class="primary">Start game</button></div>
+    </div>
+  </div>
+
+  <div id="corners-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="corners-heading" hidden>
+    <div class="overlay-backdrop" data-close></div>
+    <div class="overlay-card">
+      <button type="button" class="overlay-close" data-close aria-label="Close">✕</button>
+      <h2 id="corners-heading">How Four corners works</h2>
+      <ul class="corners-rules">
+        <li>Pieces move as in chess. Nobody starts with a queen.</li>
+        <li>Pawns walk one square at a time, straight away from the edge they started at, and take diagonally. A pawn that gets across the board becomes a queen.</li>
+        <li><strong>Teams:</strong> partners sit opposite each other. Checkmate either player on the other team to win. You can't take your partner's pieces.</li>
+        <li><strong>Everyone for themselves:</strong> the first checkmate wins, for the player whose move made it.</li>
+        <li>A checkmate counts when that player's turn comes. Until then, someone else's move can still save them!</li>
+        <li>No move, but not in check? Your turn is skipped.</li>
+        <li>There's no castling, and a pawn never moves two squares.</li>
+      </ul>
+      <p class="overlay-note">Just for fun: it doesn't change your rating or badges.</p>
+      <div class="result-actions"><button type="button" class="primary" data-close>Got it</button></div>
     </div>
   </div>
 

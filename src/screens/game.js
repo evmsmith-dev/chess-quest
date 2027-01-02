@@ -4,7 +4,7 @@
 import { Chess, targetsFor, animationFor, checkSquare, OUTCOME_TEXT, DRAW_RULE, drawText, drawMessage, piecesFromFen, PIECE_WORD } from "../chess/rules.js";
 import { botMove, bestMove, scorePositions } from "../chess/bot.js";
 import { clues, danger, foundIt, reallyLoses, GUIDE_SEARCH, CLUE_COUNT } from "../lib/guide.js";
-import { board, useMode, explainMove, exploreTheirs, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
+import { board, useMode, activeMode, explainMove, exploreTheirs, setTitle, setMessage, coached, clueCount, showWholeMessage, setControls, setBars, checkDots, setMoveList, feelMove, choosePromotion, isPromotionMove, showResult, endPause, confirmMove, cancelConfirm, openGameMenu } from "./boardscreen.js";
 import { clockHtml, showClocks, lowTimeWarning, canStillMate } from "../lib/clock.js";
 import { openOverlay, closeTopThen, openScreen, currentScreen, goBack } from "../ui/overlays.js";
 import { confirm, askStart } from "../ui/confirm.js";
@@ -831,7 +831,8 @@ const flip = () => board.setOrientation(board.orientation === "w" ? "b" : "w");
 // ---------- Game menu ----------
 
 // The menu also opens from online games (src/screens/online.js), where there's no `g`.
-byId("menu-flip").addEventListener("click", () => closeTopThen(() => { flip(); if (g && isFriend()) render(false); }));
+// A game with a menu of its own (Four corners) says so in its mode.
+byId("menu-flip").addEventListener("click", () => closeTopThen(() => { const own = activeMode()?.menu; if (own) { own.flip(); return; } flip(); if (g && isFriend()) render(false); }));
 byId("menu-resign").addEventListener("click", () => {
   closeTopThen(() => {
     if (!g || g.over) return;
@@ -864,7 +865,7 @@ async function offerDraw() {
 let openNewGame = () => openOverlay("newgame-overlay");
 /** main.js supplies the function that opens the new-game pop-up: openNewGame("bot" | "friend", mini). */
 export const setNewGameOpener = (fn) => { openNewGame = fn; };
-byId("menu-new").addEventListener("click", () => closeTopThen(() => openNewGame(isFriend() ? "friend" : "bot", g?.mini)));
+byId("menu-new").addEventListener("click", () => closeTopThen(() => { const own = activeMode()?.menu; if (own) own.again(); else openNewGame(isFriend() ? "friend" : "bot", g?.mini); }));
 
 // Lively characters switched on, off or quiet, maybe from this game's own menu.
 onSettingsChange((settings, changes) => {
