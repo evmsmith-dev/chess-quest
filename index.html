@@ -319,7 +319,7 @@
         <details id="fold-online" class="setting-fold">
           <summary><img class="fold-icon" src="icons/play/online.svg" alt="" width="38" height="38"><span class="fold-text"><strong>Online games</strong><small>Rating, reactions, premoves, alerts</small></span></summary>
           <div class="toggles">
-            <label class="toggle"><span>Count toward your rating<small>Only when you both have this on. Your rating is sent to their device, rounded to the nearest 100. The app doesn’t show it to them</small></span><input type="checkbox" role="switch" data-setting="rateOnline"></label>
+            <label class="toggle"><span>Count toward your rating<small>Only when you both have this on. Your rating is sent to their device, rounded to the nearest 100. The app doesn’t show it to them</small></span><input type="checkbox" role="switch" data-setting="countOnline"></label>
             <label class="toggle"><span>Emoji reactions<small>Send and see a few friendly emoji. No chat</small></span><input type="checkbox" role="switch" data-setting="reactions"></label>
             <label class="toggle"><span>Premoves<small>Set up your next moves while you wait</small></span><input type="checkbox" role="switch" data-setting="premoves"></label>
             <label class="toggle is-sub"><span>Play premoves automatically<small>Off: when it’s your turn, tap ✓ to play each one</small></span><input type="checkbox" role="switch" data-setting="autoPremoves"></label>
@@ -493,9 +493,9 @@
           <li>Before you've played, it starts from your answer to "How much chess have you played?"</li>
           <li>For your first 10 games it has a <strong>?</strong> and can jump about.</li>
           <li>If the coach shows you the piece or the move (clue 3 or 4) on three or more moves, it's a practice game. Your rating stays the same.</li>
-          <li>Online games count if both players choose that in Settings → Online games before the game starts, and both have played 10 rated games.</li>
+          <li>Online games count once both players have 10 rated games, unless either has switched that off in Settings → Online games.</li>
           <li>Mini games and games decided by the clock don't count.</li>
-          <li>The bots' ratings are estimates too, so it isn't an official rating. It stays on this device, unless you choose to count online games.</li>
+          <li>The bots' ratings are estimates too, so it isn't an official rating. It stays on this device, except that online games send it, rounded, to the other player's device. You can switch that off.</li>
         </ul>
       </details>
     </div>
@@ -573,7 +573,7 @@
         <p id="online-error" class="form-error" role="alert" hidden></p>
         <details class="privacy-details">
           <summary>What's stored?</summary>
-          <p>Only what's needed to play: which game it is, the moves, each player's avatar, the clock times, the latest emoji reaction (one of 12, chosen from a list: there's no typing), your estimated rating to the nearest 100 if you chose to count online games toward it, and a random player number made by the app (not linked to any account, email or name). A saved friend is a private link only your two devices know; the nickname you give a friend, and which random player number they use, stay on this device. The daily puzzle adds one to two anonymous counts (solved, and solved first try). Games are deleted after 7 days. Nothing is used for ads or tracking. To keep out fake apps and bots, Google's reCAPTCHA checks in the background that requests come from the real Chess Quest app; it never shows a puzzle.</p>
+          <p>Only what's needed to play: which game it is, the moves, each player's avatar, the clock times, the latest emoji reaction (one of 12, chosen from a list: there's no typing), your estimated rating to the nearest 100 (once you have 10 rated games, unless you switch off Count toward your rating in Settings), and a random player number made by the app (not linked to any account, email or name). A saved friend is a private link only your two devices know; the nickname you give a friend, and which random player number they use, stay on this device. The daily puzzle adds one to two anonymous counts (solved, and solved first try). Games are deleted after 7 days. Nothing is used for ads or tracking. To keep out fake apps and bots, Google's reCAPTCHA checks in the background that requests come from the real Chess Quest app; it never shows a puzzle.</p>
         </details>
       </div>
     </div>
@@ -615,7 +615,7 @@
       <p>Lessons, puzzles and games against bots or a friend on this device don't connect to any online service. The app connects when you open Play online or an online puzzle duel. After that, while you have a saved friend or an online game or duel, it also checks for challenges and moves when you open it.</p>
       <ul>
         <li><strong>A game stores:</strong> which game it is, the moves, each player's avatar (one of 12 animals), the latest emoji reaction (one of 12 from a list, never typed text), the clock times, and a random player number the app makes for this device. It isn't linked to any name, email or account.</li>
-        <li><strong>Your rating</strong> is sent only if you switch on Count toward your rating (Settings → Online games; it's off unless you choose it). Then each full chess game also stores your estimated rating, rounded to the nearest 100, so the other player's device can work out theirs. The app doesn't show it to them, and it's deleted with the game.</li>
+        <li><strong>Your rating</strong> is part of online games once you have 10 rated games: each full chess game then also stores your estimated rating, rounded to the nearest 100, so the other player's device can work out theirs. The app doesn't show it to them, and it's deleted with the game. To keep it on this device, switch off Count toward your rating in Settings → Online games.</li>
         <li><strong>An online puzzle duel stores:</strong> each player's avatar and random player number, the level they picked, which puzzles they got, and their points and time.</li>
         <li><strong>A seat key</strong>, a random code that lets this device rejoin its own game or duel, is stored where nobody can read it.</li>
         <li><strong>Games and duels are deleted after 7 days.</strong> Player numbers are deleted after 30 days. Friend links (a private code only the two devices know) are deleted after 60 days without use.</li>

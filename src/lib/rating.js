@@ -1,5 +1,5 @@
-// The player's estimated rating, from games against the bots, and online games if both players chose
-// that (Settings → Online games), kept on this device. The bots'
+// The player's estimated rating, from games against the bots, and online games unless either player
+// has that off (Settings → Online games), kept on this device. The bots'
 // ratings are estimates (src/content/bots.js), so this is an estimate too, and the app always says
 // so ("≈742 (estimate)").
 //
@@ -134,6 +134,9 @@ export function recordRatedGame(botId, result) {
 export const ratingSettled = (rating) => Boolean(rating && rating.games >= PROVISIONAL_GAMES);
 
 const RATED_CODES = 50;
+/** Has an online game counted before? */
+export const hasRatedOnline = () => readJson("ratedOnline", []).length > 0;
+
 /** Records a rated online game against someone rated about `vs`, once per game code. Same answer as recordRatedGame(). */
 export function recordOnlineGame(code, vs, result) {
   const codes = readJson("ratedOnline", []);

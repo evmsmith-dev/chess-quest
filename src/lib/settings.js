@@ -20,7 +20,9 @@ export const DEFAULT_SETTINGS = {
   confirmMoves: false, // games: a move waits for ✓ before it's played
   premoves: false, // online games: set up the next moves while the opponent thinks
   autoPremoves: true, // online games: premoves play by themselves; off, each one waits for ✓
-  rateOnline: false, // online games: count toward the rating, which sends it (rounded) to the opponent's device
+  // Online games count toward the rating, which sends it (rounded) to the opponent's device. Off: neither.
+  // (Not "rateOnline": that was off by default for a few hours, and saved as off with any other setting.)
+  countOnline: true,
   characters: "auto", // bots that react in games: "full", "quiet" (faces, no words), "off", or "auto" until chosen (src/ui/characters.js)
   largeText: false,
   learnPath: true, // Learn as a path; off, as a list

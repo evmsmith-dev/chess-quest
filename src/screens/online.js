@@ -16,7 +16,7 @@ import { addPastGame, nameOpponent } from "../lib/pastgames.js";
 import { MINI_GAMES, miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
-import { savedRating, ratingSettled, ratingText, recordOnlineGame } from "../lib/rating.js";
+import { savedRating, ratingSettled, ratingText, recordOnlineGame, hasRatedOnline } from "../lib/rating.js";
 import { MAX_PREMOVES, plannedPieces, premoveTargets, withPieceLeft } from "../lib/premove.js";
 import { getBackend, onlineConfigured } from "../online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "../online/connection.js";
@@ -408,19 +408,19 @@ function update(rec) {
 }
 
 /**
- * With "Count toward your rating" on, and a rating that has settled: sends it, rounded, at the start
+ * Unless "Count toward your rating" is off, and with a rating that has settled: sends it, rounded, at the start
  * of the game. The game counts if the other player's device does the same.
  */
 function shareMyRating(rec) {
   if (isRated(rec) && !O.rated) { O.rated = true; setTitle("Online game", `Rated · Game code ${O.code}`); }
-  if (O.ratingSent || !setting("rateOnline") || rec.players?.[O.color] !== O.backend.uid || !canAddRating(rec, O.color)) return;
+  if (O.ratingSent || !setting("countOnline") || rec.players?.[O.color] !== O.backend.uid || !canAddRating(rec, O.color)) return;
   const rating = savedRating();
   if (!ratingSettled(rating)) return;
   O.ratingSent = true;
   O.backend.shareRating(O.code, O.color, roughRating(rating.value));
 }
 
-/** Counts the finished game toward the rating, if both players chose that. Returns the change, or null. */
+/** Counts the finished game toward the rating, unless either player has that off. Returns the change, or null. */
 function countForRating({ winner, reason } = {}) {
   // As against the bots, the clock never changes a rating. Nor does a game that hardly began.
   if (!winner || !isRated(O.rec) || reason === "timeout" || O.game.history().length < 2) return null;
@@ -566,7 +566,7 @@ function render() {
   const you = O.color === "w" ? "White" : "Black";
   const mini = miniById(O.mini);
   const tell = history.length >= 2 ? "" // each player's first move
-    : mini.tell ? `<strong>${mini.name}.</strong> ${mini.tell} ` : isRated(rec) ? "<strong>This game counts toward your rating.</strong> " : "";
+    : mini.tell ? `<strong>${mini.name}.</strong> ${mini.tell} ` : isRated(rec) ? `<strong>This game counts toward your rating.</strong> ${hasRatedOnline() ? "" : "You can switch that off in Settings, Online games. "}` : "";
   if (!O.sending) {
     if (O.asking) setMessage(O.asking, "task"); // a premove waiting for ✓
     else if (rec.drawOffer === O.color && !O.premoves.length) setMessage("You offered a draw. Waiting for an answer…", "info");

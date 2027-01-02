@@ -1,4 +1,4 @@
-// Online games that count toward the rating: only if both players switched that on.
+// Online games that count toward the rating: unless either player switched that off.
 // Each player has a browser of their own here, with one server between them, as on two phones.
 import { test, expect } from "@playwright/test";
 import { openApp, openSettings } from "./helpers.js";
@@ -29,7 +29,7 @@ async function device(browser, devices, storage = {}) {
 const saved = (page, key) => page.evaluate((key) => JSON.parse(localStorage.getItem(`chessQuest_${key}`) || "null"), key);
 
 const rated = (value, games = 12) => ({ v: 2, value, games, best: value, history: [{ t: 1, r: value, start: true }] });
-const ON = { rateOnline: true };
+const OFF = { countOnline: false };
 
 /** A game between two devices: a move each, and then Black resigns. */
 async function play(browser, white, black) {
@@ -59,9 +59,9 @@ async function resign(page) {
 }
 const onServer = async (page, code) => (await saved(page, "localServer"))[code];
 
-test("with both switches on, the game counts for both, and only rounded ratings are sent", async ({ browser }) => {
-  const { host, guest, code, said } = await play(browser, { settings: ON, rating: rated(512) }, { settings: ON, rating: rated(688) });
-  expect(said).toContain("This game counts toward your rating");
+test("the game counts for both, and only rounded ratings are sent", async ({ browser }) => {
+  const { host, guest, code, said } = await play(browser, { rating: rated(512) }, { rating: rated(688) });
+  expect(said).toContain("This game counts toward your rating. You can switch that off in Settings");
   await expect(host.locator("#play-sub")).toHaveText(`Rated · Game code ${code}`);
   await resign(guest);
   await expect(host.locator("#result-stats")).toContainText(/Rating \(est\.\)≈\d+ \+\d+/);
@@ -78,7 +78,7 @@ test("with both switches on, the game counts for both, and only rounded ratings 
 });
 
 test("with one switch off, nothing counts and that player's rating isn't sent", async ({ browser }) => {
-  const { host, guest, code, said } = await play(browser, { settings: ON, rating: rated(512) }, { rating: rated(688) });
+  const { host, guest, code, said } = await play(browser, { rating: rated(512) }, { settings: OFF, rating: rated(688) });
   expect(said).not.toContain("counts toward");
   await resign(guest);
   await expect(host.locator("#result-title")).toHaveText("You win!");
@@ -89,7 +89,7 @@ test("with one switch off, nothing counts and that player's rating isn't sent", 
 });
 
 test("a rating that hasn't settled isn't sent, so the game doesn't count", async ({ browser }) => {
-  const { host, guest, code } = await play(browser, { settings: ON, rating: rated(512) }, { settings: ON, rating: rated(688, 9) });
+  const { host, guest, code } = await play(browser, { rating: rated(512) }, { rating: rated(688, 9) });
   await resign(guest);
   await expect(host.locator("#result-title")).toHaveText("You win!");
   expect((await onServer(host, code)).ratings).toEqual({ w: 500 });
@@ -97,12 +97,13 @@ test("a rating that hasn't settled isn't sent, so the game doesn't count", async
   expect((await saved(guest, "rating")).games).toBe(9);
 });
 
-test("the switch is in Settings, Online games, and off until it's chosen", async ({ page }) => {
-  await openApp(page, { clock: false });
+test("the switch is in Settings, Online games, and on until it's switched off", async ({ page }) => {
+  // (Saved by the version where it was off by default.)
+  await openApp(page, { clock: false, storage: { settings: { rateOnline: false } } });
   await openSettings(page, "online");
-  const box = page.locator('#settings-overlay [data-setting="rateOnline"]');
-  await expect(box).not.toBeChecked();
-  await box.click({ force: true });
+  const box = page.locator('#settings-overlay [data-setting="countOnline"]');
   await expect(box).toBeChecked();
-  expect((await saved(page, "settings")).rateOnline).toBe(true);
+  await box.click({ force: true });
+  await expect(box).not.toBeChecked();
+  expect((await saved(page, "settings")).countOnline).toBe(false);
 });

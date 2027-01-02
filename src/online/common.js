@@ -11,8 +11,8 @@
 //   status,                    // "waiting" (for the second player), "playing" or "over"
 //   mini,                      // optional: a mini game's id ("race", …; src/lib/minigames.js)
 //   result: { winner, reason } // winner "w" | "b" | "draw"
-//   ratings: { w, b },         // optional: a player's estimated rating to the nearest 100, sent only if
-//                              // they chose "Count toward your rating"; the game counts if both did
+//   ratings: { w, b },         // optional: a player's estimated rating to the nearest 100, sent unless
+//                              // "Count toward your rating" is off; the game counts if both are there
 //   drawOffer,                 // "w" or "b" while a draw offer is open
 //   rematch,                   // code of the rematch game, once someone starts one
 //   presence: { w, b },        // true while that player has the game open
