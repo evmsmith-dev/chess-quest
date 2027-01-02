@@ -46,6 +46,7 @@ onSettingsChange((settings, changes) => {
 /**
  * Makes `handlers` the active mode: { getTargets, onMove, onIllegal, onTap, leave, refresh }.
  * `refresh()` draws the game as it is now again, after looking back at an earlier move.
+ * `menu`: { flip, again }, for a game whose ⋯ More isn't handled by game.js.
  */
 export function useMode(handlers) {
   stopDrawing();
@@ -522,13 +523,23 @@ export function cancelConfirm() { if (confirming) answerConfirm(false); }
 /** The game menu (⋯ More). Online games show only what applies to them. */
 /** `practice`: a game started with Play from here, which has no New game. */
 /** `friend`: the opponent in an online game can still be saved as a friend. */
-export function openGameMenu({ online = false, practice = false, bot = false, friend = false } = {}) {
+export function openGameMenu({ online = false, practice = false, bot = false, friend = false, corners = false } = {}) {
   byId("menu-friend").hidden = !friend;
   byId("menu-lively").hidden = !bot;
   byId("menu-overlay").dataset.kind = online ? "online" : "game";
   for (const id of ["menu-draw", "menu-resign", "menu-new"]) byId(id).hidden = online;
+  if (corners) for (const id of ["menu-draw", "menu-resign"]) byId(id).hidden = true;
   if (practice) byId("menu-new").hidden = true;
   openOverlay("menu-overlay");
+}
+
+/** Four corners: the four players, each beside their own corner. `tags`: HTML for top left, top right, bottom left and bottom right. */
+export function setCornerBars(tags) {
+  setBars(null, null);
+  for (const [id, two] of [["bar-top", tags.slice(0, 2)], ["bar-bottom", tags.slice(2)]]) {
+    byId(id).hidden = false;
+    byId(id).innerHTML = two.join("");
+  }
 }
 
 export function hideBoard(hidden = true) {
@@ -672,6 +683,8 @@ export function showPath(el, path) {
   ghost.animate([{ transform: "none", opacity: 0 }, ...spots.map((transform) => ({ transform, opacity: 0.65 })), { transform: spots.at(-1), opacity: 0.65 }, { transform: spots.at(-1), opacity: 0 }], { duration: step * (path.length + 1.5), delay: 550 }).finished.then(() => ghost.remove(), () => {});
 }
 
+/** A small picture of the board with these pieces: { a1: "rr", … }. */
+export const miniBoardOf = (pieces) => `<div class="mini-board" aria-hidden="true">${[8, 7, 6, 5, 4, 3, 2, 1].map((rank) => [..."abcdefgh"].map((file, f) => `<div class="mini-sq ${(f + rank) % 2 ? "dark" : "light"}">${pieces[file + rank] ? pieceSvg(pieces[file + rank]) : ""}</div>`).join("")).join("")}</div>`;
 export function miniBoard(fen, highlight = []) {
   const rows = fen.split(" ")[0].split("/");
   let html = '<div class="mini-board" role="img" aria-label="Example position">';

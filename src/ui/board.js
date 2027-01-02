@@ -15,16 +15,22 @@ import { noInk, hasInk, withStroke, inkShapes, inkViewBox } from "../lib/ink.js"
 const FILES = "abcdefgh";
 const NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
 const DRAG_START_PX = 6;
+// The four armies of Four corners (src/lib/corners.js). They have pieces of their own, whatever
+// style is chosen: the styles only come in two colors.
+const SIDES = { r: "red", u: "blue", y: "gold", v: "purple" };
+// How many quarter turns the board has made: White's side, or this one's, is then at the bottom.
+const TURNS = { w: 0, r: 0, u: 1, b: 2, y: 2, v: 3 };
 
 // Every piece style and its file. Each file is fetched the first time its style is needed.
 const STYLE_FILES = { classic: "standard", soft: "soft", bold: "bold", clay: "clay", paper: "paper", shapes: "shapes", tokens: "tokens", stone: "stone", metal: "metal", skysea: "skysea", gold: "gold", porcelain: "porcelain", moon: "moon", modern: "modern" };
 export const PIECE_STYLES = Object.keys(STYLE_FILES);
+const CORNERS = "corners";
 const sprites = new Map();
 
 /** Puts a style's drawings into the page (once), so every piece can <use> them. */
 export function loadPieceSprite(style = setting("pieces")) {
   if (!sprites.has(style)) {
-    sprites.set(style, fetch(`vendor/pieces/${STYLE_FILES[style]}.svg`)
+    sprites.set(style, fetch(`vendor/pieces/${STYLE_FILES[style] || style}.svg`)
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then((text) => {
         const holder = document.createElement("div");
@@ -38,14 +44,21 @@ export function loadPieceSprite(style = setting("pieces")) {
   return sprites.get(style);
 }
 
-/** Where a piece's drawing is: "#wk" (Classic), "#soft-wk", "#bold-wk". */
-export const pieceHref = (id, style = setting("pieces")) => `#${style === "classic" ? "" : `${style}-`}${id}`;
+/** The drawings for Four corners. */
+export const loadCornerPieces = () => loadPieceSprite(CORNERS);
+
+/** Where a piece's drawing is: "#wk" (Classic), "#soft-wk", "#bold-wk". "#corner-k" for the king of any side in Four corners. */
+export const pieceHref = (id, style = setting("pieces")) => (SIDES[id[0]] ? `#corner-${id[1]}` : `#${style === "classic" ? "" : `${style}-`}${id}`);
 
 /** An <svg> drawing of a piece, e.g. pieceSvg("wn"). */
 export function pieceSvg(code) {
   const id = code.toLowerCase();
-  return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><use href="${pieceHref(id)}" data-drawing="${id}"></use></svg>`;
+  const corner = SIDES[id[0]];
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"${corner ? ` class="side-${id[0]}"` : ""}><use href="${pieceHref(id)}" data-drawing="${id}"></use>${corner ? `<use href="#corner-mark-${id[0]}" class="side-mark"></use>` : ""}</svg>`;
 }
+
+/** A side's mark in Four corners on its own: a red circle, a blue square, a gold triangle or a purple diamond. */
+export const sideMark = (side) => `<svg class="side-${side} side-badge" viewBox="26 26 14 14" aria-hidden="true" focusable="false"><use href="#corner-mark-${side}"></use></svg>`;
 
 /** Words about a side ("White to move."), after its king in the player's own pieces: "White" can be gold. */
 export const withKing = (color, words) => `<span class="you-are">${pieceSvg(`${color}k`)}<strong>${words}</strong></span>`;
@@ -58,7 +71,7 @@ onSettingsChange((settings, changes) => {
 });
 
 export const squareName = (file, rank) => FILES[file] + (rank + 1);
-export const pieceName = (code) => `${code[0] === "w" ? "white" : "black"} ${NAMES[code[1].toLowerCase()]}`;
+export const pieceName = (code) => `${SIDES[code[0]] || (code[0] === "w" ? "white" : "black")} ${NAMES[code[1].toLowerCase()]}`;
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const TIP_LANDS_MS = 1080; // when the king hits the board (tip-over in styles.css)
@@ -154,16 +167,21 @@ export class Board {
   /** Places the square buttons for the current orientation. */
   layout() {
     this.squaresEl.replaceChildren();
-    const ranks = this.orientation === "w" ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
-    const files = this.orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
-    ranks.forEach((rank, row) => files.forEach((file, col) => {
-      const button = this.squareEls[squareName(file, rank)];
-      button.querySelectorAll(".coord").forEach((c) => c.remove());
-      if (col === 0) button.insertAdjacentHTML("beforeend", `<span class="coord coord-rank" aria-hidden="true">${rank + 1}</span>`);
-      if (row === 7) button.insertAdjacentHTML("beforeend", `<span class="coord coord-file" aria-hidden="true">${FILES[file]}</span>`);
-      this.squaresEl.append(button);
-    }));
-    const focusable = this.squareEls[this.focusSquare || (this.orientation === "w" ? "e2" : "e7")];
+    const sideways = TURNS[this.orientation] % 2; // Four corners: then the letters run up the side
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const square = this.squareOf(col, row);
+        const button = this.squareEls[square];
+        // The top left is always light: a picture board doesn't turn with the squares.
+        button.classList.toggle("light", (col + row) % 2 === 0);
+        button.classList.toggle("dark", (col + row) % 2 === 1);
+        button.querySelectorAll(".coord").forEach((c) => c.remove());
+        if (col === 0) button.insertAdjacentHTML("beforeend", `<span class="coord coord-rank" aria-hidden="true">${square[sideways ? 0 : 1]}</span>`);
+        if (row === 7) button.insertAdjacentHTML("beforeend", `<span class="coord coord-file" aria-hidden="true">${square[sideways ? 1 : 0]}</span>`);
+        this.squaresEl.append(button);
+      }
+    }
+    const focusable = this.squareEls[this.focusSquare || (this.orientation === "b" ? "e7" : "e2")];
     for (const b of Object.values(this.squareEls)) b.tabIndex = b === focusable ? 0 : -1;
     this.focusSquare = focusable.dataset.square;
     for (const [square, pieceEl] of this.pieceEls) this.placeEl(pieceEl, square);
@@ -172,6 +190,7 @@ export class Board {
     this.showInk();
   }
 
+  /** Whose side is at the bottom: "w" or "b", or a side of Four corners. */
   setOrientation(color) {
     if (color === this.orientation) return;
     this.orientation = color;
@@ -192,9 +211,9 @@ export class Board {
 
   /** Grid position of a square for this orientation: [col, row] from the top left. */
   coords(square) {
-    const file = FILES.indexOf(square[0]);
-    const rank = Number(square[1]) - 1;
-    return this.orientation === "w" ? [file, 7 - rank] : [7 - file, rank];
+    let [col, row] = [FILES.indexOf(square[0]), 8 - Number(square[1])];
+    for (let n = TURNS[this.orientation]; n > 0; n--) [col, row] = [row, 7 - col];
+    return [col, row];
   }
 
   placeEl(pieceEl, square) {
@@ -324,11 +343,12 @@ export class Board {
   /**
    * Highlights: { lastMove: [from, to], check: square, hint: [squares], stars: [squares],
    * good: square(s), bad: square(s), premoves: [{ from, to }], tick: square (solved) }. Anything left out is cleared.
+   * For Four corners: `checks`, more kings in check, and `mate`, the squares of a checkmate.
    */
-  setHighlights({ lastMove = [], check = null, hint = [], stars = [], good = null, bad = null, premoves = [], tick = null } = {}) {
+  setHighlights({ lastMove = [], check = null, checks = [], mate: cornered = null, hint = [], stars = [], good = null, bad = null, premoves = [], tick = null } = {}) {
     for (const [square, button] of Object.entries(this.squareEls)) {
       button.classList.toggle("is-last", lastMove.includes(square));
-      button.classList.toggle("is-check", square === check);
+      button.classList.toggle("is-check", square === check || checks.includes(square));
       button.classList.toggle("is-hint", hint.includes(square));
       button.classList.toggle("has-star", stars.includes(square));
       button.classList.toggle("is-good", [].concat(good).includes(square));
@@ -336,7 +356,7 @@ export class Board {
       button.classList.toggle("is-premove", premoves.some((m) => m.from === square || m.to === square));
     }
     // Checkmate: the squares he can't go to light up one after the other, and he tips over.
-    const mate = check ? mateSquares(this.pieces, check, lastMove) : null;
+    const mate = cornered || (check ? mateSquares(this.pieces, check, lastMove) : null);
     for (const [square, button] of Object.entries(this.squareEls)) {
       const n = mate ? mate.indexOf(square) : -1;
       button.classList.toggle("is-covered", n >= 0);
@@ -541,7 +561,9 @@ export class Board {
 
   /** The square at [col, row] from the top left. */
   squareOf(col, row) {
-    return this.orientation === "w" ? squareName(col, 7 - row) : squareName(7 - col, row);
+    let [file, down] = [col, row];
+    for (let n = TURNS[this.orientation]; n > 0; n--) [file, down] = [7 - down, file];
+    return squareName(file, 7 - down);
   }
 
   /**
@@ -552,7 +574,7 @@ export class Board {
     const rect = this.el.getBoundingClientRect();
     if (this.tilted) {
       // A token is as tall as a king, whichever piece it shows.
-      const tall = setting("pieces") === "tokens" ? () => "k" : (code) => code[1].toLowerCase();
+      const tall = (code) => (setting("pieces") === "tokens" && !SIDES[code[0]] ? "k" : code[1].toLowerCase());
       const pieceAt = pieces ? (c, r) => { const code = this.pieces[this.squareOf(c, r)]; return code && tall(code); } : undefined;
       const cell = cellAt((clientX - rect.left) / rect.width, (clientY - rect.top) / rect.width, pieceAt);
       return cell && this.squareOf(...cell);

@@ -9,7 +9,7 @@ import { initInstall, refreshInstall } from "./ui/install.js";
 import { buzz, hapticsAvailable } from "./ui/haptics.js";
 import { alertPlayer, notificationPermission, enableNotifications } from "./ui/turnalert.js";
 import { unlockAudio, play } from "./ui/audio.js";
-import { loadPieceSprite, pieceSvg } from "./ui/board.js";
+import { loadPieceSprite, loadCornerPieces, pieceSvg } from "./ui/board.js";
 import { initLook, openLook } from "./ui/look.js";
 import { initBackup } from "./ui/backup.js";
 import { reloadSettings, getSettings, updateSettings, onSettingsChange, setting, boardHelp } from "./lib/settings.js";
@@ -38,6 +38,7 @@ import { homeShown, drawHomeBots, hideHello, hasPlayed, hopThen, streakFlame, ch
 import { drawLabels, iconLabel } from "./ui/lineicons.js";
 import { watchSigns } from "./ui/signs.js";
 import { gameChooser } from "./ui/gamechooser.js";
+import { CORNERS_GAME, savedCorners, resumeCorners, showCornersSetup, startFromSetup, inCorners, openCornersHelp, setCornersSetup } from "./screens/corners.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
 import { pastGames } from "./lib/pastgames.js";
@@ -83,6 +84,10 @@ function renderHome() {
     const moves = Math.ceil(friend.moves.length / 2);
     contFriend.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("friend")}</span><span class="continue-text"><strong>Continue the two-player game</strong><br>${isMini(friend.mini) ? `${miniById(friend.mini).name} · ` : ""}${escapeHtml(friend.names?.w || "White")} vs ${escapeHtml(friend.names?.b || "Black")} · ${moves ? `move ${moves}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
   }
+
+  const corners = savedCorners();
+  byId("continue-corners-btn").hidden = !corners;
+  if (corners) byId("continue-corners-btn").innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("friend")}</span><span class="continue-text"><strong>Continue Four corners</strong><br>${corners.names.map(escapeHtml).join(", ")} · ${corners.moves.length ? `turn ${corners.moves.length + 1}` : "just started"}</span><span class="continue-go" aria-hidden="true">➜</span>`;
 
   const online = savedOnlineGame();
   const contOnline = byId("continue-online-btn");
@@ -572,7 +577,7 @@ byId("start-game-btn").addEventListener("click", () => {
 });
 // The game chooser starts on Full chess, except from a mini game's own "New game".
 const botGame = gameChooser(byId("newgame-game"));
-const friendGame = gameChooser(byId("friend-game"));
+const friendGame = gameChooser(byId("friend-game"), { more: [CORNERS_GAME], onPick: (id) => { if (id !== CORNERS_GAME.id) setFriendToggles(); showCornersSetup(id === CORNERS_GAME.id); } });
 function openNewGame(kind = "bot", mini = "full") {
   if (kind === "friend") { openFriendGame(mini); return; }
   botGame.set(mini);
@@ -636,13 +641,19 @@ byId("past-games-btn").addEventListener("click", openPastGames);
 // ---------- Two players ----------
 
 const DEFAULT_FRIEND = { names: { w: "", b: "" }, autoFlip: true, undo: true };
+/** Four corners remembers its own two switches, in the same pop-up. */
+function setFriendToggles() {
+  const prefs = { ...DEFAULT_FRIEND, ...readJson("friendPrefs", {}) };
+  byId("opt-autoflip").checked = prefs.autoFlip;
+  byId("opt-friend-undo").checked = prefs.undo;
+}
+setCornersSetup(() => openFriendGame(CORNERS_GAME.id));
 function openFriendGame(mini = "full") {
+  loadCornerPieces(); // for its picture in the list of games
   friendGame.set(mini);
   const prefs = { ...DEFAULT_FRIEND, ...readJson("friendPrefs", {}) };
   byId("name-w").value = prefs.names.w || "";
   byId("name-b").value = prefs.names.b || "";
-  byId("opt-autoflip").checked = prefs.autoFlip;
-  byId("opt-friend-undo").checked = prefs.undo;
   openOverlay("friend-overlay", { focus: "#start-friend-btn", settle: true });
 }
 byId("swap-names").addEventListener("click", () => {
@@ -653,6 +664,7 @@ byId("swap-names").addEventListener("click", () => {
 byId("name-w").addEventListener("keydown", (e) => { if (e.key === "Enter") byId("name-b").focus(); });
 byId("name-b").addEventListener("keydown", (e) => { if (e.key === "Enter") byId("start-friend-btn").click(); });
 byId("start-friend-btn").addEventListener("click", () => {
+  if (friendGame.get() === CORNERS_GAME.id) { startFromSetup(); return; }
   // Names only ever appear on this device, but keep them to plain text anyway.
   const plain = (text) => text.replace(/[<>&"'`]/g, "").trim();
   const typed = { w: plain(byId("name-w").value), b: plain(byId("name-b").value) };
@@ -1046,6 +1058,7 @@ initBackup(() => {
 byId("privacy-btn").addEventListener("click", () => openOverlay("privacy-overlay"));
 byId("continue-btn").addEventListener("click", () => resumeGame("bot"));
 byId("continue-friend-btn").addEventListener("click", () => resumeGame("friend"));
+byId("continue-corners-btn").addEventListener("click", resumeCorners);
 byId("friend-btn").addEventListener("click", () => openFriendGame());
 byId("online-btn").addEventListener("click", () => openOnline());
 byId("continue-online-btn").addEventListener("click", async () => {
@@ -1061,7 +1074,7 @@ byId("new-game-btn").addEventListener("click", () => hopThen(() => openNewGame("
 byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
-byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else if (inCaptures()) openCaptureHelp(); else if (inQuick()) openQuickHelp(); else openRules(); });
+byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else if (inCaptures()) openCaptureHelp(); else if (inQuick()) openQuickHelp(); else if (inCorners()) openCornersHelp(); else openRules(); });
 byId("play-sub").addEventListener("click", (e) => { if (e.target.closest("#trainer-level-btn")) openTrainerRecord(); });
 byId("trainer-rules").addEventListener("click", () => closeTopThen(openRules));
 byId("daily-btn").addEventListener("click", () => {
