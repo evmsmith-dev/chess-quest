@@ -178,6 +178,10 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     async react(code, color, index) {
       try { await set(ref(db, `games/${code}/reactions/${color}`), { i: index, t: serverTimestamp() }); return true; } catch { return false; }
     },
+    /** Adds this player's rounded rating, at the start of a game. False if the server doesn't take it. */
+    async shareRating(code, color, rating) {
+      try { await set(ref(db, `games/${code}/ratings/${color}`), rating); return true; } catch { return false; }
+    },
     async setRematch(code, newCode) {
       try { await set(ref(db, `games/${code}/rematch`), newCode); return true; } catch { return false; }
     },

@@ -16,10 +16,11 @@ import { addPastGame, nameOpponent } from "../lib/pastgames.js";
 import { MINI_GAMES, miniById, isMini, startGame, miniOutcome, checksGiven, wonBy, MIDDLE } from "../lib/minigames.js";
 import { bump } from "../lib/achievements.js";
 import { setting } from "../lib/settings.js";
+import { savedRating, ratingSettled, ratingText, recordOnlineGame } from "../lib/rating.js";
 import { MAX_PREMOVES, plannedPieces, premoveTargets, withPieceLeft } from "../lib/premove.js";
 import { getBackend, onlineConfigured } from "../online/backend.js";
 import { isOffline, onConnectionChange, withTimeout } from "../online/connection.js";
-import { moveList, colorOf, GAME_DAYS, GAME_LIFETIME_MS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
+import { canAddRating, isRated, roughRating, moveList, colorOf, GAME_DAYS, GAME_LIFETIME_MS, avatarOf, clockAt, outOfTime, turnOf, AVATARS, AVATAR_NAMES, REACTIONS, REACTION_ORDER, REACTION_GAP_MS } from "../online/common.js";
 import { avatarFace } from "../ui/faces.js";
 import { openOverlay, closeTopThen } from "../ui/overlays.js";
 import { confirm, askStart } from "../ui/confirm.js";
@@ -377,6 +378,7 @@ function update(rec) {
   const previous = O.rec;
   O.rec = rec;
   if (!previous) startMini(rec.mini);
+  shareMyRating(rec);
   showNewReaction(rec);
   syncFriendLink(rec);
   // The other player just saved this one as a friend: say so, even over the result pop-up.
@@ -403,6 +405,26 @@ function update(rec) {
   if (before) alertIfNeeded(before, O.seen);
   askPremove();
   if (rec.status === "over" && !O.shownResult && O.broken !== "update") finished();
+}
+
+/**
+ * With "Count toward your rating" on, and a rating that has settled: sends it, rounded, at the start
+ * of the game. The game counts if the other player's device does the same.
+ */
+function shareMyRating(rec) {
+  if (isRated(rec) && !O.rated) { O.rated = true; setTitle("Online game", `Rated · Game code ${O.code}`); }
+  if (O.ratingSent || !setting("rateOnline") || rec.players?.[O.color] !== O.backend.uid || !canAddRating(rec, O.color)) return;
+  const rating = savedRating();
+  if (!ratingSettled(rating)) return;
+  O.ratingSent = true;
+  O.backend.shareRating(O.code, O.color, roughRating(rating.value));
+}
+
+/** Counts the finished game toward the rating, if both players chose that. Returns the change, or null. */
+function countForRating({ winner, reason } = {}) {
+  // As against the bots, the clock never changes a rating. Nor does a game that hardly began.
+  if (!winner || !isRated(O.rec) || reason === "timeout" || O.game.history().length < 2) return null;
+  return recordOnlineGame(O.code, O.rec.ratings[opponent()], winner === "draw" ? "draw" : winner === O.color ? "win" : "loss");
 }
 
 /** Which game it is, once the server has said. */
@@ -543,7 +565,8 @@ function render() {
   }
   const you = O.color === "w" ? "White" : "Black";
   const mini = miniById(O.mini);
-  const tell = mini.tell && history.length < 2 ? `<strong>${mini.name}.</strong> ${mini.tell} ` : ""; // each player's first move
+  const tell = history.length >= 2 ? "" // each player's first move
+    : mini.tell ? `<strong>${mini.name}.</strong> ${mini.tell} ` : isRated(rec) ? "<strong>This game counts toward your rating.</strong> " : "";
   if (!O.sending) {
     if (O.asking) setMessage(O.asking, "task"); // a premove waiting for ✓
     else if (rec.drawOffer === O.color && !O.premoves.length) setMessage("You offered a draw. Waiting for an answer…", "info");
@@ -601,6 +624,8 @@ function finished() {
   const { winner, reason } = O.rec.result || {};
   const draw = winner === "draw";
   const won = winner === O.color;
+  const rated = countForRating(O.rec.result);
+  const onTime = isRated(O.rec) && reason === "timeout" ? " Games decided by the clock don't change your rating." : "";
   // Kept in Past games, to watch again. The nickname stays on this device.
   const opp = O.color === "w" ? "b" : "w";
   const saved = Boolean(winner && addPastGame({
@@ -627,9 +652,9 @@ function finished() {
       best,
       emoji: won ? "🏆" : draw ? "🤝" : "🙂",
       title: won ? "You win!" : draw ? "Draw" : "Your opponent wins",
-      text,
+      text: text + onTime,
       rule: draw ? DRAW_RULE[reason]?.card : undefined,
-      stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat()],
+      stats: [["Moves", Math.ceil(O.game.history().length / 2)], ...friendStat(), ...(rated ? [["Rating (est.)", `${ratingText(savedRating())} <small>${rated.delta >= 0 ? "+" : "−"}${Math.abs(rated.delta)}</small>`]] : [])],
       saved,
       friend: resultFriend(),
       // The best-move card opens the review.
