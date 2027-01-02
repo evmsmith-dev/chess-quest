@@ -526,7 +526,7 @@ export function cancelConfirm() { if (confirming) answerConfirm(false); }
 export function openGameMenu({ online = false, practice = false, bot = false, friend = false, corners = false } = {}) {
   byId("menu-friend").hidden = !friend;
   byId("menu-lively").hidden = !bot;
-  byId("menu-overlay").dataset.kind = online ? "online" : "game";
+  byId("menu-overlay").dataset.kind = online && !corners ? "online" : "game"; // (Four corners has no premoves)
   for (const id of ["menu-draw", "menu-resign", "menu-new"]) byId(id).hidden = online;
   if (corners) for (const id of ["menu-draw", "menu-resign"]) byId(id).hidden = true;
   if (practice) byId("menu-new").hidden = true;

@@ -1,25 +1,24 @@
 // Four corners: three or four players on one device, with a bot in the fourth spot if there are
 // three. The rules and the bot are in src/lib/corners.js. It's a friends' game like "Friend here":
 // no rating, badge or Past games, and the unfinished one is saved under "corners".
-import { board, useMode, setTitle, setMessage, setControls, setCornerBars, openGameMenu, showResult, endPause, confirmMove, cancelConfirm, miniBoardOf } from "./boardscreen.js";
-import { loadCornerPieces, pieceSvg, sideMark } from "../ui/board.js";
+import { board, useMode, setTitle, setMessage, setControls, openGameMenu, endPause, confirmMove, cancelConfirm, miniBoardOf } from "./boardscreen.js";
+import { CORNERS_BOT as BOT, SIDE, endMessage, explain, explore, feelLast, label, moveText, nextSide, showEnd, showPlayers, showPosition } from "./cornersview.js";
+import { loadCornerPieces, sideMark } from "../ui/board.js";
 import { openOverlay, openScreen, currentScreen, closeTopThen } from "../ui/overlays.js";
 import { askStart } from "../ui/confirm.js";
 import { botFace } from "../ui/faces.js";
 import { play } from "../ui/audio.js";
-import { buzz } from "../ui/haptics.js";
 import { readJson, writeJson } from "../storage.js";
-import { setting, boardHelp } from "../lib/settings.js";
+import { setting } from "../lib/settings.js";
 import { PIECE_WORD } from "../chess/rules.js";
-import { SEATS, attackers, botMove, inCheck, indexOf, kingOf, movesFrom, nameOf, newCorners, piecesOf, playMove, replay, startPosition, together, whyNot } from "../lib/corners.js";
+import { SEATS, botMove, inCheck, indexOf, movesFrom, nameOf, newCorners, piecesOf, playMove, replay, startPosition } from "../lib/corners.js";
 
 const byId = (id) => document.getElementById(id);
 const plain = (text) => String(text ?? "").replace(/[<>&"'`]/g, "").trim();
-const BOT = { id: "pip", name: "Pip" };
 const BOT_MS = 900; // long enough to see whose turn it is
 const TURN_MS = 700; // before the board turns, as in a two-player game
 
-let C = null; // the game on screen: { game, names, bot (a seat or null), autoFlip, undo, busy, token }
+let C = null; // the game on screen: a view (cornersview.js) with { bot (a seat or null), autoFlip, undo, busy, token }
 let openSetup = () => {};
 /** main.js supplies the function that opens the setup again. */
 export const setCornersSetup = (fn) => { openSetup = fn; };
@@ -128,7 +127,7 @@ function begin({ names: who, bot, teams, autoFlip, undo, moves }) {
   const game = replay(teams, moves) || newCorners(teams);
   if (currentScreen() !== "play") openScreen("play", { onLeave: leave });
   useMode(mode); // (leaves a game that was on screen)
-  C = { game, names: who.map(plain), bot: Number.isInteger(bot) ? bot : null, teams: Boolean(teams), autoFlip, undo, busy: false, token: 0 };
+  C = { game, names: who.map(plain), bot: Number.isInteger(bot) ? bot : null, bots: [0, 1, 2, 3].map((seat) => seat === bot), me: null, teams: Boolean(teams), autoFlip, undo, busy: false, token: 0 };
   setTitle("Four corners", teams ? "Teams · 2 against 2" : "First checkmate wins");
   byId("play-rules-btn").setAttribute("aria-label", "How Four corners works");
   board.setOrientation(facing("r"));
@@ -153,60 +152,19 @@ const turnSeat = () => C.game.p.turn;
 const isBot = (seat) => C.bot === seat;
 /** The side at the bottom: the next person's, if the board turns for each player. */
 const facing = (now) => (C.autoFlip && !isBot(turnSeat()) ? SEATS[turnSeat()].side : now);
-/** "Ana (Red)", or just "Red" without a name. */
-const label = (seat) => (C.names[seat] === SEATS[seat].name ? C.names[seat] : `${C.names[seat]} (${SEATS[seat].name})`);
-
 function turnText() {
   const seat = turnSeat();
   const mark = sideMark(SEATS[seat].side);
   if (isBot(seat)) return `${mark} ${BOT.name} is thinking…`;
-  return `${mark} <strong>${label(seat)}</strong>, ${inCheck(C.game.p, seat) ? "you're in check! Protect your king." : "it's your turn."}`;
-}
-
-/** What the last move did, and whose turn it is. */
-function moveText() {
-  const { history, skipped } = C.game;
-  const m = history.at(-1);
-  const what = m.queen ? "got a pawn across: a new queen!" : m.taken ? `took ${C.names[m.taken[0]]}'s ${PIECE_WORD[m.taken[1]]}.` : "";
-  const missed = skipped.map((s) => `${C.names[s]} has no move, so that turn is skipped.`).join(" ");
-  return [what && `${C.names[m.seat]} ${what}`, missed, turnText()].filter(Boolean).join(" ");
+  return `${mark} <strong>${label(C, seat)}</strong>, ${inCheck(C.game.p, seat) ? "you're in check! Protect your king." : "it's your turn."}`;
 }
 
 function render({ moves = [], animate = true } = {}) {
-  const { game } = C;
-  const { p, over, history } = game;
-  const last = history.at(-1);
-  board.setPieces(piecesOf(p), { moves, animate });
-  const kings = [0, 1, 2, 3].filter((s) => inCheck(p, s)).map((s) => nameOf(kingOf(p, s)));
-  const mated = over?.mated;
-  board.setHighlights({
-    lastMove: last ? [last.from, last.to] : [],
-    check: mated === undefined ? (inCheck(p, p.turn) ? nameOf(kingOf(p, p.turn)) : null) : nameOf(kingOf(p, mated)),
-    checks: kings,
-    mate: mated === undefined ? null : around(p, mated),
-  });
-  board.setMovable(over || C.busy || isBot(p.turn) ? null : SEATS[p.turn].side);
-  drawPlayers();
-  drawControls();
-}
-
-/** A mated king and the squares around him that he can't use. */
-function around(p, seat) {
-  const king = kingOf(p, seat);
-  const near = [-9, -8, -7, -1, 1, 7, 8, 9].map((d) => king + d).filter((i) => i >= 0 && i < 64 && Math.abs((i % 8) - (king % 8)) <= 1 && p.b[i]?.[0] !== seat);
-  return [king, ...near].map(nameOf);
-}
-
-function drawPlayers() {
   const { p, over } = C.game;
-  // The armies turn with the board, so each player's name stays beside their own corner.
-  const turned = ["r", "u", "y", "v"].indexOf(board.orientation);
-  const tag = (corner) => {
-    const seat = (corner + Math.max(0, turned)) % 4;
-    const now = over ? over.winners.includes(seat) : seat === p.turn;
-    return `<span class="corner-tag${now ? " is-now" : ""}"${now && !over ? ' aria-current="true"' : ""}>${sideMark(SEATS[seat].side)}${isBot(seat) ? botFace(BOT.id) : ""}<strong>${C.names[seat]}</strong>${C.teams ? `<small>Team ${(seat % 2) + 1}</small>` : ""}</span>`;
-  };
-  setCornerBars([tag(1), tag(2), tag(0), tag(3)]);
+  showPosition(C, { moves, animate });
+  board.setMovable(over || C.busy || isBot(p.turn) ? null : SEATS[p.turn].side);
+  showPlayers(C);
+  drawControls();
 }
 
 function drawControls() {
@@ -251,15 +209,10 @@ function apply(from, to, { shown = false } = {}) {
   cancelConfirm();
   C.token++;
   C.game = playMove(C.game, from, to);
-  const { over, p } = C.game;
   render({ moves: shown ? [] : [[from, to]] });
-  const m = C.game.history.at(-1);
-  const check = [0, 1, 2, 3].some((s) => !together(p, s, m.seat) && inCheck(p, s));
-  const sound = check ? "check" : m.queen ? "promote" : m.taken ? "capture" : "move";
-  play(sound);
-  buzz(sound === "move" ? "land" : sound);
+  feelLast(C);
   save();
-  if (!over) setMessage(moveText());
+  if (!C.game.over) setMessage([moveText(C), turnText()].filter(Boolean).join(" "));
   next();
 }
 
@@ -289,7 +242,7 @@ const again = () => { openSetup(); };
 const mode = {
   menu: {
     // One quarter turn: the next corner comes to the bottom.
-    flip() { if (C) { board.setOrientation(SEATS[(Math.max(0, ["r", "u", "y", "v"].indexOf(board.orientation)) + 1) % 4].side); render(); } },
+    flip() { if (C) { board.setOrientation(nextSide()); render(); } },
     again,
   },
   getTargets: (from) => (C && !C.busy && !C.game.over && !isBot(turnSeat()) ? movesFrom(C.game.p, indexOf(from)).map(nameOf) : []),
@@ -305,80 +258,27 @@ const mode = {
   onIllegal(from, to) {
     if (!C || C.busy || C.game.over) return;
     play("illegal");
-    setMessage(explain(from, to), "info");
+    setMessage(explain(C, from, to), "info");
   },
   onTap(square) {
     if (!C || C.busy || C.game.over || isBot(turnSeat())) return;
-    explore(square);
+    const said = explore(C, square, turnSeat());
+    if (said) setMessage(said, "info");
   },
   refresh() { if (C) { render({ animate: false }); setMessage(turnText()); } },
   leave() { leave(); board.setOrientation("w"); }, // the other screens only know White and Black
 };
 
-/** Why a move isn't allowed, in words and (with Tap to explore on) on the board. */
-function explain(from, to) {
-  const { p } = C.game;
-  const [f, t] = [indexOf(from), indexOf(to)];
-  const piece = PIECE_WORD[p.b[f][1]];
-  const { reason, attackers: who = [], blocker } = whyNot(p, f, t);
-  const king = nameOf(p.b[f][1] === "k" ? t : kingOf(p, p.b[f][0]));
-  if (boardHelp("tapExplore")) board.showWhy({ arrows: who.map((i) => [nameOf(i), king]), marks: blocker === undefined ? [] : [nameOf(blocker)] });
-  if (reason === "partner") return `That's your partner ${C.names[p.b[t][0]]}'s ${PIECE_WORD[p.b[t][1]]}. You can't take it.`;
-  if (reason === "king") return "A king is never taken. Trap him instead: that's checkmate.";
-  if (reason === "check") return "You're in check, and that move doesn't stop it.";
-  if (reason === "danger") return p.b[f][1] === "k" ? `Your king can't go to ${to}: ${C.names[p.b[who[0]][0]]} could take him there.` : `Your ${piece} has to stay: without it, your king would be in check.`;
-  if (reason === "blocked") return `The ${piece} can't jump over the piece on ${nameOf(blocker)}.`;
-  if (p.b[f][1] === "p") return p.b[t] ? "Pawns only take diagonally, one square ahead." : "Pawns walk one square, straight away from where your army started.";
-  return `The ${piece} can't go to ${to}.`;
-}
-
-/** Another player's piece: where it can go, which shows which way their pawns walk. */
-function explore(square) {
-  const { p } = C.game;
-  const i = indexOf(square);
-  const piece = p.b[i];
-  if (!piece || piece[0] === p.turn) return;
-  const whose = `${C.names[piece[0]]}'s ${PIECE_WORD[piece[1]]}`;
-  if (!boardHelp("tapExplore")) { setMessage(`That's ${whose}. ${turnText()}`, "info"); return; }
-  const to = movesFrom({ ...p, turn: piece[0] }, i);
-  const takes = to.filter((t) => p.b[t]);
-  board.showReach({ from: square, go: to.filter((t) => !p.b[t]).map(nameOf), takes: takes.map(nameOf), guards: [] });
-  const yours = takes.filter((t) => p.b[t][0] === p.turn).map((t) => `${PIECE_WORD[p.b[t][1]]} on ${nameOf(t)}`);
-  const king = kingOf(p, p.turn);
-  setMessage(attackers(p, king, p.turn).includes(i) ? `${whose} is giving check to your king.`
-    : yours.length ? `${whose} could take your ${yours.join(" or your ")}.`
-    : to.length ? `${whose} can go to ${to.length === 1 ? "one square" : `${to.length} squares`}.` : `${whose} can't go anywhere now.`, "info");
-  buzz("tap");
-}
-
 // ---------- The end ----------
 
-const DRAW = {
-  kings: "Only the kings are left, so nobody can win.",
-  repetition: "The same position came up three times.",
-  quiet: "Nobody took a piece or moved a pawn for a long time.",
-  stuck: "Nobody can move.",
-};
-
 function finish() {
-  const { over, history } = C.game;
+  const { over } = C.game;
   board.setMovable(null);
   if (over.reason === "checkmate") setMessage("Checkmate!");
   later(endPause(over.reason), () => {
-    const { winners, mated } = over;
-    const who = winners.map((s) => C.names[s]);
-    const title = !who.length ? "Draw" : who.length === 1 ? `${who[0]} wins!` : `${who.join(" and ")} win!`;
-    play(who.length ? "win" : "draw");
-    buzz("win");
-    if (winners.some((s) => !isBot(s))) window.confetti?.({ particleCount: 120, spread: 75, origin: { y: 0.6 }, disableForReducedMotion: true });
-    setMessage(who.length ? `${title} 🎉` : `It's a draw. ${DRAW[over.reason]}`);
+    setMessage(endMessage(C));
     const same = { names: C.names, bot: C.bot, teams: C.teams, autoFlip: C.autoFlip, undo: C.undo, moves: [] };
-    showResult({
-      emoji: who.length ? "🏆" : "🤝",
-      title,
-      text: who.length ? `${C.names[mated]} is in checkmate. Well played, everyone!` : `${DRAW[over.reason]} Well played, everyone!`,
-      detail: who.length ? `<div class="corners-winners">${winners.map((s) => pieceSvg(`${SEATS[s].side}k`)).join("")}</div>` : "",
-      stats: [["Turns", history.length]],
+    showEnd(C, {
       secondary: ["✨ New game", again],
       primary: ["Play again", () => begin(same), { title: "Another game?", text: `Four corners with the same players${C.teams ? " and teams" : ""}. ${C.names[0]} moves first.` }],
     });

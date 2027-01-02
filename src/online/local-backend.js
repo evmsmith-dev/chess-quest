@@ -4,6 +4,7 @@
 // It applies the same checks as the server rules, via the shared helpers in common.js.
 import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, withRating, colorOf, PAIR_LIFETIME_MS } from "./common.js";
 import { isMini } from "../lib/minigames.js";
+import { newCornersRecord, withSeat, withNewSeat, withoutSeat, withStart, withCornerMove, withBot, sideOf as cornerOf } from "./corners-record.js";
 import { newDuelRecord, withDuelJoin, withDuelScore, sideOf, scoreRecord } from "./duel-record.js";
 
 const STORE = "chessQuest_localServer";
@@ -143,6 +144,37 @@ export async function createLocalBackend() {
       setTimeout(() => cb(read(key)), 0);
       return () => listeners.get(key)?.delete(cb);
     },
+    // ---------- Four corners ----------
+    async createCorners({ avatar, teams, side }) {
+      let code;
+      do code = makeCode(); while (read(`corners:${code}`));
+      write(`corners:${code}`, newCornersRecord({ uid, avatar, teams, side, now: Date.now() }));
+      return code;
+    },
+    async joinCorners(code, avatar, want = null) {
+      const game = read(`corners:${code}`);
+      if (!game || game.expires < Date.now()) throw new Error("not-found");
+      if (cornerOf(game, uid)) return game;
+      if (game.status !== "waiting") throw new Error("started");
+      const next = withSeat(game, uid, avatar, want);
+      if (!next) throw new Error("full");
+      write(`corners:${code}`, next);
+      return next;
+    },
+    readCorners: async (code) => read(`corners:${code}`),
+    watchCorners(code, cb) { return this.watch(`corners:${code}`, cb); },
+    sitCorners: (code, side) => transact(`corners:${code}`, (g) => withNewSeat(g, uid, side)),
+    async leaveCorners(code) {
+      const game = read(`corners:${code}`);
+      if (game?.status === "waiting" && game.maker === uid) { write(`corners:${code}`, null); return true; }
+      return transact(`corners:${code}`, (g) => withoutSeat(g, uid));
+    },
+    startCorners: (code) => transact(`corners:${code}`, (g) => withStart(g, uid)),
+    moveCorners: (code, move) => (window.__CHESS_CORNERS_FAIL ? Promise.resolve(false) : transact(`corners:${code}`, (g) => withCornerMove(g, uid, move))),
+    botCorners: (code, side, on) => transact(`corners:${code}`, (g) => withBot(g, uid, side, on)),
+    reactCorners: (code, side, index) => transact(`corners:${code}`, (g) => (g && cornerOf(g, uid) === side ? { ...g, reactions: { ...g.reactions, [side]: { i: index, t: Date.now() } } } : null)),
+    rematchCorners: (code, newCode) => transact(`corners:${code}`, (g) => (g && !g.rematch && cornerOf(g, uid) ? { ...g, rematch: newCode } : null)),
+    presenceCorners(code, side) { return this.setPresence(`corners:${code}`, side); },
     // ---------- Puzzle duels ----------
     async createDuel({ avatar, level, same, puzzles, friendPair = null }) {
       let code;

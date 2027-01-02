@@ -1224,6 +1224,16 @@ html[data-pieces="paper"] .is-tilted .piece::before { display: none; }
 .corner-tag strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .corner-tag small { flex: none; font-size: 0.8rem; white-space: nowrap; }
 .corner-tag.is-now { border-color: var(--accent); background: var(--card); color: var(--text); }
+.corner-tag .bot-img { width: 1.5em; height: 1.5em; }
+@media (orientation: landscape) and (max-height: 500px) { .corner-team { display: none; } .corner-tag { gap: 4px; padding-right: 6px; } } /* a small board: the names come first */
+/* Online, before the start: who sits where. Partners are in one column. */
+.corner-spots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.corner-spots small { color: var(--muted); font-weight: 700; }
+.corner-spot { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 10px; border: 2px solid transparent; border-radius: 12px; background: var(--bg); color: var(--text); font-weight: 600; text-align: left; }
+button.corner-spot { border: 2px dashed var(--border); color: var(--primary-dark); }
+.corner-spot.is-you { border-color: var(--accent); }
+.corner-next { display: block; }
+#online-corners .segmented { margin-bottom: 12px; }
 .corners-winners { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
 .corners-winners svg { width: 64px; height: 64px; }
 .botstart-options { display: grid; gap: 8px; margin: 8px 0; }

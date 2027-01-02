@@ -39,6 +39,7 @@ import { drawLabels, iconLabel } from "./ui/lineicons.js";
 import { watchSigns } from "./ui/signs.js";
 import { gameChooser } from "./ui/gamechooser.js";
 import { CORNERS_GAME, savedCorners, resumeCorners, showCornersSetup, startFromSetup, inCorners, openCornersHelp, setCornersSetup } from "./screens/corners.js";
+import { savedOnlineCorners, openOnlineCorners, askToLeaveCorners, inOnlineCorners, setOnlineCornersHooks } from "./screens/onlinecorners.js";
 import { miniById, isMini } from "./lib/minigames.js";
 import { openPastGames } from "./screens/pastgames.js";
 import { pastGames } from "./lib/pastgames.js";
@@ -93,6 +94,10 @@ function renderHome() {
   const contOnline = byId("continue-online-btn");
   contOnline.hidden = !online;
   if (online) contOnline.innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("online")}</span><span class="continue-text"><strong>Continue your online game</strong><br>Game code ${escapeHtml(online.code)}</span><span class="continue-go" aria-hidden="true">➜</span>`;
+
+  const cornersOnline = savedOnlineCorners();
+  byId("continue-onlinecorners-btn").hidden = !cornersOnline;
+  if (cornersOnline) byId("continue-onlinecorners-btn").innerHTML = `<span class="continue-emoji" aria-hidden="true">${playIcon("online")}</span><span class="continue-text"><strong>Continue Four corners online</strong><br>Game code ${escapeHtml(cornersOnline.code)}</span><span class="continue-go" aria-hidden="true">➜</span>`;
 
   byId("past-games-btn").hidden = !pastGames().length;
   renderPath();
@@ -677,7 +682,9 @@ byId("start-friend-btn").addEventListener("click", () => {
 
 // ---------- Online ----------
 
-const onlineGame = gameChooser(byId("online-game"));
+const onlineGame = gameChooser(byId("online-game"), { more: [CORNERS_GAME], onPick: () => renderOnline() });
+const cornersPicked = () => onlineGame.get() === CORNERS_GAME.id;
+let onlineTeams = readJson("onlineTeams", true);
 let onlineColor = readJson("onlineColor", "random");
 let onlineMinutes = readJson("onlineClock", 0);
 let onlineAvatar = readJson("onlineAvatar", AVATARS[0]);
@@ -693,11 +700,25 @@ function renderOnline() {
   for (const b of document.querySelectorAll("[data-avatar]")) b.setAttribute("aria-pressed", String(b.dataset.avatar === onlineAvatar));
   for (const b of document.querySelectorAll("[data-online-color]")) b.setAttribute("aria-pressed", String(b.dataset.onlineColor === onlineColor));
   for (const b of document.querySelectorAll("[data-clock-minutes]")) b.setAttribute("aria-pressed", String(Number(b.dataset.clockMinutes) === onlineMinutes));
+  // Four corners: one code for everyone, so no challenge, color or clock to pick.
+  const corners = cornersPicked();
+  byId("online-corners").hidden = !corners;
+  byId("online-two").hidden = corners;
+  byId("online-note").innerHTML = corners ? 'Three or four people, each on their own device: one of you creates a game and sends everyone the code. With three, a bot plays the fourth army. <button type="button" id="online-corners-help" class="link-button">How it works</button>' : "Play someone on another device: one of you creates a game and sends the code. No names, no chat.";
+  for (const b of document.querySelectorAll("[data-online-teams]")) b.setAttribute("aria-pressed", String(Boolean(b.dataset.onlineTeams) === onlineTeams));
   const list = friends();
-  byId("friends-section").hidden = !list.length;
+  byId("friends-section").hidden = !list.length || corners;
   const records = friendRecords();
   byId("friend-list").innerHTML = list.map((f) => `<li><span class="friend-avatar" aria-hidden="true">${avatarFace(AVATARS[f.avatar] || "🙂")}</span><span class="friend-name">${escapeHtml(f.name)}<small class="friend-record">${recordLine(records[f.id])}</small></span><button type="button" class="primary" data-challenge="${f.id}">Challenge</button><button type="button" class="friend-remove" data-unfriend="${f.id}" aria-label="Remove ${escapeHtml(f.name)}">✕</button></li>`).join("");
 }
+byId("online-note").addEventListener("click", (e) => { if (e.target.closest("#online-corners-help")) openCornersHelp(); });
+byId("online-corners").addEventListener("click", (e) => {
+  const teams = e.target.closest("[data-online-teams]")?.dataset.onlineTeams;
+  if (teams === undefined) return;
+  onlineTeams = Boolean(teams);
+  writeJson("onlineTeams", onlineTeams);
+  renderOnline();
+});
 byId("online-clock").addEventListener("click", (e) => {
   const minutes = e.target.closest("[data-clock-minutes]")?.dataset.clockMinutes;
   if (minutes === undefined) return;
@@ -761,6 +782,7 @@ async function readyBackend() {
   return withTimeout(getBackend(), TIMEOUT_MS);
 }
 const errorText = (error) => (error?.message === "offline" ? OFFLINE_ERROR
+  : cornersPicked() && /permission/i.test(error?.message) ? "Four corners can't be played online just yet. You can play it with friends here."
   : isMini(onlineGame.get()) && /permission/i.test(error?.message) ? `${miniById(onlineGame.get()).name} can't be played online just yet. Try Full chess.` : CONNECT_ERROR);
 /** "Sam challenged you to a game!", or which mini game it is. */
 const inviteText = (inv) => (isMini(inv.mini) ? `${inv.friend.name} challenged you to a mini game: ${miniById(inv.mini).name}!` : `${inv.friend.name} challenged you to a game!`);
@@ -889,6 +911,7 @@ function openOnline(code = "") {
   byId("online-code").value = code;
   onlineError("");
   setOnlineBusy(false);
+  loadCornerPieces();
   onlineGame.set("full");
   byId("online-game").hidden = Boolean(code); // joining from a link: the other player picked the game
   renderOnline();
@@ -914,7 +937,34 @@ byId("online-color").addEventListener("click", (e) => {
 
 const CONNECT_ERROR = "Couldn't connect. Check your internet connection and try again.";
 
-byId("online-create").addEventListener("click", () => askToLeaveOnline(createOnline));
+byId("online-create").addEventListener("click", () => { if (cornersPicked()) askToLeaveCorners(createCorners); else askToLeaveOnline(createOnline); });
+async function createCorners() {
+  onlineError("");
+  setOnlineBusy(true);
+  try {
+    const backend = await readyBackend();
+    const code = await withTimeout(backend.createCorners({ avatar: onlineAvatar, teams: onlineTeams }), TIMEOUT_MS);
+    closeTopThen(() => openOnlineCorners(code).catch((error) => toast(errorText(error))));
+  } catch (error) {
+    onlineError(errorText(error));
+    setOnlineBusy(false);
+  }
+}
+/** Joins a game of Four corners with this code. False if there's none. */
+async function joinCorners(code) {
+  try {
+    const backend = await readyBackend();
+    await withTimeout(backend.joinCorners(code, onlineAvatar), TIMEOUT_MS);
+    setOnlineBusy(false);
+    closeTopThen(() => openOnlineCorners(code).catch((error) => toast(errorText(error))));
+    return true;
+  } catch (error) {
+    if (error?.message === "not-found" || /permission/i.test(error?.message)) return false;
+    onlineError(error?.message === "full" ? "That game already has four players." : error?.message === "started" ? "That game has already started." : errorText(error));
+    setOnlineBusy(false);
+    return true;
+  }
+}
 async function createOnline() {
   onlineError("");
   setOnlineBusy(true);
@@ -939,6 +989,7 @@ async function joinOnline() {
     const { color } = await withTimeout(backend.join(code, onlineAvatar), TIMEOUT_MS);
     closeTopThen(() => openOnlineGame(code, color));
   } catch (error) {
+    if (error?.message === "not-found" && await joinCorners(code)) return;
     // A puzzle duel's code works here too.
     if (error?.message === "not-found" && await isDuelCode(code)) {
       setOnlineBusy(false);
@@ -950,7 +1001,18 @@ async function joinOnline() {
     setOnlineBusy(false);
   }
 }
-const askJoin = () => { const code = cleanCode(byId("online-code").value); if (code) askToLeaveOnline(joinOnline, code); else joinOnline(); }; // (which explains a mistyped code)
+async function askJoin() {
+  const code = cleanCode(byId("online-code").value);
+  if (!code) { joinOnline(); return; } // (which explains a mistyped code)
+  // With a game going, which kind is this one? Joining only costs the place in a game of the same kind.
+  if (savedOnlineGame() || savedOnlineCorners()) {
+    setOnlineBusy(true);
+    const corners = await readyBackend().then((b) => withTimeout(b.readCorners(code), TIMEOUT_MS)).catch(() => null);
+    setOnlineBusy(false);
+    if (corners) { askToLeaveCorners(joinOnline, code); return; }
+  }
+  askToLeaveOnline(joinOnline, code);
+}
 byId("online-join").addEventListener("click", askJoin);
 byId("online-code").addEventListener("keydown", (e) => { if (e.key === "Enter") askJoin(); });
 
@@ -1059,6 +1121,8 @@ byId("privacy-btn").addEventListener("click", () => openOverlay("privacy-overlay
 byId("continue-btn").addEventListener("click", () => resumeGame("bot"));
 byId("continue-friend-btn").addEventListener("click", () => resumeGame("friend"));
 byId("continue-corners-btn").addEventListener("click", resumeCorners);
+byId("continue-onlinecorners-btn").addEventListener("click", () => openOnlineCorners(savedOnlineCorners().code).catch((error) => toast(errorText(error))));
+setOnlineCornersHooks({ onChange: () => { if (!byId("home").hidden) renderHome(); } });
 byId("friend-btn").addEventListener("click", () => openFriendGame());
 byId("online-btn").addEventListener("click", () => openOnline());
 byId("continue-online-btn").addEventListener("click", async () => {
@@ -1074,7 +1138,7 @@ byId("new-game-btn").addEventListener("click", () => hopThen(() => openNewGame("
 byId("learn-btn").addEventListener("click", () => openScreen("learn"));
 byId("challenges-btn").addEventListener("click", () => openScreen("challenges"));
 byId("rules-btn").addEventListener("click", openRules);
-byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else if (inCaptures()) openCaptureHelp(); else if (inQuick()) openQuickHelp(); else if (inCorners()) openCornersHelp(); else openRules(); });
+byId("play-rules-btn").addEventListener("click", () => { if (inTrainer()) openTrainerHelp(); else if (inCaptures()) openCaptureHelp(); else if (inQuick()) openQuickHelp(); else if (inCorners() || inOnlineCorners()) openCornersHelp(); else openRules(); });
 byId("play-sub").addEventListener("click", (e) => { if (e.target.closest("#trainer-level-btn")) openTrainerRecord(); });
 byId("trainer-rules").addEventListener("click", () => closeTopThen(openRules));
 byId("daily-btn").addEventListener("click", () => {
