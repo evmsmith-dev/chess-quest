@@ -163,16 +163,17 @@ export function playMove(game, from, to) {
   return end({ winners: [], reason: "stuck" }); // nobody can move
 }
 
+/** The game after "b1c3", or null if that isn't allowed: for moves from a save, or from another device. */
+export function tryMove(game, move) {
+  const from = indexOf(String(move).slice(0, 2));
+  const to = indexOf(String(move).slice(2, 4));
+  if (game.over || game.p.b[from]?.[0] !== game.p.turn || !movesFrom(game.p, from).includes(to)) return null;
+  return playMove(game, nameOf(from), nameOf(to));
+}
+
 /** A game with these moves ("b1c3") played, or null if one of them isn't allowed (a damaged save). */
 export function replay(teams, moves) {
-  let game = newCorners(teams);
-  for (const m of moves) {
-    const from = indexOf(String(m).slice(0, 2));
-    const to = indexOf(String(m).slice(2, 4));
-    if (game.over || game.p.b[from]?.[0] !== game.p.turn || !movesFrom(game.p, from).includes(to)) return null;
-    game = playMove(game, nameOf(from), nameOf(to));
-  }
-  return game;
+  return moves.reduce((game, move) => game && tryMove(game, move), newCorners(teams));
 }
 
 /** The pieces for the board on screen: { a1: "rr", … }, the side's letter and the kind. */

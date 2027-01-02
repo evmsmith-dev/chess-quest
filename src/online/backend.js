@@ -12,7 +12,7 @@ export const onlineConfigured = () => window.__CHESS_BACKEND !== "off" && (Boole
  * Whether this player uses online play: a saved friend, a game or a duel. Until then nothing may
  * call getBackend() on its own, because Firebase gives the device a random player number.
  */
-export const playsOnline = () => Boolean(readJson("friends", []).length || readJson("onlineGame", null) || readJson("onlineDuels", null)?.list?.length);
+export const playsOnline = () => Boolean(readJson("friends", []).length || readJson("onlineGame", null) || readJson("onlineCorners", null) || readJson("onlineDuels", null)?.list?.length);
 
 export function getBackend() {
   pending ||= (async () => {

@@ -725,7 +725,7 @@ function reviewGame() {
 }
 
 /** A button offering "Your move" notifications, while they haven't been allowed or refused. */
-function notifyOffer() {
+export function notifyOffer() {
   if (!setting("turnAlerts") || notificationPermission() !== "default") return "";
   return '<button type="button" class="inline-btn" id="notify-offer">🔔 Notify me when it\'s my turn</button>';
 }
@@ -738,17 +738,19 @@ byId("message").addEventListener("click", async (e) => {
 
 // ---------- Reactions (a fixed set of emoji: no typing, no chat) ----------
 
-const reactButton = () => (setting("reactions") ? [{ label: "😊 React", quiet: true, id: "ctl-react", ariaLabel: "Send a reaction", onClick: openReactions }] : []);
+/** The React button. `send(i)` gets the one that's picked. */
+export const reactButton = (send = sendReaction) => (setting("reactions") ? [{ label: "😊 React", quiet: true, id: "ctl-react", ariaLabel: "Send a reaction", onClick: () => openReactions(send) }] : []);
+let reactWith = null;
 
-function openReactions() {
-  if (!O?.rec) return;
+function openReactions(send) {
+  reactWith = send;
   byId("react-options").innerHTML = REACTION_ORDER.map((i) => [REACTIONS[i], i]).map(([r, i]) => `<button type="button" class="react-btn" data-react="${i}"><span class="react-emoji" aria-hidden="true">${r.emoji}</span><span>${r.label}</span></button>`).join("");
   openOverlay("react-overlay", { focus: "[data-react]" });
 }
 byId("react-options").addEventListener("click", (e) => {
   const i = Number(e.target.closest("[data-react]")?.dataset.react);
   if (!Number.isInteger(i)) return;
-  closeTopThen(() => sendReaction(i));
+  closeTopThen(() => reactWith?.(i));
 });
 
 async function sendReaction(i) {
@@ -773,8 +775,8 @@ function showNewReaction(rec) {
 }
 
 /** A reaction bubble that pops up by a player's bar and floats away. */
-function popReaction(barId, i, who) {
-  const bar = byId(barId);
+export function popReaction(at, i, who) {
+  const bar = typeof at === "string" ? byId(at) : at; // a bar's id, or the player's name on it
   const r = REACTIONS[i];
   if (!bar || bar.hidden || !r) return;
   const box = bar.getBoundingClientRect();

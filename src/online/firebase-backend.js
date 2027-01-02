@@ -11,6 +11,7 @@ import {
 } from "firebase/database";
 import { makeCode, makePairId, makeSeatKey, seatKey, rememberSeatKey, newGameRecord, withMove, withJoin, withResult, colorOf, PAIR_LIFETIME_MS, GAME_LIFETIME_MS } from "./common.js";
 import { isMini } from "../lib/minigames.js";
+import { newCornersRecord, withSeat, withNewSeat, withoutSeat, withStart, withCornerMove, withBot, sideOf as cornerOf } from "./corners-record.js";
 import { newDuelRecord, withDuelJoin, sideOf, scoreRecord } from "./duel-record.js";
 
 export async function createFirebaseBackend(config, appCheckSiteKey = null, appCheckProvider = "enterprise") {
@@ -36,6 +37,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
   const uid = user.uid;
   const gameRef = (code) => ref(db, `games/${code}`);
   const pairRef = (id) => ref(db, `pairs/${id}`);
+  const cornersRef = (code) => ref(db, `corners/${code}`);
   const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
   // Clocks use the server's time, so a phone with its clock set wrong can't gain or lose time.
   let offset = 0;
@@ -87,9 +89,10 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
   }
 
   /** Runs `change(game)` as a transaction; `change` returns null to leave the game alone. */
-  async function transact(code, change) {
+  const transact = (code, change) => transactAt(gameRef(code), change);
+  async function transactAt(place, change) {
     try {
-      const outcome = await runTransaction(gameRef(code), (game) => {
+      const outcome = await runTransaction(place, (game) => {
         // Before the first read the local copy is null; returning null makes Firebase fetch the
         // real value and run this again (it never deletes a game that exists).
         if (game === null) return null;
@@ -185,8 +188,8 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     async setRematch(code, newCode) {
       try { await set(ref(db, `games/${code}/rematch`), newCode); return true; } catch { return false; }
     },
-    setPresence(code, color) {
-      const mine = ref(db, `games/${code}/presence/${color}`);
+    setPresence(code, color, path = "games") {
+      const mine = ref(db, `${path}/${code}/presence/${color}`);
       // Mark this player online whenever the connection (re)opens; Firebase marks them offline
       // by itself if the phone loses the connection or the app is closed.
       const stop = onValue(ref(db, ".info/connected"), (snap) => {
@@ -219,6 +222,50 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
     watchPair(id, cb) {
       return onValue(pairRef(id), (snap) => cb(snap.val()), () => cb(null));
     },
+    // ---------- Four corners (corners-record.js) ----------
+    async createCorners({ avatar, teams, side }) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = makeCode(secureRandom);
+        const record = { ...newCornersRecord({ uid, avatar, teams, side, now: serverNow() }), created: serverTimestamp() };
+        const outcome = await runTransaction(cornersRef(code), (g) => (g === null ? record : undefined));
+        if (outcome.committed) return code;
+      }
+      throw new Error("busy");
+    },
+    /** Joins, or comes back. Errors: "not-found", "started" (without this player) or "full". */
+    async joinCorners(code, avatar, want = null) {
+      const read = async () => (await get(cornersRef(code))).val();
+      const game = await read();
+      if (!game || game.expires < serverNow()) throw new Error("not-found");
+      if (cornerOf(game, uid)) return game;
+      if (game.status !== "waiting") throw new Error("started");
+      if (await transactAt(cornersRef(code), (g) => withSeat(g, uid, avatar, want, serverNow()))) return read();
+      throw new Error("full");
+    },
+    readCorners: async (code) => (await get(cornersRef(code))).val(),
+    watchCorners(code, cb) {
+      return onValue(cornersRef(code), (snap) => cb(snap.val()), () => {}); // an error isn't "deleted": keep what we have
+    },
+    sitCorners: (code, side) => transactAt(cornersRef(code), (g) => withNewSeat(g, uid, side)),
+    /** Before the start: the maker deletes the game, anyone else just goes. */
+    async leaveCorners(code) {
+      try {
+        const game = (await get(cornersRef(code))).val();
+        if (game?.maker !== uid) return transactAt(cornersRef(code), (g) => withoutSeat(g, uid));
+        const outcome = await runTransaction(cornersRef(code), (g) => (g === null || g.status === "waiting" ? null : undefined), { applyLocally: false });
+        return outcome.committed && !outcome.snapshot.exists();
+      } catch { return false; }
+    },
+    startCorners: (code) => transactAt(cornersRef(code), (g) => withStart(g, uid, serverNow())),
+    moveCorners: (code, move) => transactAt(cornersRef(code), (g) => withCornerMove(g, uid, move, serverNow())),
+    botCorners: (code, side, on) => transactAt(cornersRef(code), (g) => withBot(g, uid, side, on, serverNow())),
+    async reactCorners(code, side, index) {
+      try { await set(ref(db, `corners/${code}/reactions/${side}`), { i: index, t: serverTimestamp() }); return true; } catch { return false; }
+    },
+    async rematchCorners(code, newCode) {
+      try { await set(ref(db, `corners/${code}/rematch`), newCode); return true; } catch { return false; }
+    },
+    presenceCorners(code, side) { return this.setPresence(code, side, "corners"); },
     // ---------- Puzzle duels (duel-record.js) ----------
     async createDuel({ avatar, level, same, puzzles, friendPair = null }) {
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -293,7 +340,7 @@ export async function createFirebaseBackend(config, appCheckSiteKey = null, appC
       // Delete games past their 7 days (the rules allow anyone to delete an expired game).
       try {
         const deletions = [];
-        for (const path of ["games", "duels", "pairs", "seats", "duelSeats"]) {
+        for (const path of ["games", "duels", "pairs", "seats", "duelSeats", "corners"]) {
           const old = await get(query(ref(db, path), orderByChild("expires"), endAt(serverNow() - 5 * 60 * 1000), limitToFirst(25)));
           old.forEach((child) => { deletions.push(remove(child.ref).catch(() => {})); });
         }

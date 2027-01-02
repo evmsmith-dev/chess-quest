@@ -340,3 +340,112 @@ test("duel challenges on a friend link: one per player, signed, and beside a gam
   await assertSucceeds(theirs.child("duels/alice").remove()); // answered
   await assertSucceeds(pair.child("invite").remove());
 });
+
+// ---------- Four corners ----------
+
+const lobby = (extra = {}) => ({ created: now(), expires: now() + 86400000, maker: "alice", teams: true, players: { r: "alice" }, avatars: { r: 0 }, status: "waiting", moves: "", ply: 0, turn: "r", ...extra });
+const THREE = { players: { r: "alice", u: "bob", y: "carol" }, avatars: { r: 0, u: 1, y: 2 } };
+const corners = (extra = {}) => lobby({ ...THREE, bots: { v: true }, status: "playing", lastMoveAt: now(), ...extra });
+
+test("Four corners: making a game, only for yourself and with the right shape", async () => {
+  const record = { ...lobby(), created: TS };
+  await assertSucceeds(as("alice").ref("corners/ABCDEF").set(record));
+  await assertFails(as("bob").ref("corners/BCDEFG").set(record)); // made in someone else's name
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, players: { r: "alice", u: "bob" } }));
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, players: { r: "alice", u: "alice" } }));
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, players: { w: "alice" } }));
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, status: "playing" }));
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, chat: "hello" }));
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, avatars: { r: "<b>hi</b>" } }));
+  await assertFails(as("alice").ref("corners/BCDEFG").set({ ...record, expires: now() + 30 * 86400000 }));
+  await assertFails(as("alice").ref("corners").once("value"));
+  await assertSucceeds(as("bob").ref("corners/ABCDEF").once("value")); // knowing the code is enough
+  await assertFails(anon().ref("corners/ABCDEF").once("value"));
+});
+
+test("Four corners: joining, changing places and leaving, for yourself and before the start", async () => {
+  await seed("corners/ABCDEF", lobby());
+  const at = (uid) => as(uid).ref("corners/ABCDEF");
+  await assertFails(at("bob").update({ "players/r": "bob" })); // taken
+  await assertFails(at("bob").update({ "players/u": "carol", "avatars/u": 1 }));
+  await assertSucceeds(at("bob").update({ "players/u": "bob", "avatars/u": 1 }));
+  await assertFails(at("bob").update({ "players/y": "bob", "avatars/y": 1 })); // two places
+  await assertSucceeds(at("bob").update({ "players/u": null, "avatars/u": null, "players/y": "bob", "avatars/y": 1 }));
+  await assertFails(at("carol").update({ "players/y": null, "avatars/y": null })); // someone else's place
+  await assertFails(at("alice").update({ "players/y": null, "avatars/y": null }));
+  await assertSucceeds(at("bob").update({ "players/y": null, "avatars/y": null }));
+  await assertFails(at("bob").remove()); // only the maker cancels
+  await assertSucceeds(at("alice").remove());
+  await seed("corners/ABCDEF", corners({ players: { r: "alice", u: "bob", y: "carol" } }));
+  await assertFails(at("dave").update({ "players/v": "dave", "avatars/v": 3 })); // it has started
+  await assertFails(at("bob").update({ "players/u": null, "avatars/u": null }));
+  await assertFails(at("alice").remove());
+});
+
+test("Four corners: only the maker starts it, with three people, and a bot in the free place", async () => {
+  const go = { status: "playing", lastMoveAt: now(), "bots/v": true };
+  await seed("corners/ABCDEF", lobby({ players: { r: "alice", u: "bob" }, avatars: { r: 0, u: 1 } }));
+  await assertFails(as("alice").ref("corners/ABCDEF").update({ ...go, "bots/y": true }));
+  await seed("corners/ABCDEF", lobby(THREE));
+  await assertFails(as("bob").ref("corners/ABCDEF").update(go));
+  await assertFails(as("alice").ref("corners/ABCDEF").update({ status: "playing", lastMoveAt: now() })); // nobody plays purple
+  await assertFails(as("alice").ref("corners/ABCDEF").update({ ...go, "bots/u": true })); // Bob is there
+  await assertFails(as("alice").ref("corners/ABCDEF/bots/v").set(true)); // not before the start
+  await assertSucceeds(as("alice").ref("corners/ABCDEF").update(go));
+  await assertFails(as("alice").ref("corners/ABCDEF/teams").set(false));
+});
+
+test("Four corners: moves by the player whose turn it is, or for the bot by any player", async () => {
+  await seed("corners/ABCDEF", corners());
+  const at = (uid) => as(uid).ref("corners/ABCDEF");
+  const move = { moves: "b1c3", ply: 1, turn: "u", lastMoveAt: now() };
+  await assertFails(at("bob").update(move));
+  await assertFails(at("dave").update(move));
+  await assertFails(at("alice").update({ ...move, ply: 2 }));
+  await assertFails(at("alice").update({ ...move, moves: "b1c3 b7c7" })); // two at once
+  await assertFails(at("alice").update({ ...move, moves: "hi there" }));
+  await assertFails(at("alice").update({ turn: "u" })); // without a move
+  await assertFails(at("alice").update({ status: "over" }));
+  await assertFails(at("alice").update({ ...move, lastMoveAt: now() - 400000 }));
+  await assertSucceeds(at("alice").update(move));
+  await assertFails(at("bob").update({ moves: "a2a3 b7c7", ply: 2, turn: "y" })); // rewrites the first move
+  await seed("corners/ABCDEF", corners({ moves: "b1c3 b7c7 h7h6", ply: 3, turn: "v" }));
+  const bots = { moves: "b1c3 b7c7 h7h6 g1f1", ply: 4, turn: "r", lastMoveAt: now() };
+  await assertFails(at("dave").update(bots));
+  await assertSucceeds(at("bob").update({ ...bots, status: "over" }));
+  await assertFails(at("alice").update({ moves: "b1c3 b7c7 h7h6 g1f1 a2a3", ply: 5, turn: "u" }));
+});
+
+test("Four corners: the bot takes over for someone who leaves, or after five minutes, and gives the place back", async () => {
+  await seed("corners/ABCDEF", corners());
+  const bot = (uid, side) => as(uid).ref(`corners/ABCDEF/bots/${side}`);
+  await assertFails(bot("bob", "r").set(true)); // Alice has only just started thinking
+  await assertSucceeds(bot("bob", "u").set(true)); // leaving, at any time
+  await assertFails(bot("alice", "u").remove());
+  await assertSucceeds(bot("bob", "u").remove());
+  await assertFails(bot("bob", "v").remove()); // nobody's place
+  await seed("corners/ABCDEF/lastMoveAt", now() - 310000);
+  await assertFails(bot("dave", "r").set(true)); // not a player
+  await assertFails(bot("bob", "y").set(true)); // it isn't Carol's turn
+  await assertSucceeds(bot("bob", "r").set(true));
+  await assertSucceeds(bot("alice", "r").remove());
+});
+
+test("Four corners: reactions, being there, the next game, and tidying up", async () => {
+  await seed("corners/ABCDEF", corners());
+  const at = (uid, path) => as(uid).ref(`corners/ABCDEF/${path}`);
+  await assertSucceeds(at("bob", "reactions/u").set({ i: 3, t: TS }));
+  await assertFails(at("bob", "reactions/u").set({ i: 4, t: TS })); // too soon
+  await assertFails(at("bob", "reactions/r").set({ i: 3, t: TS }));
+  await assertFails(at("carol", "reactions/y").set({ i: 12, t: TS }));
+  await assertFails(at("carol", "reactions/y").set({ i: 1, t: TS, text: "hi" }));
+  await assertSucceeds(at("carol", "presence/y").set(true));
+  await assertFails(at("dave", "presence/y").set(false));
+  await assertFails(at("carol", "presence/y").set("here"));
+  await assertSucceeds(at("carol", "rematch").set("GHJKMN"));
+  await assertFails(at("bob", "rematch").set("HJKMNP"));
+  await assertFails(at("bob", "rematch").remove());
+  await assertFails(as("dave").ref("corners/ABCDEF").remove());
+  await seed("corners/ABCDEF/expires", now() - 1000);
+  await assertSucceeds(as("dave").ref("corners/ABCDEF").remove());
+});

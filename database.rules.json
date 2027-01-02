@@ -321,6 +321,85 @@
           }
         }
       }
+    },
+    "corners": {
+      ".indexOn": [
+        "expires"
+      ],
+      ".read": "auth != null && query.orderByChild == 'expires' && query.endAt <= now && query.limitToFirst <= 25",
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/)",
+        ".write": "auth != null && $code.matches(/^[A-HJKMNP-Z2-9]{6}$/) && ((!data.exists() && newData.child('maker').val() === auth.uid && newData.child('status').val() === 'waiting' && (newData.child('players/r').val() === auth.uid || newData.child('players/u').val() === auth.uid || newData.child('players/y').val() === auth.uid || newData.child('players/v').val() === auth.uid)) || (data.exists() && !newData.exists() && (data.child('expires').val() < now || (data.child('status').val() === 'waiting' && data.child('maker').val() === auth.uid))) || (data.exists() && newData.exists() && data.child('expires').val() > now && ((data.child('players/r').val() === auth.uid || data.child('players/u').val() === auth.uid || data.child('players/y').val() === auth.uid || data.child('players/v').val() === auth.uid) || (data.child('status').val() === 'waiting' && (newData.child('players/r').val() === auth.uid || newData.child('players/u').val() === auth.uid || newData.child('players/y').val() === auth.uid || newData.child('players/v').val() === auth.uid))) && (!data.child('players/r').exists() || newData.child('players/r').exists() || (data.child('status').val() === 'waiting' && data.child('players/r').val() === auth.uid)) && (!data.child('bots/r').exists() || newData.child('bots/r').exists() || data.child('players/r').val() === auth.uid) && (!data.child('players/u').exists() || newData.child('players/u').exists() || (data.child('status').val() === 'waiting' && data.child('players/u').val() === auth.uid)) && (!data.child('bots/u').exists() || newData.child('bots/u').exists() || data.child('players/u').val() === auth.uid) && (!data.child('players/y').exists() || newData.child('players/y').exists() || (data.child('status').val() === 'waiting' && data.child('players/y').val() === auth.uid)) && (!data.child('bots/y').exists() || newData.child('bots/y').exists() || data.child('players/y').val() === auth.uid) && (!data.child('players/v').exists() || newData.child('players/v').exists() || (data.child('status').val() === 'waiting' && data.child('players/v').val() === auth.uid)) && (!data.child('bots/v').exists() || newData.child('bots/v').exists() || data.child('players/v').val() === auth.uid) && (!data.child('lastMoveAt').exists() || newData.child('lastMoveAt').exists()) && (!data.child('rematch').exists() || newData.child('rematch').exists())))",
+        ".validate": "newData.hasChildren(['created', 'expires', 'maker', 'teams', 'players', 'status', 'moves', 'ply', 'turn'])",
+        "created": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === now) || newData.val() === data.val())"
+        },
+        "expires": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() <= now + 691200000) || newData.val() === data.val())"
+        },
+        "maker": {
+          ".validate": "newData.isString() && newData.val().length <= 128 && ((!data.exists() && newData.val() === auth.uid) || newData.val() === data.val())"
+        },
+        "teams": {
+          ".validate": "newData.isBoolean() && ((!data.exists() && !data.parent().exists()) || newData.val() === data.val())"
+        },
+        "players": {
+          ".validate": "(!newData.child('r').exists() || newData.child('r').val() !== newData.child('u').val()) && (!newData.child('r').exists() || newData.child('r').val() !== newData.child('y').val()) && (!newData.child('r').exists() || newData.child('r').val() !== newData.child('v').val()) && (!newData.child('u').exists() || newData.child('u').val() !== newData.child('y').val()) && (!newData.child('u').exists() || newData.child('u').val() !== newData.child('v').val()) && (!newData.child('y').exists() || newData.child('y').val() !== newData.child('v').val())",
+          "$side": {
+            ".validate": "$side.matches(/^[ruyv]$/) && newData.isString() && newData.val().length <= 128 && (newData.val() === data.val() || (!data.exists() && newData.val() === auth.uid && newData.parent().parent().child('status').val() === 'waiting'))"
+          }
+        },
+        "avatars": {
+          "$side": {
+            ".validate": "$side.matches(/^[ruyv]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 11 && newData.val() % 1 === 0 && newData.parent().parent().child('players/' + $side).exists() && ((data.exists() && newData.val() === data.val()) || (!data.parent().parent().child('players/' + $side).exists() && newData.parent().parent().child('players/' + $side).val() === auth.uid))"
+          }
+        },
+        "bots": {
+          "$side": {
+            ".validate": "$side.matches(/^[ruyv]$/) && newData.val() === true && (data.exists() || (data.parent().parent().child('status').val() === 'waiting' && newData.parent().parent().child('status').val() === 'playing' && !newData.parent().parent().child('players/' + $side).exists()) || (data.parent().parent().child('status').val() === 'playing' && (data.parent().parent().child('players/' + $side).val() === auth.uid || (data.parent().parent().child('turn').val() === $side && data.parent().parent().child('lastMoveAt').val() <= now - 295000 && (data.parent().parent().child('players/r').val() === auth.uid || data.parent().parent().child('players/u').val() === auth.uid || data.parent().parent().child('players/y').val() === auth.uid || data.parent().parent().child('players/v').val() === auth.uid)))))"
+          }
+        },
+        "status": {
+          ".validate": "newData.isString() && ((!data.exists() && newData.val() === 'waiting') || newData.val() === data.val() || (data.val() === 'waiting' && newData.val() === 'playing' && data.parent().child('maker').val() === auth.uid && ((newData.parent().child('players/u').exists() && newData.parent().child('players/y').exists() && newData.parent().child('players/v').exists()) || (newData.parent().child('players/r').exists() && newData.parent().child('players/y').exists() && newData.parent().child('players/v').exists()) || (newData.parent().child('players/r').exists() && newData.parent().child('players/u').exists() && newData.parent().child('players/v').exists()) || (newData.parent().child('players/r').exists() && newData.parent().child('players/u').exists() && newData.parent().child('players/y').exists())) && ((newData.parent().child('players/r').exists() || newData.parent().child('bots/r').val() === true) && (newData.parent().child('players/u').exists() || newData.parent().child('bots/u').val() === true) && (newData.parent().child('players/y').exists() || newData.parent().child('bots/y').val() === true) && (newData.parent().child('players/v').exists() || newData.parent().child('bots/v').val() === true)) && newData.parent().child('lastMoveAt').exists()) || (data.val() === 'playing' && newData.val() === 'over' && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1))"
+        },
+        "moves": {
+          ".validate": "newData.isString() && newData.val().length <= 6000 && newData.val().matches(/^([a-h][1-8][a-h][1-8]( [a-h][1-8][a-h][1-8])*)?$/) && ((!data.exists() && newData.val() === '') || newData.val() === data.val() || ((data.parent().child('status').val() === 'playing' && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1) && newData.val().length > data.val().length && newData.val().length <= data.val().length + 5 && newData.val().beginsWith(data.val()) && (data.parent().child('players/' + data.parent().child('turn').val()).val() === auth.uid || data.parent().child('bots/' + data.parent().child('turn').val()).val() === true)))"
+        },
+        "ply": {
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (newData.val() === data.val() + 1 && newData.parent().child('moves').val() !== data.parent().child('moves').val()))"
+        },
+        "turn": {
+          ".validate": "newData.isString() && newData.val().matches(/^[ruyv]$/) && ((!data.exists() && newData.val() === 'r') || newData.val() === data.val() || (data.parent().child('status').val() === 'playing' && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1))"
+        },
+        "lastMoveAt": {
+          ".validate": "newData.isNumber() && (newData.val() === data.val() || (((data.parent().child('status').val() === 'playing' && newData.parent().child('ply').val() === data.parent().child('ply').val() + 1) || (data.parent().child('status').val() === 'waiting' && newData.parent().child('status').val() === 'playing')) && newData.val() <= now + 5000 && newData.val() >= now - 60000))"
+        },
+        "presence": {
+          "$side": {
+            ".validate": "$side.matches(/^[ruyv]$/) && newData.isBoolean()"
+          }
+        },
+        "reactions": {
+          "$side": {
+            ".validate": "$side.matches(/^[ruyv]$/) && newData.hasChildren(['i', 't']) && ((newData.child('i').val() === data.child('i').val() && newData.child('t').val() === data.child('t').val()) || (newData.parent().parent().child('players/' + $side).val() === auth.uid && newData.parent().parent().child('status').val() !== 'waiting' && (!data.exists() || newData.child('t').val() >= data.child('t').val() + 2000)))",
+            "i": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 11 && newData.val() % 1 === 0"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && (newData.val() === data.val() || newData.val() === now)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "rematch": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJKMNP-Z2-9]{6}$/) && (!data.exists() || newData.val() === data.val())"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
